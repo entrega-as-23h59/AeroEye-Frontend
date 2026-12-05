@@ -1,24 +1,8 @@
 import { createRouter, createWebHistory, useRouter } from 'vue-router'
 import { getSession, logout } from '../data/mockAuth'
+import AppLayout from '../layouts/AppLayout.vue'
+import DashboardView from '../views/DashboardView.vue'
 import LoginView from '../views/LoginView.vue'
-
-// Vista temporária simples para testar o pós-login e o logout antes do Dashboard real
-const PlaceholderDashboard = {
-  setup() {
-    const router = useRouter()
-    const session = getSession()
-
-    function handleLogout() {
-      logout()
-      router.push({ name: 'login' })
-    }
-
-    return {
-      session,
-      handleLogout,
-    }
-  },
-}
 
 const routes = [
   {
@@ -30,6 +14,18 @@ const routes = [
     name: 'login',
     component: LoginView,
     meta: { guestOnly: true },
+  },
+  {
+    path: '/',
+    component: AppLayout,
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: 'dashboard',
+        name: 'dashboard',
+        component: DashboardView,
+      },
+    ],
   },
 ]
 

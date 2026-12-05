@@ -1,71 +1,10 @@
+import { delay, MOCK_USERS } from './mockDb'
+
 const SESSION_STORAGE_KEY = 'aeroeye_session'
-
-export const MOCK_USERS = [
-  {
-    id: 1,
-    name: 'Super Administrador',
-    email: 'superadmin@aeroeye.pt',
-    role: 'super_admin',
-    password: '123',
-    photo_path: null,
-    created_at: '2026-10-01T09:00:00Z',
-    updated_at: '2026-10-01T09:00:00Z',
-    deleted_at: null,
-  },
-  {
-    id: 2,
-    name: 'Administrador',
-    email: 'admin@aeroeye.pt',
-    role: 'admin',
-    password: '123',
-    photo_path: null,
-    created_at: '2026-10-01T09:00:00Z',
-    updated_at: '2026-10-01T09:00:00Z',
-    deleted_at: null,
-  },
-  {
-    id: 3,
-    name: 'Gestor Industrial',
-    email: 'gestor@aeroeye.pt',
-    role: 'manager',
-    password: '123',
-    photo_path: null,
-    created_at: '2026-10-01T09:00:00Z',
-    updated_at: '2026-10-01T09:00:00Z',
-    deleted_at: null,
-  },
-  {
-    id: 4,
-    name: 'Operador de Linha',
-    email: 'operador@aeroeye.pt',
-    role: 'operator',
-    password: '123',
-    photo_path: null,
-    created_at: '2026-10-01T09:00:00Z',
-    updated_at: '2026-10-01T09:00:00Z',
-    deleted_at: null,
-  },
-  {
-    id: 5,
-    name: 'Técnico de Manutenção',
-    email: 'tecnico@aeroeye.pt',
-    role: 'technician',
-    password: '123',
-    photo_path: null,
-    created_at: '2026-10-01T09:00:00Z',
-    updated_at: '2026-10-01T09:00:00Z',
-    deleted_at: null,
-  },
-]
-
-// Pausa para simular a chamada da API.
-function delay(ms = 400) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
 
 // Função de login.
 export async function mockLogin(email, password, remember = false) {
-  await delay()
+  await delay(400)
 
   const normalizedEmail = String(email || '').trim().toLowerCase()
   const user = MOCK_USERS.find(
@@ -79,7 +18,7 @@ export async function mockLogin(email, password, remember = false) {
     throw new Error('Email ou palavra-passe inválidos.')
   }
 
-  const { password: _password, remember_token: _rememberToken, ...safeUser } = user
+  const { password: _password, ...safeUser } = user
 
   const session = {
     user: safeUser,
@@ -109,7 +48,7 @@ export function getSession() {
   }
 }
 
-// Logout
+// Logout.
 export function logout() {
   localStorage.removeItem(SESSION_STORAGE_KEY)
   sessionStorage.removeItem(SESSION_STORAGE_KEY)
