@@ -1,63 +1,75 @@
 <template>
-  <div class="dashboard">
-    <header class="page-header">
+  <div class="flex w-full max-w-none flex-col gap-[22px]">
+    <header class="flex items-start justify-between gap-4">
       <div>
-        <span class="eyebrow">CENTRO DE OPERAÇÕES</span>
-        <h1 class="page-title">{{ greeting }}, {{ firstName }}.</h1>
-        <p class="page-subtitle">{{ subtitleText }}</p>
+        <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#2563eb] uppercase">
+          CENTRO DE OPERAÇÕES
+        </span>
+        <h1 class="m-0 text-[28px] font-bold tracking-[-0.02em] text-[#0f172a]">
+          {{ greeting }}, {{ firstName }}.
+        </h1>
+        <p class="mt-1 mb-0 text-[13.5px] text-[#64748b]">
+          {{ subtitleText }}
+        </p>
       </div>
 
       <button
         type="button"
-        class="notif-btn"
+        class="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[12px] border border-[#e2e8f0] bg-white text-[#334155] transition hover:border-[#cbd5e1] hover:bg-[#f8fafc]"
         title="Notificações"
         @click="toggleNotifications"
       >
         <Bell :size="18" />
         <span
           v-if="summaryStats.openAnomalies > 0"
-          class="notif-dot"
+          class="absolute top-[9px] right-[10px] h-[7px] w-[7px] rounded-full border-[1.5px] border-white bg-[#ef4444]"
         ></span>
       </button>
     </header>
 
-    <section class="kpi-grid">
-      <article class="kpi-card">
-        <div class="kpi-icon blue">
+    <section class="grid grid-cols-1 gap-4 min-[961px]:grid-cols-3">
+      <article class="flex items-start gap-4 rounded-[16px] border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+        <div class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#eff6ff] text-[#2563eb]">
           <Factory :size="20" />
         </div>
-        <div class="kpi-body">
-          <span class="kpi-label">Fábricas</span>
-          <strong class="kpi-value">{{ summaryStats.totalFactories }}</strong>
-          <span class="kpi-meta green">
-            <span class="dot green"></span>
+        <div class="flex flex-col gap-1">
+          <span class="text-[12.5px] font-medium text-[#64748b]">Fábricas</span>
+          <strong class="text-[28px] leading-[1.1] font-bold text-[#0f172a]">
+            {{ summaryStats.totalFactories }}
+          </strong>
+          <span class="mt-0.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#16a34a]">
+            <span class="inline-block h-1.5 w-1.5 rounded-full bg-[#22c55e]"></span>
             Em monitorização
           </span>
         </div>
       </article>
 
-      <article class="kpi-card">
-        <div class="kpi-icon blue">
+      <article class="flex items-start gap-4 rounded-[16px] border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+        <div class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#eff6ff] text-[#2563eb]">
           <Factory :size="20" />
         </div>
-        <div class="kpi-body">
-          <span class="kpi-label">Máquinas</span>
-          <strong class="kpi-value">{{ summaryStats.totalMachines }}</strong>
-          <span class="kpi-meta green">
-            <span class="dot green"></span>
+        <div class="flex flex-col gap-1">
+          <span class="text-[12.5px] font-medium text-[#64748b]">Máquinas</span>
+          <strong class="text-[28px] leading-[1.1] font-bold text-[#0f172a]">
+            {{ summaryStats.totalMachines }}
+          </strong>
+          <span class="mt-0.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#16a34a]">
+            <span class="inline-block h-1.5 w-1.5 rounded-full bg-[#22c55e]"></span>
             {{ summaryStats.operationalMachines }} operacionais
           </span>
         </div>
       </article>
 
-      <article class="kpi-card">
-        <div class="kpi-icon amber">
+      <article class="flex items-start gap-4 rounded-[16px] border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+        <div class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#fffbeb] text-[#d97706]">
           <AlertTriangle :size="20" />
         </div>
-        <div class="kpi-body">
-          <span class="kpi-label">Anomalias abertas</span>
-          <strong class="kpi-value">{{ summaryStats.openAnomalies }}</strong>
-          <span class="kpi-meta muted">
+        <div class="flex flex-col gap-1">
+          <span class="text-[12.5px] font-medium text-[#64748b]">Anomalias abertas</span>
+          <strong class="text-[28px] leading-[1.1] font-bold text-[#0f172a]">
+            {{ summaryStats.openAnomalies }}
+          </strong>
+          <span class="mt-0.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#64748b]">
             {{
               summaryStats.openAnomalies > 0
                 ? 'Requerem acompanhamento'
@@ -68,62 +80,72 @@
       </article>
     </section>
 
-    <section class="panel-card">
-      <div class="panel-header">
-        <span class="eyebrow">RESUMO</span>
-        <h2 class="panel-title">Estado geral da operação</h2>
+    <section class="flex flex-col gap-[18px] rounded-[16px] border border-[#e2e8f0] bg-white px-6 py-[22px] shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+      <div>
+        <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#2563eb] uppercase">
+          RESUMO
+        </span>
+        <h2 class="m-0 text-[17px] font-bold text-[#0f172a]">
+          Estado geral da operação
+        </h2>
       </div>
 
-      <div class="health-box">
-        <div class="health-left">
-          <div class="health-score">
-            <strong>{{ summaryStats.healthPercentage }}%</strong>
-            <span>Saúde geral</span>
+      <div class="grid grid-cols-1 overflow-hidden rounded-[14px] border border-[#e2e8f0] min-[961px]:grid-cols-[1.15fr_1fr]">
+        <div class="flex items-center gap-[22px] border-b border-[#e2e8f0] px-[22px] py-5 min-[961px]:border-r min-[961px]:border-b-0">
+          <div class="flex min-w-[72px] flex-col items-center">
+            <strong class="text-[26px] leading-[1.1] font-bold text-[#0f172a]">
+              {{ summaryStats.healthPercentage }}%
+            </strong>
+            <span class="mt-0.5 text-[11px] text-[#64748b]">Saúde geral</span>
           </div>
 
-          <div class="health-status">
-            <strong>
+          <div>
+            <strong class="mb-1 block text-[14.5px] font-bold text-[#0f172a]">
               {{
                 summaryStats.anomalousMachines > 0
                   ? 'Requer atenção'
                   : 'Operação estável'
               }}
             </strong>
-            <p>
+            <p class="m-0 text-[12.5px] leading-[1.4] text-[#64748b]">
               {{ summaryStats.operationalMachines }} de
               {{ summaryStats.totalMachines }} máquinas estão operacionais.
             </p>
           </div>
         </div>
 
-        <div class="health-right">
-          <div class="metric-row">
-            <div class="metric-top">
-              <span class="metric-label">
-                <span class="dot green"></span>
+        <div class="flex flex-col justify-center gap-[14px] px-[22px] py-[18px]">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-[12.5px]">
+              <span class="inline-flex items-center gap-[7px] font-medium text-[#475569]">
+                <span class="inline-block h-1.5 w-1.5 rounded-full bg-[#22c55e]"></span>
                 Operacionais
               </span>
-              <strong>{{ summaryStats.operationalMachines }}</strong>
+              <strong class="font-bold text-[#0f172a]">
+                {{ summaryStats.operationalMachines }}
+              </strong>
             </div>
-            <div class="progress-track">
+            <div class="h-1 w-full overflow-hidden rounded-full bg-[#f1f5f9]">
               <div
-                class="progress-fill green"
+                class="h-full rounded-full bg-[#22c55e] transition-[width] duration-200 ease-out"
                 :style="{ width: operationalPercent + '%' }"
               ></div>
             </div>
           </div>
 
-          <div class="metric-row">
-            <div class="metric-top">
-              <span class="metric-label">
-                <span class="dot red"></span>
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-[12.5px]">
+              <span class="inline-flex items-center gap-[7px] font-medium text-[#475569]">
+                <span class="inline-block h-1.5 w-1.5 rounded-full bg-[#ef4444]"></span>
                 Com anomalia
               </span>
-              <strong>{{ summaryStats.anomalousMachines }}</strong>
+              <strong class="font-bold text-[#0f172a]">
+                {{ summaryStats.anomalousMachines }}
+              </strong>
             </div>
-            <div class="progress-track">
+            <div class="h-1 w-full overflow-hidden rounded-full bg-[#f1f5f9]">
               <div
-                class="progress-fill red"
+                class="h-full rounded-full bg-[#ef4444] transition-[width] duration-200 ease-out"
                 :style="{ width: anomalousPercent + '%' }"
               ></div>
             </div>
@@ -131,22 +153,24 @@
         </div>
       </div>
 
-      <div class="factories-list">
+      <div class="flex flex-col gap-2.5">
         <article
           v-for="factory in factoriesWithStats"
           :key="factory.id"
-          class="factory-row"
+          class="flex items-center gap-[14px] rounded-[12px] border border-[#e2e8f0] px-4 py-[14px] transition hover:border-[#cbd5e1] hover:bg-[#f8fafc]"
         >
-          <div class="factory-row-icon">
+          <div class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#eff6ff] text-[#2563eb]">
             <Factory :size="18" />
           </div>
 
-          <div class="factory-row-info">
-            <strong>{{ factory.name }}</strong>
-            <span>{{ factory.location }}</span>
+          <div class="flex flex-col gap-0.5">
+            <strong class="text-[13.5px] font-bold text-[#0f172a]">
+              {{ factory.name }}
+            </strong>
+            <span class="text-[12px] text-[#64748b]">{{ factory.location }}</span>
             <small
-              class="factory-status-text"
-              :class="factory.openAnomaliesCount > 0 ? 'danger' : 'success'"
+              class="mt-0.5 text-[11.5px] font-semibold"
+              :class="factory.openAnomaliesCount > 0 ? 'text-[#ef4444]' : 'text-[#16a34a]'"
             >
               {{ formatFactoryAnomalyText(factory.openAnomaliesCount) }}
             </small>
@@ -155,37 +179,49 @@
       </div>
     </section>
 
-    <section class="panel-card">
-      <div class="panel-header">
-        <span class="eyebrow">PRIORIDADE</span>
-        <h2 class="panel-title">Alertas recentes</h2>
+    <section class="flex flex-col gap-[18px] rounded-[16px] border border-[#e2e8f0] bg-white px-6 py-[22px] shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+      <div>
+        <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#2563eb] uppercase">
+          PRIORIDADE
+        </span>
+        <h2 class="m-0 text-[17px] font-bold text-[#0f172a]">
+          Alertas recentes
+        </h2>
       </div>
 
-      <div v-if="visibleAnomalies.length > 0" class="alerts-list">
+      <div v-if="visibleAnomalies.length > 0" class="flex flex-col gap-4">
         <article
           v-for="anomaly in visibleAnomalies"
           :key="anomaly.id"
-          class="alert-row"
+          class="flex items-start gap-[14px] py-1"
         >
-          <div class="alert-icon">
+          <div class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#fef2f2] text-[#ef4444]">
             <Volume2 v-if="anomaly.type === 'noise'" :size="18" />
-            <Thermometer v-else :size="18" />
+            <Thermometer v-else-if="anomaly.type === 'temperature'" :size="18" />
+            <Flame v-else-if="anomaly.type === 'smoke'" :size="18" />
+            <Droplets v-else :size="18" />
           </div>
 
-          <div class="alert-info">
-            <strong>{{ anomaly.title }}</strong>
-            <span class="alert-machine">
+          <div class="flex flex-col gap-0.5">
+            <strong class="text-[13.5px] font-bold text-[#0f172a]">
+              {{ anomaly.title }}
+            </strong>
+            <span class="text-[12px] text-[#64748b]">
               {{ anomaly.machine_name }} · {{ anomaly.machine_code }}
             </span>
-            <div class="alert-values">
-              <strong>{{ anomaly.registered_value }}</strong>
-              <span>{{ anomaly.limit_label }}</span>
+            <div class="mt-[3px] flex items-center gap-[10px] text-[12px]">
+              <strong class="font-bold text-[#0f172a]">
+                {{ anomaly.registered_value }}
+              </strong>
+              <span v-if="anomaly.limit_label" class="font-semibold text-[#ef4444]">
+                {{ anomaly.limit_label }}
+              </span>
             </div>
           </div>
         </article>
       </div>
 
-      <p v-else class="empty-alerts">
+      <p v-else class="m-0 text-[13px] text-[#64748b]">
         Sem alertas recentes para a seleção atual.
       </p>
     </section>
@@ -197,7 +233,9 @@ import { computed } from 'vue'
 import {
   AlertTriangle,
   Bell,
+  Droplets,
   Factory,
+  Flame,
   Thermometer,
   Volume2,
 } from '@lucide/vue'
@@ -238,7 +276,7 @@ const operationalPercent = computed(() => {
   return Math.round(
     (summaryStats.value.operationalMachines /
       summaryStats.value.totalMachines) *
-      100
+    100
   )
 })
 
@@ -246,7 +284,7 @@ const anomalousPercent = computed(() => {
   if (summaryStats.value.totalMachines === 0) return 0
   return Math.round(
     (summaryStats.value.anomalousMachines / summaryStats.value.totalMachines) *
-      100
+    100
   )
 })
 
@@ -260,433 +298,3 @@ function toggleNotifications() {
   // Ligação futura ao painel de notificações
 }
 </script>
-
-<style scoped>
-.dashboard {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-
-.page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.eyebrow {
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #2563eb;
-  margin-bottom: 4px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #0f172a;
-}
-
-.page-subtitle {
-  margin: 4px 0 0;
-  font-size: 13.5px;
-  color: #64748b;
-}
-
-.notif-btn {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #334155;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.notif-btn:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-}
-
-.notif-dot {
-  position: absolute;
-  top: 9px;
-  right: 10px;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: #ef4444;
-  border: 1.5px solid #ffffff;
-}
-
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.kpi-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 20px;
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
-}
-
-.kpi-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.kpi-icon.blue {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.kpi-icon.amber {
-  background: #fffbeb;
-  color: #d97706;
-}
-
-.kpi-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.kpi-label {
-  font-size: 12.5px;
-  color: #64748b;
-  font-weight: 500;
-}
-
-.kpi-value {
-  font-size: 28px;
-  line-height: 1.1;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.kpi-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  margin-top: 2px;
-}
-
-.kpi-meta.green {
-  color: #16a34a;
-}
-
-.kpi-meta.muted {
-  color: #64748b;
-}
-
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  display: inline-block;
-}
-
-.dot.green {
-  background: #22c55e;
-}
-
-.dot.red {
-  background: #ef4444;
-}
-
-.panel-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 22px 24px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.panel-title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.health-box {
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  overflow: hidden;
-}
-
-.health-left {
-  padding: 20px 22px;
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  border-right: 1px solid #e2e8f0;
-}
-
-.health-score {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 72px;
-}
-
-.health-score strong {
-  font-size: 26px;
-  font-weight: 700;
-  color: #0f172a;
-  line-height: 1.1;
-}
-
-.health-score span {
-  font-size: 11px;
-  color: #64748b;
-  margin-top: 2px;
-}
-
-.health-status strong {
-  display: block;
-  font-size: 14.5px;
-  font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 4px;
-}
-
-.health-status p {
-  margin: 0;
-  font-size: 12.5px;
-  color: #64748b;
-  line-height: 1.4;
-}
-
-.health-right {
-  padding: 18px 22px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 14px;
-}
-
-.metric-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.metric-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12.5px;
-}
-
-.metric-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #475569;
-  font-weight: 500;
-}
-
-.metric-top strong {
-  color: #0f172a;
-  font-weight: 700;
-}
-
-.progress-track {
-  width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.25s ease;
-}
-
-.progress-fill.green {
-  background: #22c55e;
-}
-
-.progress-fill.red {
-  background: #ef4444;
-}
-
-.factories-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.factory-row {
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.factory-row:hover {
-  border-color: #cbd5e1;
-  background: #f8fafc;
-}
-
-.factory-row-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: #eff6ff;
-  color: #2563eb;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.factory-row-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.factory-row-info strong {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.factory-row-info span {
-  font-size: 12px;
-  color: #64748b;
-}
-
-.factory-status-text {
-  font-size: 11.5px;
-  font-weight: 600;
-  margin-top: 2px;
-}
-
-.factory-status-text.danger {
-  color: #ef4444;
-}
-
-.factory-status-text.success {
-  color: #16a34a;
-}
-
-.alerts-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.alert-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 4px 0;
-}
-
-.alert-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: #fef2f2;
-  color: #ef4444;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.alert-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.alert-info > strong {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.alert-machine {
-  font-size: 12px;
-  color: #64748b;
-}
-
-.alert-values {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 3px;
-  font-size: 12px;
-}
-
-.alert-values strong {
-  color: #0f172a;
-  font-weight: 700;
-}
-
-.alert-values span {
-  color: #ef4444;
-  font-weight: 600;
-}
-
-.empty-alerts {
-  margin: 0;
-  font-size: 13px;
-  color: #64748b;
-}
-
-@media (max-width: 960px) {
-  .kpi-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .health-box {
-    grid-template-columns: 1fr;
-  }
-
-  .health-left {
-    border-right: none;
-    border-bottom: 1px solid #e2e8f0;
-  }
-}
-</style>

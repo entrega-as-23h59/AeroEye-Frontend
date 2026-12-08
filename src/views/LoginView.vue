@@ -1,38 +1,48 @@
 <template>
-  <main class="login-layout">
-    <section class="brand-panel">
-      <div class="brand-logo">
-        <span class="logo-mark" aria-hidden="true"></span>
-        <span class="logo-text">AeroEye</span>
+  <main class="fixed inset-0 grid h-dvh w-full grid-cols-1 overflow-hidden bg-[#f8fafc] font-['Inter',system-ui,-apple-system,BlinkMacSystemFont,sans-serif] text-[#0f172a] max-[900px]:grid-cols-1 min-[901px]:grid-cols-2">
+    <section class="relative flex h-full min-h-0 flex-col justify-between overflow-hidden bg-[radial-gradient(circle_at_80%_45%,#12365c_0%,#091c34_55%,#061426_100%)] px-16 pt-12 pb-0 text-white max-[900px]:hidden">
+      <div class="flex items-center gap-3">
+        <span class="h-[30px] w-[30px] -rotate-10 rounded-[7px] bg-gradient-to-br from-[#60a5fa] to-[#2563eb] shadow-[0_6px_16px_rgba(37,99,235,0.35)]" aria-hidden="true"></span>
+        <span class="text-[1.45rem] font-bold tracking-[-0.02em]">AeroEye</span>
       </div>
 
-      <div class="hero-copy">
-        <p class="eyebrow">MONITORIZAÇÃO INDUSTRIAL</p>
-        <h1>Uma visão clara de todas as suas fábricas.</h1>
-        <p class="description">
+      <div class="-mt-4 max-w-[440px]">
+        <p class="m-0 mb-4 text-[0.72rem] font-semibold tracking-[0.14em] text-[#60a5fa] uppercase">
+          MONITORIZAÇÃO INDUSTRIAL
+        </p>
+        <h1 class="m-0 mb-[1.15rem] text-[clamp(2rem,3vw,2.75rem)] leading-[1.15] font-bold tracking-[-0.025em] text-[#f8fafc]">
+          Uma visão clara de todas as suas fábricas.
+        </h1>
+        <p class="m-0 text-[0.98rem] leading-[1.6] text-[#94a3b8]">
           Máquinas, drones e anomalias reunidos numa plataforma segura.
         </p>
       </div>
 
-      <div class="bars-decoration" aria-hidden="true">
-        <span class="bar b1"></span>
-        <span class="bar b2"></span>
-        <span class="bar b3"></span>
-        <span class="bar b4"></span>
-        <span class="bar b5"></span>
+      <div class="mt-10 flex h-[155px] items-end gap-[1.1rem]" aria-hidden="true">
+        <span class="h-[52px] w-[68px] rounded-t-[4px] bg-gradient-to-b from-[rgba(56,118,179,0.42)] to-[rgba(15,42,74,0.15)]"></span>
+        <span class="h-[132px] w-[68px] rounded-t-[4px] bg-gradient-to-b from-[rgba(56,118,179,0.42)] to-[rgba(15,42,74,0.15)]"></span>
+        <span class="h-[84px] w-[68px] rounded-t-[4px] bg-gradient-to-b from-[rgba(56,118,179,0.42)] to-[rgba(15,42,74,0.15)]"></span>
+        <span class="h-[150px] w-[68px] rounded-t-[4px] bg-gradient-to-b from-[rgba(56,118,179,0.42)] to-[rgba(15,42,74,0.15)]"></span>
+        <span class="h-[108px] w-[68px] rounded-t-[4px] bg-gradient-to-b from-[rgba(56,118,179,0.42)] to-[rgba(15,42,74,0.15)]"></span>
       </div>
     </section>
 
-    <section class="form-panel">
-      <div class="form-container">
-        <header class="form-header">
-          <h2>Bem-vindo de volta</h2>
-          <p>Inicie sessão para aceder às suas operações.</p>
+    <section class="flex h-full min-h-0 items-center justify-center bg-[#f8fafc] p-10 text-[#0f172a]">
+      <div class="w-full max-w-[410px]">
+        <header>
+          <h2 class="m-0 text-[1.85rem] font-bold tracking-[-0.025em] text-[#0f172a]">
+            Bem-vindo de volta
+          </h2>
+          <p class="mt-[0.45rem] mr-0 mb-8 ml-0 text-[0.92rem] text-[#64748b]">
+            Inicie sessão para aceder às suas operações.
+          </p>
         </header>
 
-        <form class="login-form" @submit.prevent="handleSubmit">
-          <div class="field">
-            <label for="email">Email</label>
+        <form class="flex flex-col gap-[1.2rem]" @submit.prevent="handleSubmit">
+          <div class="flex flex-col gap-[0.45rem]">
+            <label for="email" class="text-[0.85rem] font-semibold text-[#334155]">
+              Email
+            </label>
             <input
               id="email"
               v-model="email"
@@ -40,12 +50,15 @@
               placeholder="example@mail.pt"
               autocomplete="email"
               required
+              class="h-[46px] w-full rounded-[8px] border border-[#e2e8f0] bg-white pr-[0.95rem] pl-[0.95rem] text-[0.92rem] text-[#0f172a] transition-[border-color,box-shadow] duration-150 placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:shadow-[0_0_0_3px_rgba(37,99,235,0.12)] focus:outline-none"
             />
           </div>
 
-          <div class="field">
-            <label for="password">Palavra-passe</label>
-            <div class="password-wrapper">
+          <div class="flex flex-col gap-[0.45rem]">
+            <label for="password" class="text-[0.85rem] font-semibold text-[#334155]">
+              Palavra-passe
+            </label>
+            <div class="relative flex items-center">
               <input
                 id="password"
                 v-model="password"
@@ -53,10 +66,11 @@
                 placeholder="A sua palavra-passe"
                 autocomplete="current-password"
                 required
+                class="h-[46px] w-full rounded-[8px] border border-[#e2e8f0] bg-white pr-[2.6rem] pl-[0.95rem] text-[0.92rem] text-[#0f172a] transition-[border-color,box-shadow] duration-150 placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:shadow-[0_0_0_3px_rgba(37,99,235,0.12)] focus:outline-none"
               />
               <button
                 type="button"
-                class="toggle-password"
+                class="absolute right-3 grid cursor-pointer place-items-center border-0 bg-transparent p-1 text-[#94a3b8] hover:text-[#475569]"
                 :aria-label="showPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'"
                 @click="showPassword = !showPassword"
               >
@@ -66,21 +80,33 @@
             </div>
           </div>
 
-          <label class="remember-row">
-            <input v-model="remember" type="checkbox" />
+          <label class="flex cursor-pointer items-center gap-2 text-[0.85rem] text-[#475569] select-none">
+            <input
+              v-model="remember"
+              type="checkbox"
+              class="h-[15px] w-[15px] cursor-pointer accent-[#1d64d8]"
+            />
             <span>Lembrar-me</span>
           </label>
 
-          <p v-if="errorMessage" class="error-message" role="alert">
+          <p
+            v-if="errorMessage"
+            class="m-0 rounded-[8px] border border-[#fecaca] bg-[#fef2f2] px-[0.85rem] py-[0.65rem] text-[0.85rem] text-[#b91c1c]"
+            role="alert"
+          >
             {{ errorMessage }}
           </p>
 
-          <button type="submit" class="submit-btn" :disabled="loading">
+          <button
+            type="submit"
+            class="mt-1 h-[46px] cursor-pointer rounded-[8px] border-0 bg-[#1d64d8] text-[0.94rem] font-semibold text-white transition-[background] duration-150 hover:bg-[#1752b4] disabled:cursor-not-allowed disabled:opacity-65"
+            :disabled="loading"
+          >
             {{ loading ? 'A entrar...' : 'Entrar na plataforma' }}
           </button>
         </form>
 
-        <p class="access-note">
+        <p class="mt-6 mr-0 mb-0 ml-0 text-center text-[0.78rem] text-[#94a3b8]">
           O acesso é exclusivo a gestores e operadores autorizados.
         </p>
       </div>
@@ -117,271 +143,3 @@ async function handleSubmit() {
   }
 }
 </script>
-
-<style scoped>
-.login-layout {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100dvh;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-}
-
-.login-layout,
-.login-layout * {
-  box-sizing: border-box;
-}
-
-.brand-panel,
-.form-panel {
-  height: 100%;
-  min-height: 0;
-}
-
-.brand-panel {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 3rem 4rem 0;
-  background: radial-gradient(circle at 80% 45%, #12365c 0%, #091c34 55%, #061426 100%);
-  color: #ffffff;
-}
-
-.brand-logo {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.logo-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
-  background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
-  transform: rotate(-10deg);
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
-}
-
-.logo-text {
-  font-size: 1.45rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.hero-copy {
-  max-width: 440px;
-  margin-top: -1rem;
-}
-
-.eyebrow {
-  margin: 0 0 1rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: #60a5fa;
-  text-transform: uppercase;
-}
-
-.hero-copy h1 {
-  margin: 0 0 1.15rem;
-  font-size: clamp(2rem, 3vw, 2.75rem);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  color: #f8fafc;
-}
-
-.description {
-  margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.6;
-  color: #94a3b8;
-}
-
-.bars-decoration {
-  display: flex;
-  align-items: flex-end;
-  gap: 1.1rem;
-  height: 155px;
-  margin-top: 2.5rem;
-}
-
-.bar {
-  width: 68px;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(180deg, rgba(56, 118, 179, 0.42) 0%, rgba(15, 42, 74, 0.15) 100%);
-}
-
-.b1 { height: 52px; }
-.b2 { height: 132px; }
-.b3 { height: 84px; }
-.b4 { height: 150px; }
-.b5 { height: 108px; }
-
-.form-panel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2.5rem;
-  background: #f8fafc;
-  color: #0f172a;
-}
-
-.form-container {
-  width: 100%;
-  max-width: 410px;
-}
-
-.form-header h2 {
-  margin: 0;
-  font-size: 1.85rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: #0f172a;
-}
-
-.form-header p {
-  margin: 0.45rem 0 2rem;
-  font-size: 0.92rem;
-  color: #64748b;
-}
-
-.login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.field label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #334155;
-}
-
-.password-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-input[type='email'],
-input[type='password'],
-input[type='text'] {
-  width: 100%;
-  height: 46px;
-  padding: 0 2.6rem 0 0.95rem;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #0f172a;
-  font-size: 0.92rem;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-input[type='email'] {
-  padding-right: 0.95rem;
-}
-
-input::placeholder {
-  color: #94a3b8;
-}
-
-input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-}
-
-.toggle-password {
-  position: absolute;
-  right: 0.75rem;
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  padding: 0.25rem;
-}
-
-.toggle-password:hover {
-  color: #475569;
-}
-
-.remember-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: #475569;
-  cursor: pointer;
-  user-select: none;
-}
-
-.remember-row input[type='checkbox'] {
-  width: 15px;
-  height: 15px;
-  accent-color: #1d64d8;
-  cursor: pointer;
-}
-
-.error-message {
-  margin: 0;
-  padding: 0.65rem 0.85rem;
-  border-radius: 8px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
-  font-size: 0.85rem;
-}
-
-.submit-btn {
-  margin-top: 0.25rem;
-  height: 46px;
-  border: none;
-  border-radius: 8px;
-  background: #1d64d8;
-  color: #ffffff;
-  font-size: 0.94rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.submit-btn:hover:not(:disabled) {
-  background: #1752b4;
-}
-
-.submit-btn:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-.access-note {
-  margin: 1.5rem 0 0;
-  text-align: center;
-  font-size: 0.78rem;
-  color: #94a3b8;
-}
-
-@media (max-width: 900px) {
-  .login-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .brand-panel {
-    display: none;
-  }
-}
-</style>

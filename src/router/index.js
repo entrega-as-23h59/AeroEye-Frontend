@@ -1,8 +1,9 @@
-import { createRouter, createWebHistory, useRouter } from 'vue-router'
-import { getSession, logout } from '../data/mockAuth'
+import { createRouter, createWebHistory} from 'vue-router'
+import { getSession} from '../data/mockAuth'
 import AppLayout from '../layouts/AppLayout.vue'
 import DashboardView from '../views/DashboardView.vue'
 import LoginView from '../views/LoginView.vue'
+import MachinesView from '../views/MachinesView.vue'
 
 const routes = [
   {
@@ -24,6 +25,11 @@ const routes = [
         path: 'dashboard',
         name: 'dashboard',
         component: DashboardView,
+      },
+      {
+        path: 'machines',
+        name: 'machines',
+        component: MachinesView,
       },
     ],
   },

@@ -1,98 +1,117 @@
 <template>
-  <aside class="sidebar">
-    <div class="sidebar-top">
-      <div class="brand">
-        <div class="brand-bars" aria-hidden="true">
-          <span class="bar bar-1"></span>
-          <span class="bar bar-2"></span>
-          <span class="bar bar-3"></span>
+  <aside class="sticky top-0 box-border flex h-screen w-[260px] min-w-[260px] flex-col justify-between border-r border-[rgba(148,163,184,0.12)] bg-[#0d1526] px-4 pt-5 pb-4 text-[#f8fafc]">
+    <div class="flex flex-col gap-5">
+      <div class="flex items-center gap-[10px] px-1.5 py-0.5">
+        <div class="flex h-[22px] items-end gap-1" aria-hidden="true">
+          <span class="h-[15px] w-[5px] -rotate-12 rounded-full bg-[#38bdf8]"></span>
+          <span class="h-[21px] w-[5px] -rotate-12 rounded-full bg-[#3b82f6]"></span>
+          <span class="h-[17px] w-[5px] -rotate-12 rounded-full bg-[#6366f1]"></span>
         </div>
-        <span class="brand-name">AeroEye</span>
+        <span class="text-[19px] font-bold tracking-[-0.02em] text-white">AeroEye</span>
       </div>
 
-      <div class="context-box">
-        <div class="context-item">
-          <span class="context-label">EMPRESA</span>
-          <div class="context-static">
-            <span class="context-icon enterprise-icon">
+      <div class="flex flex-col gap-[10px] rounded-[14px] border border-[rgba(148,163,184,0.14)] bg-[#131e36] p-3">
+        <div class="relative flex flex-col gap-1.5">
+          <span class="pl-0.5 text-[10px] font-bold tracking-[0.08em] text-[#64748b]">
+            EMPRESA
+          </span>
+          <div class="box-border flex w-full items-center gap-[10px] p-1.5 text-left">
+            <span class="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[rgba(99,102,241,0.18)] text-[#818cf8]">
               <Briefcase :size="15" />
             </span>
-            <span class="context-text">
-              <strong>{{ currentEnterprise?.name }}</strong>
-              <small>{{ currentEnterprise?.code }}</small>
+            <span class="flex min-w-0 flex-1 flex-col">
+              <strong class="truncate text-[12.5px] font-semibold text-[#f1f5f9]">
+                {{ currentEnterprise?.name }}
+              </strong>
+              <small class="truncate text-[11px] text-[#64748b]">
+                {{ currentEnterprise?.code }}
+              </small>
             </span>
           </div>
         </div>
 
-        <div class="context-divider"></div>
+        <div class="h-px bg-[rgba(148,163,184,0.12)]"></div>
 
-        <div class="context-item" ref="factoryDropdownRef">
-          <span class="context-label">FÁBRICA</span>
+        <div ref="factoryDropdownRef" class="relative flex flex-col gap-1.5">
+          <span class="pl-0.5 text-[10px] font-bold tracking-[0.08em] text-[#64748b]">
+            FÁBRICA
+          </span>
           <button
             type="button"
-            class="context-trigger"
+            class="flex w-full cursor-pointer items-center gap-[10px] rounded-[10px] border border-transparent bg-transparent p-1.5 text-left text-[#f8fafc] transition-[background,border-color] duration-150 hover:border-[rgba(148,163,184,0.15)] hover:bg-[rgba(255,255,255,0.04)]"
             @click="toggleFactoryMenu"
           >
-            <span class="context-icon factory-icon">
+            <span class="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[rgba(20,184,166,0.18)] text-[#2dd4bf]">
               <Factory :size="15" />
             </span>
-            <span class="context-text">
-              <strong>{{
-                currentFactory ? currentFactory.name : 'Todas as fábricas'
-              }}</strong>
-              <small>{{ factorySubtitle }}</small>
+            <span class="flex min-w-0 flex-1 flex-col">
+              <strong class="truncate text-[12.5px] font-semibold text-[#f1f5f9]">
+                {{ currentFactory ? currentFactory.name : 'Todas as fábricas' }}
+              </strong>
+              <small class="truncate text-[11px] text-[#64748b]">
+                {{ factorySubtitle }}
+              </small>
             </span>
             <ChevronDown
               :size="15"
-              class="chevron"
-              :class="{ open: isFactoryOpen }"
+              class="shrink-0 text-[#64748b] transition-transform duration-150"
+              :class="{ 'rotate-180': isFactoryOpen }"
             />
           </button>
 
-          <div v-if="isFactoryOpen" class="dropdown-menu">
+          <div
+            v-if="isFactoryOpen"
+            class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex flex-col gap-0.5 rounded-[10px] border border-[rgba(148,163,184,0.2)] bg-[#182542] p-1 shadow-[0_12px_24px_rgba(2,6,23,0.45)]"
+          >
             <button
               type="button"
-              class="dropdown-option"
-              :class="{ active: selectedFactoryId === 'all' }"
+              class="flex w-full cursor-pointer flex-col rounded-[7px] border-0 px-[9px] py-[7px] text-left text-[#e2e8f0] hover:bg-[rgba(255,255,255,0.06)]"
+              :class="selectedFactoryId === 'all' ? 'bg-[rgba(37,99,235,0.25)]' : 'bg-transparent'"
               @click="handleSelectFactory('all')"
             >
-              <span class="option-title">Todas as fábricas</span>
-              <span class="option-sub"
-                >{{ enterpriseFactories.length }} unidades</span
-              >
+              <span class="text-[12px] font-semibold">Todas as fábricas</span>
+              <span class="text-[10.5px] text-[#94a3b8]">
+                {{ enterpriseFactories.length }} unidades
+              </span>
             </button>
 
             <button
               v-for="factory in enterpriseFactories"
               :key="factory.id"
               type="button"
-              class="dropdown-option"
-              :class="{ active: selectedFactoryId === factory.id }"
+              class="flex w-full cursor-pointer flex-col rounded-[7px] border-0 px-[9px] py-[7px] text-left text-[#e2e8f0] hover:bg-[rgba(255,255,255,0.06)]"
+              :class="selectedFactoryId === factory.id ? 'bg-[rgba(37,99,235,0.25)]' : 'bg-transparent'"
               @click="handleSelectFactory(factory.id)"
             >
-              <span class="option-title">{{ factory.name }}</span>
-              <span class="option-sub">{{ factory.location }}</span>
+              <span class="text-[12px] font-semibold">{{ factory.name }}</span>
+              <span class="text-[10.5px] text-[#94a3b8]">{{ factory.location }}</span>
             </button>
           </div>
         </div>
       </div>
 
-      <div class="nav-section">
-        <span class="nav-heading">OPERAÇÕES</span>
+      <div class="flex flex-col gap-2">
+        <span class="px-[10px] text-[10.5px] font-bold tracking-[0.08em] text-[#64748b]">
+          OPERAÇÕES
+        </span>
 
-        <nav class="nav-list">
+        <nav class="flex flex-col gap-1">
           <router-link
             v-for="item in navItems"
             :key="item.name"
             :to="item.to"
-            class="nav-item"
-            :class="{ active: route.name === item.name }"
+            class="flex items-center gap-[11px] rounded-[10px] px-3 py-[10px] text-[13.5px] no-underline transition-[background,color] duration-150"
+            :class="
+              route.name === item.name
+                ? 'bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.3)]'
+                : 'font-medium text-[#94a3b8] hover:bg-[rgba(255,255,255,0.05)] hover:text-[#e2e8f0]'
+            "
           >
-            <component :is="item.icon" :size="17" class="nav-icon" />
-            <span class="nav-label">{{ item.label }}</span>
+            <component :is="item.icon" :size="17" />
+            <span class="flex-1">{{ item.label }}</span>
             <span
               v-if="item.badge && summaryStats.openAnomalies > 0"
-              class="nav-badge"
+              class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[rgba(148,163,184,0.2)] px-1.5 text-[11px] font-bold text-[#e2e8f0]"
             >
               {{ summaryStats.openAnomalies }}
             </span>
@@ -101,19 +120,23 @@
       </div>
     </div>
 
-    <div class="sidebar-footer">
-      <div class="user-info">
-        <div class="user-avatar">{{ userInitials }}</div>
-        <div class="user-meta">
-          <strong>{{ displayName }}</strong>
-          <span>{{ roleLabel }}</span>
+    <div class="flex items-center justify-between gap-[10px] border-t border-[rgba(148,163,184,0.12)] pt-[14px]">
+      <div class="flex min-w-0 items-center gap-[10px]">
+        <div class="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#2563eb] text-[12px] font-bold text-white">
+          {{ userInitials }}
+        </div>
+        <div class="flex min-w-0 flex-col">
+          <strong class="truncate text-[13px] font-semibold text-[#f8fafc]">
+            {{ displayName }}
+          </strong>
+          <span class="text-[11px] text-[#64748b]">{{ roleLabel }}</span>
         </div>
       </div>
 
       <button
         type="button"
-        class="logout-btn"
         title="Terminar sessão"
+        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent text-[#94a3b8] transition-[background,color] duration-150 hover:bg-[rgba(239,68,68,0.14)] hover:text-[#f87171]"
         @click="handleLogout"
       >
         <LogOut :size="16" />
@@ -171,7 +194,7 @@ const navItems = [
   {
     name: 'machines',
     label: 'Máquinas',
-    to: { name: 'dashboard' },
+    to: { name: 'machines' },
     icon: Factory,
   },
   {
@@ -254,362 +277,3 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
 })
 </script>
-
-<style scoped>
-.sidebar {
-  width: 260px;
-  min-width: 260px;
-  height: 100vh;
-  position: sticky;
-  top: 0;
-  background: #0d1526;
-  color: #f8fafc;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 20px 16px 16px;
-  box-sizing: border-box;
-  border-right: 1px solid rgba(148, 163, 184, 0.12);
-}
-
-.sidebar-top {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 2px 6px;
-}
-
-.brand-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  height: 22px;
-}
-
-.bar {
-  width: 5px;
-  border-radius: 999px;
-  transform: rotate(-12deg);
-}
-
-.bar-1 {
-  height: 15px;
-  background: #38bdf8;
-}
-
-.bar-2 {
-  height: 21px;
-  background: #3b82f6;
-}
-
-.bar-3 {
-  height: 17px;
-  background: #6366f1;
-}
-
-.brand-name {
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #ffffff;
-}
-
-.context-box {
-  background: #131e36;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  border-radius: 14px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.context-item {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.context-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #64748b;
-  padding-left: 2px;
-}
-
-.context-static {
-  width: 100%;
-  padding: 6px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  box-sizing: border-box;
-}
-
-.context-trigger {
-  width: 100%;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 6px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #f8fafc;
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.context-trigger:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(148, 163, 184, 0.15);
-}
-
-.context-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.enterprise-icon {
-  background: rgba(99, 102, 241, 0.18);
-  color: #818cf8;
-}
-
-.factory-icon {
-  background: rgba(20, 184, 166, 0.18);
-  color: #2dd4bf;
-}
-
-.context-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.context-text strong {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #f1f5f9;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.context-text small {
-  font-size: 11px;
-  color: #64748b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.chevron {
-  color: #64748b;
-  transition: transform 0.15s ease;
-  flex-shrink: 0;
-}
-
-.chevron.open {
-  transform: rotate(180deg);
-}
-
-.context-divider {
-  height: 1px;
-  background: rgba(148, 163, 184, 0.12);
-}
-
-.dropdown-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  background: #182542;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 10px;
-  padding: 4px;
-  z-index: 30;
-  box-shadow: 0 12px 24px rgba(2, 6, 23, 0.45);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.dropdown-option {
-  width: 100%;
-  background: transparent;
-  border: none;
-  border-radius: 7px;
-  padding: 7px 9px;
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  cursor: pointer;
-  color: #e2e8f0;
-}
-
-.dropdown-option:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.dropdown-option.active {
-  background: rgba(37, 99, 235, 0.25);
-}
-
-.option-title {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.option-sub {
-  font-size: 10.5px;
-  color: #94a3b8;
-}
-
-.nav-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.nav-heading {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #64748b;
-  padding: 0 10px;
-}
-
-.nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  color: #94a3b8;
-  text-decoration: none;
-  font-size: 13.5px;
-  font-weight: 500;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.nav-item:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #e2e8f0;
-}
-
-.nav-item.active {
-  background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%);
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
-}
-
-.nav-label {
-  flex: 1;
-}
-
-.nav-badge {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.2);
-  color: #e2e8f0;
-  font-size: 11px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sidebar-footer {
-  border-top: 1px solid rgba(148, 163, 184, 0.12);
-  padding-top: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.user-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  background: #2563eb;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.user-meta {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.user-meta strong {
-  font-size: 13px;
-  font-weight: 600;
-  color: #f8fafc;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.user-meta span {
-  font-size: 11px;
-  color: #64748b;
-}
-
-.logout-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: none;
-  background: transparent;
-  color: #94a3b8;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.logout-btn:hover {
-  background: rgba(239, 68, 68, 0.14);
-  color: #f87171;
-}
-</style>

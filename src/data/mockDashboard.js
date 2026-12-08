@@ -20,20 +20,33 @@ function buildAnomalyAlert(anomaly) {
     : null
 
   const isNoise = anomaly.type === 'noise'
+  const isTemperature = anomaly.type === 'temperature'
+  const isSmoke = anomaly.type === 'smoke'
+  const isOil = anomaly.type === 'oil'
 
   const title = isNoise
     ? 'Padrão acústico anormal'
-    : anomaly.status === 'assigned'
-      ? 'Temperatura de operação elevada'
-      : 'Temperatura acima do limite'
+    : isTemperature
+      ? anomaly.status === 'assigned'
+        ? 'Temperatura elevada'
+        : 'Temperatura acima do limite'
+      : isSmoke
+        ? 'Deteção de fumo'
+        : isOil
+          ? 'Fuga de óleo'
+          : 'Anomalia detetada'
 
   const registeredValue = isNoise
     ? `${historyEntry?.registered_noise ?? 0} dB`
-    : `${historyEntry?.registered_temperature ?? 0}°C`
+    : isTemperature
+      ? `${historyEntry?.registered_temperature ?? 0}°C`
+      : 'Inspeção visual'
 
   const limitLabel = isNoise
     ? `Máx: ${machine?.max_noise ?? 0} dB`
-    : `Máx: ${machine?.max_temperature ?? 0}°C`
+    : isTemperature
+      ? `Máx: ${machine?.max_temperature ?? 0}°C`
+      : null
 
   return {
     id: anomaly.id,
@@ -75,22 +88,22 @@ export async function getDashboardSummary({
 
   const enterprise = rawEnterprise
     ? {
-        id: rawEnterprise.id,
-        name: rawEnterprise.name,
-        code: rawEnterprise.code,
-      }
+      id: rawEnterprise.id,
+      name: rawEnterprise.name,
+      code: rawEnterprise.code,
+    }
     : null
 
   const allEnterpriseFactories = enterprise
     ? MOCK_FACTORIES.filter(
-        (f) => f.enterprise_id === enterprise.id && f.deleted_at === null
-      ).map(({ id, enterprise_id, name, code, location }) => ({
-        id,
-        enterprise_id,
-        name,
-        code,
-        location,
-      }))
+      (f) => f.enterprise_id === enterprise.id && f.deleted_at === null
+    ).map(({ id, enterprise_id, name, code, location }) => ({
+      id,
+      enterprise_id,
+      name,
+      code,
+      location,
+    }))
     : []
 
   const selectedFactory =
