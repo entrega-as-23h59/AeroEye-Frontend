@@ -181,14 +181,14 @@ const factoryDropdownRef = ref(null)
 const navItems = [
   {
     name: 'dashboard',
-    label: 'Visão geral',
+    label: 'Visão Geral',
     to: { name: 'dashboard' },
     icon: LayoutGrid,
   },
   {
     name: 'drones',
-    label: 'Drone',
-    to: { name: 'dashboard' },
+    label: 'Drones',
+    to: { name: 'drones' },
     icon: Drone,
   },
   {

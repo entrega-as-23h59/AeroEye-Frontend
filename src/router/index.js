@@ -4,6 +4,7 @@ import AppLayout from '../layouts/AppLayout.vue'
 import DashboardView from '../views/DashboardView.vue'
 import LoginView from '../views/LoginView.vue'
 import MachinesView from '../views/MachinesView.vue'
+import DronesView from '../views/DronesView.vue'
 
 const routes = [
   {
@@ -30,6 +31,11 @@ const routes = [
         path: 'machines',
         name: 'machines',
         component: MachinesView,
+      },
+      {
+        path: 'drones',
+        name: 'drones',
+        component: DronesView,
       },
     ],
   },

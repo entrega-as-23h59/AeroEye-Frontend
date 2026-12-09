@@ -43,7 +43,8 @@ export async function getMachines({
 
 // Dados a serem mostrados na view.
 function enrichMachine(machine) {
-  const factory = MOCK_FACTORIES.find((f) => f.id === machine.factory_id) || null
+  const factory =
+    MOCK_FACTORIES.find((f) => f.id === machine.factory_id && f.deleted_at === null) || null
   const latest = getLatestTelemetry(machine.id)
   const openAnomaly = hasOpenAnomaly(machine.id)
 
@@ -80,7 +81,6 @@ function hasOpenAnomaly(machineId) {
       historyIdsForMachine.includes(a.history_id)
   )
 
-  console.log('Machine', machineId, { historyIdsForMachine, open })
   return open.length > 0
 }
 
@@ -138,7 +138,7 @@ export async function createMachine(payload) {
   return enrichMachine(newMachine)
 }
 
-// Alterar máquina.
+// Atualizar máquina.
 export async function updateMachine(machineId, payload) {
   await delay(180)
 

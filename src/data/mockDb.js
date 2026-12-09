@@ -131,6 +131,7 @@ export const MOCK_HISTORY = [
   {
     id: 101,
     machine_id: 1,
+    drone_id: 1,
     registered_temperature: 86.4,
     registered_noise: 74.2,
     created_at: '2026-12-05T18:20:00Z',
@@ -140,6 +141,7 @@ export const MOCK_HISTORY = [
   {
     id: 102,
     machine_id: 2,
+    drone_id: 1,
     registered_temperature: 63.5,
     registered_noise: 81.0,
     created_at: '2026-12-05T17:45:00Z',
@@ -149,6 +151,7 @@ export const MOCK_HISTORY = [
   {
     id: 103,
     machine_id: 3,
+    drone_id: 1,
     registered_temperature: 66.0,
     registered_noise: 72.0,
     created_at: '2026-12-05T16:10:00Z',
@@ -158,6 +161,7 @@ export const MOCK_HISTORY = [
   {
     id: 104,
     machine_id: 5,
+    drone_id: 2,
     registered_temperature: 54.2,
     registered_noise: 68.0,
     created_at: '2026-12-05T15:50:00Z',
@@ -165,8 +169,19 @@ export const MOCK_HISTORY = [
     deleted_at: null,
   },
   {
+    id: 105,
+    machine_id: 4,
+    drone_id: 3,
+    registered_temperature: 61.0,
+    registered_noise: 70.5,
+    created_at: '2026-12-05T15:00:00Z',
+    updated_at: '2026-12-05T15:00:00Z',
+    deleted_at: null,
+  },
+  {
     id: 106,
     machine_id: 6,
+    drone_id: 2,
     registered_temperature: 91.7,
     registered_noise: 76.0,
     created_at: '2026-12-05T19:05:00Z',
@@ -176,6 +191,7 @@ export const MOCK_HISTORY = [
   {
     id: 107,
     machine_id: 7,
+    drone_id: 2,
     registered_temperature: 74.0,
     registered_noise: 75.0,
     created_at: '2026-12-05T15:30:00Z',
@@ -185,6 +201,7 @@ export const MOCK_HISTORY = [
   {
     id: 108,
     machine_id: 8,
+    drone_id: 2,
     registered_temperature: 48.5,
     registered_noise: 65.0,
     created_at: '2026-12-05T14:15:00Z',
@@ -194,6 +211,7 @@ export const MOCK_HISTORY = [
   {
     id: 110,
     machine_id: 10,
+    drone_id: 3,
     registered_temperature: 59.8,
     registered_noise: 71.0,
     created_at: '2026-12-05T13:05:00Z',
@@ -261,6 +279,48 @@ export const MOCK_ANOMALIES = [
     status: 'assigned',
     created_at: '2026-12-03T15:45:00Z',
     updated_at: '2026-12-03T15:45:00Z',
+    deleted_at: null,
+  },
+]
+
+export const MOCK_DRONES = [
+  {
+    id: 1,
+    factory_id: 1,
+    name: 'AeroEye AE-01',
+    serial_number: 'AE-LEI-001',
+    battery_level: 74,
+    is_active: true,
+    active_since: '01/10/2026',
+    last_ping: '05/12/2026 18:20',
+    created_at: '2026-10-01',
+    updated_at: '2026-12-05',
+    deleted_at: null,
+  },
+  {
+    id: 2,
+    factory_id: 2,
+    name: 'AeroEye AE-02',
+    serial_number: 'AE-MG-002',
+    battery_level: 86,
+    is_active: true,
+    active_since: '01/10/2026',
+    last_ping: '05/12/2026 19:05',
+    created_at: '2026-10-01',
+    updated_at: '2026-12-05',
+    deleted_at: null,
+  },
+  {
+    id: 3,
+    factory_id: 3,
+    name: 'AeroEye AE-03',
+    serial_number: 'AE-POM-003',
+    battery_level: 92,
+    is_active: false,
+    active_since: '02/10/2026',
+    last_ping: '05/12/2026 13:05',
+    created_at: '2026-10-02',
+    updated_at: '2026-12-05',
     deleted_at: null,
   },
 ]
