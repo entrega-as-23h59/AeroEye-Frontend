@@ -6,30 +6,13 @@ import {
   MOCK_HISTORY,
 } from './mockDb'
 
-// Formata data/hora.
-function formatPing(isoString) {
-  if (!isoString) return '-'
-  const date = new Date(isoString)
-  if (Number.isNaN(date.getTime())) return '-'
-
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
 // Última leitura do drone.
 function getLatestDronePing(droneId) {
   const latest = MOCK_HISTORY
     .filter((h) => !h.deleted_at && h.drone_id === droneId && h.created_at)
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0]
+    .sort((a, b) => b.id - a.id)[0]
 
-  return latest ? formatPing(latest.created_at) : '-'
-}
-
-// Data atual.
-function formatTodayDate() {
-  const today = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${pad(today.getDate())}/${pad(today.getMonth() + 1)}/${today.getFullYear()}`
+  return latest ? latest.created_at : '-'
 }
 
 // Quantas anomalias ativas foram registadas por um drone específico.
@@ -103,7 +86,7 @@ export async function createDrone(payload) {
     serial_number: serialNumber,
     battery_level: 100,
     is_active: true,
-    active_since: formatTodayDate(),
+    active_since: '-',
     last_ping: '-',
     created_at: now,
     updated_at: now,

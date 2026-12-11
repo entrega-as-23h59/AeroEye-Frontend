@@ -1,6 +1,21 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
+:root {
+  --app-bg: #eef2f7;
+  --surface-bg: #ffffff;
+  --subtle-bg: #e2e8f0;
+  --card-border: #cbd5e1;
+  --strong-border: #94a3b8;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --brand-primary: #1d4ed8;
+  --brand-primary-hover: #1e40af;
+  --sidebar-bg: #243247;
+  --sidebar-text: #e2e8f0;
+  --sidebar-active: #2563eb;
+}
+
 @layer base {
   *,
   *::before,
@@ -16,7 +31,8 @@
     width: 100%;
     min-height: 100vh;
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #f5f7fb;
+    background-color: var(--app-bg);
+    color: var(--text-main);
     -webkit-font-smoothing: antialiased;
   }
 }

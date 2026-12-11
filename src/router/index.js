@@ -5,6 +5,7 @@ import DashboardView from '../views/DashboardView.vue'
 import LoginView from '../views/LoginView.vue'
 import MachinesView from '../views/MachinesView.vue'
 import DronesView from '../views/DronesView.vue'
+import AnomaliesView from '../views/AnomaliesView.vue'
 
 const routes = [
   {
@@ -36,6 +37,11 @@ const routes = [
         path: 'drones',
         name: 'drones',
         component: DronesView,
+      },
+      {
+        path: 'anomalies',
+        name: 'anomalies',
+        component: AnomaliesView,
       },
     ],
   },
