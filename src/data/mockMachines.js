@@ -305,3 +305,48 @@ export async function deleteMachine(machineId) {
 
   return true
 }
+
+// Média diária dos últimos 7 dias de temperatura e ruído da máquina.
+export async function getMachineSevenDayAverages(machineId) {
+  await delay(120)
+
+  const activeUser = resolveActiveUser()
+  if (!activeUser || NON_MACHINE_ROLES.has(activeUser.role)) {
+    return { labels: [], temperatures: [], noises: [] }
+  }
+
+  const machine = MOCK_MACHINES.find(
+    (m) => Number(m.id) === Number(machineId) && m.deleted_at == null
+  )
+  if (!machine) throw new Error('Máquina não encontrada.')
+
+  assertFactoryAllowed(machine.factory_id, getAllowedFactorySet(activeUser))
+
+  const pad = (n) => String(n).padStart(2, '0')
+  const today = new Date()
+
+  const days = Array.from({ length: 7 }, (_, idx) => {
+    const d = new Date(today)
+    d.setDate(today.getDate() - (6 - idx))
+    const full = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
+    return { full, label: full.slice(0, 5), temps: [], noises: [] }
+  })
+
+  for (const h of MOCK_HISTORY) {
+    if (h.deleted_at != null || Number(h.machine_id) !== Number(machineId)) continue
+    const day = days.find((d) => String(h.created_at || '').startsWith(d.full))
+    if (!day) continue
+
+    if (h.registered_temperature != null) day.temps.push(Number(h.registered_temperature))
+    if (h.registered_noise != null) day.noises.push(Number(h.registered_noise))
+  }
+
+  const avg = (list) =>
+    list.length ? Number((list.reduce((s, n) => s + n, 0) / list.length).toFixed(1)) : null
+
+  return {
+    labels: days.map((d) => d.label),
+    temperatures: days.map((d) => avg(d.temps)),
+    noises: days.map((d) => avg(d.noises)),
+  }
+}

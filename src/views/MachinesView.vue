@@ -16,21 +16,15 @@
       <div class="flex flex-wrap items-center gap-2">
         <div class="relative inline-flex items-center">
           <Search :size="15" class="pointer-events-none absolute left-3 text-[#64748b]" />
-          <input
-            v-model="searchQuery"
-            type="search"
-            placeholder="Pesquisar máquina..."
-            class="h-10 w-full min-w-0 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-9 text-[13px] text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-[border-color,box-shadow] duration-150 placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none sm:w-auto sm:min-w-[300px]"
-          />
+          <input v-model="searchQuery" type="search" placeholder="Pesquisar máquina..."
+            class="h-10 w-full min-w-0 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-9 text-[13px] text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-[border-color,box-shadow] duration-150 placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none sm:w-auto sm:min-w-[300px]" />
         </div>
 
-        <button
-          v-if="canManageMachines"
-          type="button"
+        <button v-if="canManageMachines" type="button"
           class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-2 text-[12.5px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc]"
-          @click="openCreateModal"
-        >
-          <span class="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8]">
+          @click="openCreateModal">
+          <span
+            class="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8]">
             <Plus :size="14" />
           </span>
           <span>Nova máquina</span>
@@ -38,73 +32,65 @@
       </div>
     </header>
 
-    <p
-      v-if="feedbackError"
-      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]"
-    >
+    <p v-if="feedbackError"
+      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]">
       {{ feedbackError }}
     </p>
 
-    <p
-      v-if="feedbackSuccess"
-      class="m-0 rounded-[12px] border border-[#86efac] bg-[#f0fdf4] px-[14px] py-[10px] text-[12.5px] font-medium text-[#166534]"
-    >
+    <p v-if="feedbackSuccess"
+      class="m-0 rounded-[12px] border border-[#86efac] bg-[#f0fdf4] px-[14px] py-[10px] text-[12.5px] font-medium text-[#166534]">
       {{ feedbackSuccess }}
     </p>
 
-    <div
-      v-if="loading"
-      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-    >
+    <div v-if="loading"
+      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       A carregar máquinas...
     </div>
 
-    <div
-      v-else-if="machines.length === 0"
-      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-    >
+    <div v-else-if="machines.length === 0"
+      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       Não existem máquinas para o filtro atual.
     </div>
 
-    <div
-      v-else
-      class="overflow-x-auto rounded-[16px] border border-[#cbd5e1] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]"
-    >
+    <div v-else
+      class="overflow-x-auto rounded-[16px] border border-[#cbd5e1] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
       <table class="w-full border-collapse">
         <thead>
           <tr>
-            <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+            <th
+              class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
               Máquina
             </th>
-            <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+            <th
+              class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
               Estado
             </th>
-            <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+            <th
+              class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
               Temperatura
             </th>
-            <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+            <th
+              class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
               Ruído
             </th>
-            <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+            <th
+              class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
               Fábrica
             </th>
-            <th
-              v-if="canManageMachines"
-              class="w-[240px] border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-center text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase"
-            >
+            <th v-if="canManageMachines"
+              class="w-[240px] border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-center text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
               Ação
             </th>
           </tr>
         </thead>
         <tbody>
-          <tr
-            v-for="machine in machines"
-            :key="machine.id"
-            class="transition-[background] duration-150 hover:bg-[#f8fafc] [&:last-child>td]:border-b-0"
-          >
+          <tr v-for="machine in machines" :key="machine.id"
+            class="cursor-pointer transition-[background] duration-150 hover:bg-[#f8fafc] [&:last-child>td]:border-b-0"
+            @click="openMetricsModal(machine)">
             <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
               <div class="flex items-center gap-3">
-                <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#e2e8f0] text-[#1e293b]">
+                <div
+                  class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#e2e8f0] text-[#1e293b]">
                   <Factory :size="17" />
                 </div>
                 <div class="flex min-w-0 flex-col gap-0.5">
@@ -122,30 +108,20 @@
               <div class="flex flex-col items-start gap-1">
                 <span
                   class="inline-flex items-center gap-1.5 rounded-full px-[10px] py-1 text-[11.5px] font-semibold whitespace-nowrap"
-                  :class="
-                    machine.has_open_anomaly
+                  :class="machine.has_open_anomaly
                       ? 'bg-[#fee2e2] text-[#b91c1c]'
                       : 'bg-[#dcfce7] text-[#15803d]'
-                  "
-                >
-                  <span
-                    class="inline-block h-1.5 w-1.5 rounded-full"
-                    :class="machine.has_open_anomaly ? 'bg-[#dc2626]' : 'bg-[#16a34a]'"
-                  ></span>
+                    ">
+                  <span class="inline-block h-1.5 w-1.5 rounded-full"
+                    :class="machine.has_open_anomaly ? 'bg-[#dc2626]' : 'bg-[#16a34a]'"></span>
                   {{ machine.has_open_anomaly ? 'Com anomalia' : 'Operacional' }}
                 </span>
 
-                <div
-                  v-if="machine.has_open_anomaly"
-                  class="flex flex-col gap-0.5"
-                >
-                  <span
-                    v-for="type in (machine.open_anomaly_types?.length
-                      ? machine.open_anomaly_types
-                      : [machine.open_anomaly_type].filter(Boolean))"
-                    :key="type"
-                    class="text-[11px] font-semibold text-[#991b1b]"
-                  >
+                <div v-if="machine.has_open_anomaly" class="flex flex-col gap-0.5">
+                  <span v-for="type in (machine.open_anomaly_types?.length
+                    ? machine.open_anomaly_types
+                    : [machine.open_anomaly_type].filter(Boolean))" :key="type"
+                    class="text-[11px] font-semibold text-[#991b1b]">
                     {{ formatAnomalyCause(type) }}
                   </span>
                 </div>
@@ -154,16 +130,12 @@
 
             <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
               <div class="flex flex-col gap-0.5">
-                <strong
-                  class="text-[13px] font-bold"
-                  :class="
-                    machine.temperature == null
-                      ? 'font-medium text-[#64748b]'
-                      : isTemperatureExceeded(machine)
-                        ? 'text-[#dc2626]'
-                        : 'text-[#0f172a]'
-                  "
-                >
+                <strong class="text-[13px] font-bold" :class="machine.temperature == null
+                    ? 'font-medium text-[#64748b]'
+                    : isTemperatureExceeded(machine)
+                      ? 'text-[#dc2626]'
+                      : 'text-[#0f172a]'
+                  ">
                   {{ formatTemp(machine.temperature) }}
                 </strong>
                 <span class="text-[11.5px] font-medium text-[#475569]">
@@ -174,16 +146,12 @@
 
             <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
               <div class="flex flex-col gap-0.5">
-                <strong
-                  class="text-[13px] font-bold"
-                  :class="
-                    machine.noise == null
-                      ? 'font-medium text-[#64748b]'
-                      : isNoiseExceeded(machine)
-                        ? 'text-[#dc2626]'
-                        : 'text-[#0f172a]'
-                  "
-                >
+                <strong class="text-[13px] font-bold" :class="machine.noise == null
+                    ? 'font-medium text-[#64748b]'
+                    : isNoiseExceeded(machine)
+                      ? 'text-[#dc2626]'
+                      : 'text-[#0f172a]'
+                  ">
                   {{ formatNoise(machine.noise) }}
                 </strong>
                 <span class="text-[11.5px] font-medium text-[#475569]">
@@ -198,28 +166,18 @@
               </span>
             </td>
 
-            <td
-              v-if="canManageMachines"
-              class="w-[240px] border-b border-[#cbd5e1] px-4 py-[13px] align-middle text-[13px] whitespace-nowrap text-[#334155]"
-            >
+            <td v-if="canManageMachines"
+              class="w-[240px] border-b border-[#cbd5e1] px-4 py-[13px] align-middle text-[13px] whitespace-nowrap text-[#334155]">
               <div class="flex w-full items-center justify-center gap-1.5">
-                <button
-                  type="button"
-                  title="Editar máquina"
-                  :disabled="deletingId === machine.id"
+                <button type="button" title="Editar máquina" :disabled="deletingId === machine.id"
                   class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
-                  @click="openEditModal(machine)"
-                >
+                  @click.stop="openEditModal(machine)">
                   <Pencil :size="13" />
                   Editar
                 </button>
-                <button
-                  type="button"
-                  title="Remover máquina"
-                  :disabled="deletingId === machine.id"
+                <button type="button" title="Remover máquina" :disabled="deletingId === machine.id"
                   class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
-                  @click="handleDelete(machine)"
-                >
+                  @click.stop="handleDelete(machine)">
                   <Trash2 :size="13" />
                   Remover
                 </button>
@@ -230,12 +188,11 @@
       </table>
     </div>
 
-    <div
-      v-if="isModalOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
-      @click.self="closeModal"
-    >
-      <div class="w-full max-w-[440px] rounded-[16px] border border-[#cbd5e1] bg-white px-[22px] py-5 shadow-[0_18px_36px_rgba(15,23,42,0.18)]">
+    <!-- Modal de criação/edição -->
+    <div v-if="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
+      @click.self="closeModal">
+      <div
+        class="w-full max-w-[440px] rounded-[16px] border border-[#cbd5e1] bg-white px-[22px] py-5 shadow-[0_18px_36px_rgba(15,23,42,0.18)]">
         <div class="mb-4 flex items-start justify-between gap-3">
           <div>
             <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
@@ -245,12 +202,9 @@
               {{ editingMachineId ? 'Editar máquina' : 'Nova máquina' }}
             </h2>
           </div>
-          <button
-            type="button"
-            aria-label="Fechar"
+          <button type="button" aria-label="Fechar"
             class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a]"
-            @click="closeModal"
-          >
+            @click="closeModal">
             <X :size="16" />
           </button>
         </div>
@@ -260,46 +214,27 @@
             <label for="machine-code" class="text-[12px] font-semibold text-[#1e293b]">
               Código
             </label>
-            <input
-              id="machine-code"
-              v-model="form.code"
-              type="text"
-              required
-              placeholder="Ex.: LEI-M020"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
-            />
+            <input id="machine-code" v-model="form.code" type="text" required placeholder="Ex.: LEI-M020"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none" />
           </div>
 
           <div class="flex flex-1 flex-col gap-[5px]">
             <label for="machine-location" class="text-[12px] font-semibold text-[#1e293b]">
               Nome / Localização
             </label>
-            <input
-              id="machine-location"
-              v-model="form.location"
-              type="text"
-              required
+            <input id="machine-location" v-model="form.location" type="text" required
               placeholder="Ex.: Compressor Atlas C9"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
-            />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none" />
           </div>
 
           <div class="flex flex-1 flex-col gap-[5px]">
             <label for="machine-factory" class="text-[12px] font-semibold text-[#1e293b]">
               Fábrica
             </label>
-            <select
-              id="machine-factory"
-              v-model.number="form.factory_id"
-              required
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none"
-            >
+            <select id="machine-factory" v-model.number="form.factory_id" required
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none">
               <option value="" disabled>Selecione uma fábrica</option>
-              <option
-                v-for="factory in enterpriseFactories"
-                :key="factory.id"
-                :value="factory.id"
-              >
+              <option v-for="factory in enterpriseFactories" :key="factory.id" :value="factory.id">
                 {{ factory.name }}
               </option>
             </select>
@@ -310,71 +245,131 @@
               <label for="machine-max-temp" class="text-[12px] font-semibold text-[#1e293b]">
                 Temperatura máx. (°C)
               </label>
-              <input
-                id="machine-max-temp"
-                v-model="form.max_temperature"
-                type="number"
-                step="0.1"
-                required
-                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none"
-              />
+              <input id="machine-max-temp" v-model="form.max_temperature" type="number" step="0.1" required
+                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none" />
             </div>
 
             <div class="flex flex-1 flex-col gap-[5px]">
               <label for="machine-max-noise" class="text-[12px] font-semibold text-[#1e293b]">
                 Ruído máx. (dB)
               </label>
-              <input
-                id="machine-max-noise"
-                v-model="form.max_noise"
-                type="number"
-                step="0.1"
-                required
-                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none"
-              />
+              <input id="machine-max-noise" v-model="form.max_noise" type="number" step="0.1" required
+                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none" />
             </div>
           </div>
 
-          <p
-            v-if="modalError"
-            class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]"
-          >
+          <p v-if="modalError"
+            class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]">
             {{ modalError }}
           </p>
 
           <div class="mt-1.5 flex justify-end gap-2">
-            <button
-              type="button"
+            <button type="button"
               class="h-9 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-[13px] text-[12.5px] font-semibold text-[#334155] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc]"
-              @click="closeModal"
-            >
+              @click="closeModal">
               Cancelar
             </button>
-            <button
-              type="submit"
-              :disabled="saving"
-              class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-[#1d4ed8] px-[14px] text-[12.5px] font-semibold text-white transition-[background] duration-150 hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            <button type="submit" :disabled="saving"
+              class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-[#1d4ed8] px-[14px] text-[12.5px] font-semibold text-white transition-[background] duration-150 hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60">
               {{ saving ? 'A guardar...' : 'Guardar' }}
             </button>
           </div>
         </form>
       </div>
     </div>
+
+    <!-- Modal de gráficos (média dos últimos 7 dias) -->
+    <div v-if="metricsModal.machine"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
+      @click.self="closeMetricsModal">
+      <div
+        class="w-full max-w-[760px] rounded-[18px] border border-[#cbd5e1] bg-white p-5 shadow-[0_20px_40px_rgba(15,23,42,0.2)]">
+        <div class="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
+              MÉDIAS DIÁRIAS · ÚLTIMOS 7 DIAS
+            </span>
+            <h2 class="m-0 text-[18px] font-bold text-[#0f172a]">
+              {{ metricsModal.machine.location }} · {{ metricsModal.machine.code }}
+            </h2>
+            <p class="mt-0.5 mb-0 text-[12px] text-[#475569]">
+              {{ metricsModal.machine.factory_name }} · Limites: {{ formatTemp(metricsModal.machine.max_temperature) }}
+              / {{ formatNoise(metricsModal.machine.max_noise) }}
+            </p>
+          </div>
+
+          <button type="button" aria-label="Fechar"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a]"
+            @click="closeMetricsModal">
+            <X :size="16" />
+          </button>
+        </div>
+
+        <p v-if="metricsModal.error"
+          class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]">
+          {{ metricsModal.error }}
+        </p>
+
+        <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="rounded-[14px] border border-[#cbd5e1] bg-[#f8fafc] p-3.5">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-[12px] font-bold text-[#0f172a]">Temperatura média (°C)</span>
+              <span v-if="metricsModal.loading" class="text-[11px] text-[#64748b]">A carregar...</span>
+            </div>
+            <div class="h-[220px]">
+              <canvas ref="tempCanvas"></canvas>
+            </div>
+          </div>
+
+          <div class="rounded-[14px] border border-[#cbd5e1] bg-[#f8fafc] p-3.5">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-[12px] font-bold text-[#0f172a]">Ruído médio (dB)</span>
+              <span v-if="metricsModal.loading" class="text-[11px] text-[#64748b]">A carregar...</span>
+            </div>
+            <div class="h-[220px]">
+              <canvas ref="noiseCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { Factory, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
+import {
+  CategoryScale,
+  Chart,
+  Filler,
+  Legend,
+  LineController,
+  LineElement,
+  LinearScale,
+  PointElement,
+  Tooltip,
+} from 'chart.js'
 import { getSession } from '../data/mockAuth'
 import { useOperationsContext } from '../composables/useOperationsContext'
 import {
   createMachine,
   deleteMachine,
   getMachines,
+  getMachineSevenDayAverages,
   updateMachine,
 } from '../data/mockMachines'
+
+Chart.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  LineController,
+  Filler,
+  Tooltip,
+  Legend
+)
 
 const {
   selectedFactoryId,
@@ -399,6 +394,18 @@ const isModalOpen = ref(false)
 const editingMachineId = ref(null)
 const saving = ref(false)
 const modalError = ref('')
+
+const metricsModal = reactive({
+  machine: null,
+  loading: false,
+  error: '',
+})
+
+const tempCanvas = ref(null)
+const noiseCanvas = ref(null)
+let tempChart = null
+let noiseChart = null
+let latestMetricsLoadId = 0
 
 let latestLoadId = 0
 
@@ -464,6 +471,95 @@ function formatTemp(value) {
 function formatNoise(value) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
   return `${Number(value)} dB`
+}
+
+function destroyMetricsCharts() {
+  tempChart?.destroy()
+  noiseChart?.destroy()
+  tempChart = null
+  noiseChart = null
+}
+
+function renderMetricsCharts({ labels, temperatures, noises }) {
+  destroyMetricsCharts()
+  if (!tempCanvas.value || !noiseCanvas.value) return
+
+  tempChart = new Chart(tempCanvas.value, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Temperatura média (°C)',
+          data: temperatures,
+          borderColor: '#dc2626',
+          backgroundColor: 'rgba(220, 38, 38, 0.12)',
+          tension: 0.3,
+          spanGaps: true,
+          fill: true,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+    },
+  })
+
+  noiseChart = new Chart(noiseCanvas.value, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Ruído médio (dB)',
+          data: noises,
+          borderColor: '#1d4ed8',
+          backgroundColor: 'rgba(29, 78, 216, 0.12)',
+          tension: 0.3,
+          spanGaps: true,
+          fill: true,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+    },
+  })
+}
+
+async function openMetricsModal(machine) {
+  const requestId = ++latestMetricsLoadId
+  feedbackError.value = ''
+  feedbackSuccess.value = ''
+  metricsModal.machine = machine
+  metricsModal.loading = true
+  metricsModal.error = ''
+
+  try {
+    const stats = await getMachineSevenDayAverages(machine.id)
+    if (requestId !== latestMetricsLoadId || !metricsModal.machine) return
+    await nextTick()
+    renderMetricsCharts(stats)
+  } catch (err) {
+    if (requestId !== latestMetricsLoadId) return
+    metricsModal.error = err?.message || 'Não foi possível carregar os gráficos.'
+  } finally {
+    if (requestId === latestMetricsLoadId) {
+      metricsModal.loading = false
+    }
+  }
+}
+
+function closeMetricsModal() {
+  latestMetricsLoadId++
+  destroyMetricsCharts()
+  metricsModal.machine = null
+  metricsModal.loading = false
+  metricsModal.error = ''
 }
 
 async function loadMachines() {
@@ -591,5 +687,9 @@ watch(
 
 onMounted(() => {
   loadMachines()
+})
+
+onBeforeUnmount(() => {
+  destroyMetricsCharts()
 })
 </script>
