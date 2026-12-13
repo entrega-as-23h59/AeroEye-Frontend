@@ -13,27 +13,45 @@
         </p>
       </div>
 
-      <button type="button"
+      <button
+        type="button"
         class="group relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[12px] border border-[#cbd5e1] bg-white text-[#1e293b] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors duration-200 hover:border-[#ef4444] hover:bg-[#fef2f2] hover:text-[#ef4444]"
-        title="Notificações" @click="toggleNotifications">
-        <span v-if="summaryStats.openAnomalies > 0"
-          class="pointer-events-none absolute -inset-1 animate-ping rounded-[14px] border-2 border-[#ef4444] bg-[#ef4444]/30 opacity-90"></span>
+        title="Notificações"
+        @click="openAlerts"
+      >
+        <span
+          v-if="summaryStats.openAnomalies > 0"
+          class="pointer-events-none absolute -inset-1 animate-ping rounded-[14px] border-2 border-[#ef4444] bg-[#ef4444]/30 opacity-90"
+        ></span>
 
-        <span v-if="summaryStats.openAnomalies > 0"
-          class="pointer-events-none absolute -inset-0.5 rounded-[13px] shadow-[0_0_12px_rgba(239,68,68,0.6)]"></span>
+        <span
+          v-if="summaryStats.openAnomalies > 0"
+          class="pointer-events-none absolute -inset-0.5 rounded-[13px] shadow-[0_0_12px_rgba(239,68,68,0.6)]"
+        ></span>
 
         <Bell :size="18" />
 
-        <span v-if="summaryStats.openAnomalies > 0"
-          class="absolute top-[9px] right-[10px] h-[7px] w-[7px] rounded-full border-[1.5px] border-white bg-[#ef4444]"></span>
+        <span
+          v-if="summaryStats.openAnomalies > 0"
+          class="absolute top-[9px] right-[10px] h-[7px] w-[7px] rounded-full border-[1.5px] border-white bg-[#ef4444]"
+        ></span>
       </button>
     </header>
 
+    <p
+      v-if="summaryError"
+      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]"
+    >
+      {{ summaryError }}
+    </p>
+
     <section class="grid grid-cols-1 gap-4 min-[961px]:grid-cols-3">
       <article
-        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]"
+      >
         <div
-          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#dbeafe] text-[#1d4ed8]">
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#dbeafe] text-[#1d4ed8]"
+        >
           <Factory :size="20" />
         </div>
         <div class="flex flex-col gap-1">
@@ -49,9 +67,11 @@
       </article>
 
       <article
-        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]"
+      >
         <div
-          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#dbeafe] text-[#1d4ed8]">
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#dbeafe] text-[#1d4ed8]"
+        >
           <Factory :size="20" />
         </div>
         <div class="flex flex-col gap-1">
@@ -67,9 +87,11 @@
       </article>
 
       <article
-        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]"
+      >
         <div
-          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#fef3c7] text-[#b45309]">
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#fef3c7] text-[#b45309]"
+        >
           <AlertTriangle :size="20" />
         </div>
         <div class="flex flex-col gap-1">
@@ -89,7 +111,8 @@
     </section>
 
     <section
-      class="flex flex-col gap-[18px] rounded-[16px] border border-[#cbd5e1] bg-white px-6 py-[22px] shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+      class="flex flex-col gap-[18px] rounded-[16px] border border-[#cbd5e1] bg-white px-6 py-[22px] shadow-[0_1px_3px_rgba(15,23,42,0.05)]"
+    >
       <div>
         <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
           RESUMO
@@ -100,9 +123,11 @@
       </div>
 
       <div
-        class="grid grid-cols-1 overflow-hidden rounded-[14px] border border-[#cbd5e1] bg-[#f8fafc] min-[961px]:grid-cols-[1.15fr_1fr]">
+        class="grid grid-cols-1 overflow-hidden rounded-[14px] border border-[#cbd5e1] bg-[#f8fafc] min-[961px]:grid-cols-[1.15fr_1fr]"
+      >
         <div
-          class="flex items-center gap-[22px] border-b border-[#cbd5e1] px-[22px] py-5 min-[961px]:border-r min-[961px]:border-b-0">
+          class="flex items-center gap-[22px] border-b border-[#cbd5e1] px-[22px] py-5 min-[961px]:border-r min-[961px]:border-b-0"
+        >
           <div class="flex min-w-[72px] flex-col items-center">
             <strong class="text-[26px] leading-[1.1] font-bold text-[#0f172a]">
               {{ summaryStats.healthPercentage }}%
@@ -137,8 +162,10 @@
               </strong>
             </div>
             <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#e2e8f0]">
-              <div class="h-full rounded-full bg-[#16a34a] transition-[width] duration-200 ease-out"
-                :style="{ width: operationalPercent + '%' }"></div>
+              <div
+                class="h-full rounded-full bg-[#16a34a] transition-[width] duration-200 ease-out"
+                :style="{ width: operationalPercent + '%' }"
+              ></div>
             </div>
           </div>
 
@@ -153,18 +180,31 @@
               </strong>
             </div>
             <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#e2e8f0]">
-              <div class="h-full rounded-full bg-[#dc2626] transition-[width] duration-200 ease-out"
-                :style="{ width: anomalousPercent + '%' }"></div>
+              <div
+                class="h-full rounded-full bg-[#dc2626] transition-[width] duration-200 ease-out"
+                :style="{ width: anomalousPercent + '%' }"
+              ></div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="flex flex-col gap-2.5">
-        <article v-for="factory in factoriesWithStats" :key="factory.id"
-          class="flex items-center gap-[14px] rounded-[12px] border border-[#cbd5e1] bg-white px-4 py-[14px] transition hover:border-[#94a3b8] hover:bg-[#f8fafc]">
+      <div
+        v-if="isLoadingSummary && factoriesList.length === 0"
+        class="rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-4 py-6 text-center text-[13px] text-[#475569]"
+      >
+        A carregar fábricas...
+      </div>
+
+      <div v-else class="flex flex-col gap-2.5">
+        <article
+          v-for="factory in factoriesList"
+          :key="factory.id"
+          class="flex items-center gap-[14px] rounded-[12px] border border-[#cbd5e1] bg-white px-4 py-[14px] transition hover:border-[#94a3b8] hover:bg-[#f8fafc]"
+        >
           <div
-            class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#dbeafe] text-[#1d4ed8]">
+            class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#dbeafe] text-[#1d4ed8]"
+          >
             <Factory :size="18" />
           </div>
 
@@ -173,8 +213,10 @@
               {{ factory.name }}
             </strong>
             <span class="text-[12px] text-[#475569]">{{ factory.location }}</span>
-            <small class="mt-0.5 text-[11.5px] font-semibold"
-              :class="factory.openAnomaliesCount > 0 ? 'text-[#dc2626]' : 'text-[#15803d]'">
+            <small
+              class="mt-0.5 text-[11.5px] font-semibold"
+              :class="factory.openAnomaliesCount > 0 ? 'text-[#dc2626]' : 'text-[#15803d]'"
+            >
               {{ formatFactoryAnomalyText(factory.openAnomaliesCount) }}
             </small>
           </div>
@@ -183,7 +225,8 @@
     </section>
 
     <section
-      class="flex flex-col gap-[18px] rounded-[16px] border border-[#cbd5e1] bg-white px-6 py-[22px] shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+      class="flex flex-col gap-[18px] rounded-[16px] border border-[#cbd5e1] bg-white px-6 py-[22px] shadow-[0_1px_3px_rgba(15,23,42,0.05)]"
+    >
       <div>
         <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
           PRIORIDADE
@@ -193,10 +236,15 @@
         </h2>
       </div>
 
-      <div v-if="visibleAnomalies.length > 0" class="flex flex-col gap-4">
-        <article v-for="anomaly in visibleAnomalies" :key="anomaly.id" class="flex items-start gap-[14px] py-1">
+      <div v-if="alertsList.length > 0" class="flex flex-col gap-4">
+        <article
+          v-for="anomaly in alertsList"
+          :key="anomaly.id"
+          class="flex items-start gap-[14px] py-1"
+        >
           <div
-            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#fee2e2] text-[#dc2626]">
+            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#fee2e2] text-[#dc2626]"
+          >
             <Volume2 v-if="anomaly.type === 'noise'" :size="18" />
             <Thermometer v-else-if="anomaly.type === 'temperature'" :size="18" />
             <Flame v-else-if="anomaly.type === 'smoke'" :size="18" />
@@ -231,6 +279,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   AlertTriangle,
   Bell,
@@ -243,13 +292,26 @@ import {
 import { getSession } from '../data/mockAuth'
 import { useOperationsContext } from '../composables/useOperationsContext'
 
+const router = useRouter()
+
 const {
+  selectedEnterpriseId,
   currentEnterprise,
   currentFactory,
   factoriesWithStats,
   visibleAnomalies,
   summaryStats,
+  isLoadingSummary,
+  summaryError,
 } = useOperationsContext()
+
+const factoriesList = computed(() =>
+  Array.isArray(factoriesWithStats?.value) ? factoriesWithStats.value : []
+)
+
+const alertsList = computed(() =>
+  Array.isArray(visibleAnomalies?.value) ? visibleAnomalies.value : []
+)
 
 const firstName = computed(() => {
   const fullName = getSession()?.user?.name || 'Utilizador'
@@ -264,28 +326,29 @@ const greeting = computed(() => {
 })
 
 const subtitleText = computed(() => {
-  const enterpriseName = currentEnterprise.value?.name || 'empresa'
+  const isAllEnterprises = selectedEnterpriseId?.value === 'all'
+  const enterpriseLabel = isAllEnterprises
+    ? 'todas as empresas'
+    : currentEnterprise.value?.name || 'empresa'
+
   if (currentFactory.value) {
-    return `Visão de ${currentFactory.value.name} em ${enterpriseName}.`
+    return `Visão de ${currentFactory.value.name} em ${enterpriseLabel}.`
   }
   const count = summaryStats.value.totalFactories
-  return `Visão de ${count} ${count === 1 ? 'fábrica' : 'fábricas'} em ${enterpriseName}.`
+  return `Visão de ${count} ${count === 1 ? 'fábrica' : 'fábricas'} em ${enterpriseLabel}.`
 })
 
 const operationalPercent = computed(() => {
-  if (summaryStats.value.totalMachines === 0) return 0
+  if (!summaryStats.value.totalMachines) return 0
   return Math.round(
-    (summaryStats.value.operationalMachines /
-      summaryStats.value.totalMachines) *
-    100
+    (summaryStats.value.operationalMachines / summaryStats.value.totalMachines) * 100
   )
 })
 
 const anomalousPercent = computed(() => {
-  if (summaryStats.value.totalMachines === 0) return 0
+  if (!summaryStats.value.totalMachines) return 0
   return Math.round(
-    (summaryStats.value.anomalousMachines / summaryStats.value.totalMachines) *
-    100
+    (summaryStats.value.anomalousMachines / summaryStats.value.totalMachines) * 100
   )
 })
 
@@ -295,6 +358,7 @@ function formatFactoryAnomalyText(count) {
   return `${count} anomalias`
 }
 
-function toggleNotifications() {
+function openAlerts() {
+  router.push({ name: 'anomalies' })
 }
 </script>

@@ -25,6 +25,7 @@
         </div>
 
         <button
+          v-if="canManageMachines"
           type="button"
           class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-2 text-[12.5px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc]"
           @click="openCreateModal"
@@ -87,7 +88,10 @@
             <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
               Fábrica
             </th>
-            <th class="w-[240px] border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-center text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+            <th
+              v-if="canManageMachines"
+              class="w-[240px] border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-center text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase"
+            >
               Ação
             </th>
           </tr>
@@ -115,20 +119,37 @@
             </td>
 
             <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full px-[10px] py-1 text-[11.5px] font-semibold whitespace-nowrap"
-                :class="
-                  machine.has_open_anomaly
-                    ? 'bg-[#fee2e2] text-[#b91c1c]'
-                    : 'bg-[#dcfce7] text-[#15803d]'
-                "
-              >
+              <div class="flex flex-col items-start gap-1">
                 <span
-                  class="inline-block h-1.5 w-1.5 rounded-full"
-                  :class="machine.has_open_anomaly ? 'bg-[#dc2626]' : 'bg-[#16a34a]'"
-                ></span>
-                {{ machine.has_open_anomaly ? 'Com anomalia' : 'Operacional' }}
-              </span>
+                  class="inline-flex items-center gap-1.5 rounded-full px-[10px] py-1 text-[11.5px] font-semibold whitespace-nowrap"
+                  :class="
+                    machine.has_open_anomaly
+                      ? 'bg-[#fee2e2] text-[#b91c1c]'
+                      : 'bg-[#dcfce7] text-[#15803d]'
+                  "
+                >
+                  <span
+                    class="inline-block h-1.5 w-1.5 rounded-full"
+                    :class="machine.has_open_anomaly ? 'bg-[#dc2626]' : 'bg-[#16a34a]'"
+                  ></span>
+                  {{ machine.has_open_anomaly ? 'Com anomalia' : 'Operacional' }}
+                </span>
+
+                <div
+                  v-if="machine.has_open_anomaly"
+                  class="flex flex-col gap-0.5"
+                >
+                  <span
+                    v-for="type in (machine.open_anomaly_types?.length
+                      ? machine.open_anomaly_types
+                      : [machine.open_anomaly_type].filter(Boolean))"
+                    :key="type"
+                    class="text-[11px] font-semibold text-[#991b1b]"
+                  >
+                    {{ formatAnomalyCause(type) }}
+                  </span>
+                </div>
+              </div>
             </td>
 
             <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
@@ -177,12 +198,16 @@
               </span>
             </td>
 
-            <td class="w-[240px] border-b border-[#cbd5e1] px-4 py-[13px] align-middle text-[13px] whitespace-nowrap text-[#334155]">
+            <td
+              v-if="canManageMachines"
+              class="w-[240px] border-b border-[#cbd5e1] px-4 py-[13px] align-middle text-[13px] whitespace-nowrap text-[#334155]"
+            >
               <div class="flex w-full items-center justify-center gap-1.5">
                 <button
                   type="button"
                   title="Editar máquina"
-                  class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc]"
+                  :disabled="deletingId === machine.id"
+                  class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
                   @click="openEditModal(machine)"
                 >
                   <Pencil :size="13" />
@@ -191,7 +216,8 @@
                 <button
                   type="button"
                   title="Remover máquina"
-                  class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2]"
+                  :disabled="deletingId === machine.id"
+                  class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
                   @click="handleDelete(machine)"
                 >
                   <Trash2 :size="13" />
@@ -204,7 +230,6 @@
       </table>
     </div>
 
-    <!-- Modal Criar / Editar Máquina -->
     <div
       v-if="isModalOpen"
       class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
@@ -342,6 +367,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Factory, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
+import { getSession } from '../data/mockAuth'
 import { useOperationsContext } from '../composables/useOperationsContext'
 import {
   createMachine,
@@ -350,11 +376,22 @@ import {
   updateMachine,
 } from '../data/mockMachines'
 
-const { selectedFactoryId, currentEnterprise, enterpriseFactories } = useOperationsContext()
+const {
+  selectedFactoryId,
+  currentEnterprise,
+  currentFactory,
+  enterpriseFactories,
+  refreshSummary,
+} = useOperationsContext()
+
+const canManageMachines = computed(() =>
+  ['admin', 'manager'].includes(getSession()?.user?.role)
+)
 
 const machines = ref([])
 const searchQuery = ref('')
 const loading = ref(false)
+const deletingId = ref(null)
 const feedbackError = ref('')
 const feedbackSuccess = ref('')
 
@@ -362,6 +399,8 @@ const isModalOpen = ref(false)
 const editingMachineId = ref(null)
 const saving = ref(false)
 const modalError = ref('')
+
+let latestLoadId = 0
 
 const form = reactive({
   code: '',
@@ -372,18 +411,30 @@ const form = reactive({
 })
 
 const headerEyebrow = computed(() => {
-  if (selectedFactoryId.value === 'all') return 'TODAS AS FÁBRICAS'
-  const found = enterpriseFactories.value?.find(
-    (f) => f.id === Number(selectedFactoryId.value)
-  )
-  return found ? found.name.toUpperCase() : 'FÁBRICA'
+  if (currentFactory.value) return currentFactory.value.name.toUpperCase()
+  return 'TODAS AS FÁBRICAS'
 })
 
 const headerSubtitle = computed(() => {
   const enterpriseName = currentEnterprise.value?.name || 'empresa ativa'
+
+  if (currentFactory.value) {
+    return `Visão de ${currentFactory.value.name} em ${enterpriseName}.`
+  }
+
   const count = enterpriseFactories.value?.length || 0
   return `Visão de ${count} ${count === 1 ? 'fábrica' : 'fábricas'} em ${enterpriseName}.`
 })
+
+function formatAnomalyCause(type) {
+  const labels = {
+    temperature: 'Temperatura acima do limite',
+    noise: 'Ruído acima do limite',
+    smoke: 'Deteção de fumo',
+    oil: 'Fuga de óleo',
+  }
+  return labels[type] || 'Anomalia ativa'
+}
 
 function isTemperatureExceeded(machine) {
   return (
@@ -416,19 +467,25 @@ function formatNoise(value) {
 }
 
 async function loadMachines() {
+  const requestId = ++latestLoadId
   loading.value = true
   feedbackError.value = ''
 
   try {
-    machines.value = await getMachines({
+    const result = await getMachines({
       factoryId: selectedFactoryId.value,
       enterpriseId: currentEnterprise.value?.id ?? null,
       search: searchQuery.value,
     })
+    if (requestId !== latestLoadId) return
+    machines.value = result
   } catch (err) {
+    if (requestId !== latestLoadId) return
     feedbackError.value = err?.message || 'Não foi possível carregar as máquinas.'
   } finally {
-    loading.value = false
+    if (requestId === latestLoadId) {
+      loading.value = false
+    }
   }
 }
 
@@ -440,6 +497,7 @@ function getDefaultFactoryId() {
 }
 
 function openCreateModal() {
+  if (!canManageMachines.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
   modalError.value = ''
@@ -453,6 +511,7 @@ function openCreateModal() {
 }
 
 function openEditModal(machine) {
+  if (!canManageMachines.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
   modalError.value = ''
@@ -492,7 +551,7 @@ async function handleSaveMachine() {
       feedbackSuccess.value = `Máquina "${form.location}" criada.`
     }
     closeModal()
-    await loadMachines()
+    await Promise.all([loadMachines(), refreshSummary()])
   } catch (err) {
     modalError.value = err?.message || 'Não foi possível guardar a máquina.'
   } finally {
@@ -501,6 +560,7 @@ async function handleSaveMachine() {
 }
 
 async function handleDelete(machine) {
+  if (!canManageMachines.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
 
@@ -509,18 +569,22 @@ async function handleDelete(machine) {
   )
   if (!confirmed) return
 
+  deletingId.value = machine.id
   try {
     await deleteMachine(machine.id)
     feedbackSuccess.value = `Máquina "${machine.location}" removida.`
-    await loadMachines()
+    await Promise.all([loadMachines(), refreshSummary()])
   } catch (err) {
     feedbackError.value = err?.message || 'Não foi possível remover a máquina.'
+  } finally {
+    deletingId.value = null
   }
 }
 
 watch(
   [selectedFactoryId, () => currentEnterprise.value?.id, searchQuery],
   () => {
+    feedbackSuccess.value = ''
     loadMachines()
   }
 )

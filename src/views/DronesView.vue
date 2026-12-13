@@ -26,6 +26,7 @@
           </div>
 
           <button
+            v-if="canManageDrones"
             type="button"
             class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-2 text-[12.5px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc]"
             @click="openCreateModal"
@@ -42,6 +43,7 @@
         type="button"
         class="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[12px] border border-[#cbd5e1] bg-white text-[#1e293b] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#94a3b8] hover:bg-[#f8fafc]"
         title="Notificações"
+        @click="openAlerts"
       >
         <Bell :size="18" />
         <span
@@ -85,11 +87,15 @@
         :key="drone.id"
         class="relative flex flex-col gap-5 rounded-[18px] border border-[#cbd5e1] bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.05)]"
       >
-        <div class="absolute top-4 right-5 flex items-center gap-1.5">
+        <div
+          v-if="canManageDrones"
+          class="absolute top-4 right-5 flex items-center gap-1.5"
+        >
           <button
             type="button"
             title="Editar drone"
-            class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc]"
+            :disabled="deletingId === drone.id"
+            class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
             @click="openEditModal(drone)"
           >
             <Pencil :size="13" />
@@ -98,7 +104,8 @@
           <button
             type="button"
             title="Remover drone"
-            class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2]"
+            :disabled="deletingId === drone.id"
+            class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
             @click="handleDelete(drone)"
           >
             <Trash2 :size="13" />
@@ -292,6 +299,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   AlertTriangle,
   BatteryMedium,
@@ -305,6 +313,7 @@ import {
   Trash2,
   X,
 } from '@lucide/vue'
+import { getSession } from '../data/mockAuth'
 import { useOperationsContext } from '../composables/useOperationsContext'
 import {
   createDrone,
@@ -312,6 +321,8 @@ import {
   getDrones,
   updateDrone,
 } from '../data/mockDrones'
+
+const router = useRouter()
 
 const {
   selectedFactoryId,
@@ -321,9 +332,14 @@ const {
   summaryStats,
 } = useOperationsContext()
 
+const canManageDrones = computed(() =>
+  ['admin', 'manager'].includes(getSession()?.user?.role)
+)
+
 const drones = ref([])
 const searchQuery = ref('')
 const loading = ref(false)
+const deletingId = ref(null)
 const feedbackError = ref('')
 const feedbackSuccess = ref('')
 
@@ -331,6 +347,8 @@ const isModalOpen = ref(false)
 const editingDroneId = ref(null)
 const saving = ref(false)
 const modalError = ref('')
+
+let latestLoadId = 0
 
 const form = reactive({
   name: '',
@@ -355,19 +373,25 @@ const headerSubtitle = computed(() => {
 })
 
 async function loadDrones() {
+  const requestId = ++latestLoadId
   loading.value = true
   feedbackError.value = ''
 
   try {
-    drones.value = await getDrones({
+    const result = await getDrones({
       factoryId: selectedFactoryId.value,
       enterpriseId: currentEnterprise.value?.id ?? null,
       search: searchQuery.value,
     })
+    if (requestId !== latestLoadId) return
+    drones.value = result
   } catch (err) {
+    if (requestId !== latestLoadId) return
     feedbackError.value = err?.message || 'Não foi possível carregar os drones.'
   } finally {
-    loading.value = false
+    if (requestId === latestLoadId) {
+      loading.value = false
+    }
   }
 }
 
@@ -379,6 +403,7 @@ function getDefaultFactoryId() {
 }
 
 function openCreateModal() {
+  if (!canManageDrones.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
   modalError.value = ''
@@ -390,6 +415,7 @@ function openCreateModal() {
 }
 
 function openEditModal(drone) {
+  if (!canManageDrones.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
   modalError.value = ''
@@ -434,6 +460,7 @@ async function handleSaveDrone() {
 }
 
 async function handleDelete(drone) {
+  if (!canManageDrones.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
 
@@ -442,13 +469,20 @@ async function handleDelete(drone) {
   )
   if (!confirmed) return
 
+  deletingId.value = drone.id
   try {
     await deleteDrone(drone.id)
     feedbackSuccess.value = `Drone "${drone.name}" removido.`
     await loadDrones()
   } catch (err) {
     feedbackError.value = err?.message || 'Não foi possível remover o drone.'
+  } finally {
+    deletingId.value = null
   }
+}
+
+function openAlerts() {
+  router.push({ name: 'anomalies' })
 }
 
 watch(

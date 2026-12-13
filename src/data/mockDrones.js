@@ -1,16 +1,37 @@
 import {
   delay,
+  getFormattedNow,
   MOCK_ANOMALIES,
   MOCK_DRONES,
   MOCK_FACTORIES,
   MOCK_HISTORY,
 } from './mockDb'
+import { resolveActiveUser } from './mockAuth'
+import { getAllowedFactorySet } from './mockMachines'
+
+const DRONE_WRITE_ROLES = new Set(['admin', 'manager'])
+const NON_DRONE_ROLES = new Set(['super_admin', 'technician'])
+
+// Bloqueia se o perfil não puder criar, editar ou remover drones.
+function assertCanWriteDrones(user, actionLabel = 'gerir drones') {
+  if (!user || !DRONE_WRITE_ROLES.has(user.role)) {
+    throw new Error(`Não tem permissão para ${actionLabel}.`)
+  }
+}
+
+// Bloqueia se houver restrição de fábricas e a fábrica não estiver permitida.
+function assertFactoryAllowed(factoryId, allowedSet) {
+  if (!allowedSet) return
+  if (!allowedSet.has(Number(factoryId))) {
+    throw new Error('Não tem permissão para operar nesta fábrica.')
+  }
+}
 
 // Última leitura do drone.
 function getLatestDronePing(droneId) {
   const latest = MOCK_HISTORY
-    .filter((h) => !h.deleted_at && h.drone_id === droneId && h.created_at)
-    .sort((a, b) => b.id - a.id)[0]
+    .filter((h) => !h.deleted_at && Number(h.drone_id) === Number(droneId) && h.created_at)
+    .sort((a, b) => Number(b.id) - Number(a.id))[0]
 
   return latest ? latest.created_at : '-'
 }
@@ -18,16 +39,24 @@ function getLatestDronePing(droneId) {
 // Quantas anomalias ativas foram registadas por um drone específico.
 function countDroneAnomalies(droneId) {
   const historyIds = new Set(
-    MOCK_HISTORY.filter((h) => !h.deleted_at && h.drone_id === droneId).map((h) => h.id)
+    MOCK_HISTORY
+      .filter((h) => !h.deleted_at && Number(h.drone_id) === Number(droneId))
+      .map((h) => h.id)
   )
   return MOCK_ANOMALIES.filter(
-    (a) => !a.deleted_at && a.solved_at == null && historyIds.has(a.history_id)
+    (a) =>
+      !a.deleted_at &&
+      a.solved_at == null &&
+      a.status !== 'resolved' &&
+      historyIds.has(a.history_id)
   ).length
 }
 
 // Dados a serem mostrados na view.
 function enrichDrone(drone) {
-  const factory = MOCK_FACTORIES.find((f) => f.id === drone.factory_id && !f.deleted_at)
+  const factory = MOCK_FACTORIES.find(
+    (f) => Number(f.id) === Number(drone.factory_id) && !f.deleted_at
+  )
   return {
     ...drone,
     factory_name: factory ? factory.name : 'Fábrica desconhecida',
@@ -41,17 +70,31 @@ function enrichDrone(drone) {
 export async function getDrones({ factoryId = 'all', enterpriseId = null, search = '' } = {}) {
   await delay(120)
 
+  const activeUser = resolveActiveUser()
+  if (!activeUser || NON_DRONE_ROLES.has(activeUser.role)) {
+    return []
+  }
+
+  const allowedSet = getAllowedFactorySet(activeUser)
   let list = MOCK_DRONES.filter((d) => !d.deleted_at).map(enrichDrone)
 
-  if (enterpriseId != null) {
-    list = list.filter((d) => d.enterprise_id === Number(enterpriseId))
+  if (allowedSet) {
+    list = list.filter((d) => allowedSet.has(Number(d.factory_id)))
+  }
+
+  if (enterpriseId != null && enterpriseId !== 'all') {
+    list = list.filter((d) => Number(d.enterprise_id) === Number(enterpriseId))
   }
 
   if (factoryId !== 'all' && factoryId != null) {
-    list = list.filter((d) => d.factory_id === Number(factoryId))
+    const numericFactoryId = Number(factoryId)
+    if (allowedSet && !allowedSet.has(numericFactoryId)) {
+      return []
+    }
+    list = list.filter((d) => Number(d.factory_id) === numericFactoryId)
   }
 
-  const term = search.trim().toLowerCase()
+  const term = String(search || '').trim().toLowerCase()
   if (term) {
     list = list.filter(
       (d) =>
@@ -65,19 +108,25 @@ export async function getDrones({ factoryId = 'all', enterpriseId = null, search
 }
 
 // Criar novo drone.
-export async function createDrone(payload) {
+export async function createDrone(payload = {}) {
   await delay(150)
 
-  const name = String(payload.name || '').trim()
-  const serialNumber = String(payload.serial_number || '').trim()
-  const factoryId = Number(payload.factory_id)
+  const activeUser = resolveActiveUser()
+  assertCanWriteDrones(activeUser, 'criar drones')
+
+  const name = String(payload?.name || '').trim()
+  const serialNumber = String(payload?.serial_number || '').trim()
+  const factoryId = Number(payload?.factory_id)
 
   if (!name) throw new Error('O nome do drone é obrigatório.')
   if (!serialNumber) throw new Error('O número de série é obrigatório.')
   if (!factoryId) throw new Error('Selecione uma fábrica.')
 
-  const nextId = MOCK_DRONES.reduce((max, d) => Math.max(max, d.id), 0) + 1
-  const now = new Date().toISOString()
+  assertFactoryAllowed(factoryId, getAllowedFactorySet(activeUser))
+
+  const nextId =
+    MOCK_DRONES.reduce((max, d) => Math.max(max, Number(d.id) || 0), 0) + 1
+  const now = getFormattedNow()
 
   const newDrone = {
     id: nextId,
@@ -98,26 +147,35 @@ export async function createDrone(payload) {
 }
 
 // Atualizar drone.
-export async function updateDrone(id, payload) {
+export async function updateDrone(id, payload = {}) {
   await delay(150)
 
-  const index = MOCK_DRONES.findIndex((d) => d.id === Number(id) && !d.deleted_at)
+  const activeUser = resolveActiveUser()
+  assertCanWriteDrones(activeUser, 'editar drones')
+
+  const index = MOCK_DRONES.findIndex((d) => Number(d.id) === Number(id) && !d.deleted_at)
   if (index === -1) throw new Error('Drone não encontrado.')
 
-  const name = String(payload.name || '').trim()
-  const serialNumber = String(payload.serial_number || '').trim()
-  const factoryId = Number(payload.factory_id)
+  const allowedSet = getAllowedFactorySet(activeUser)
+  assertFactoryAllowed(MOCK_DRONES[index].factory_id, allowedSet)
+
+  const name = String(payload?.name || '').trim()
+  const serialNumber = String(payload?.serial_number || '').trim()
+  const factoryId = Number(payload?.factory_id)
 
   if (!name) throw new Error('O nome do drone é obrigatório.')
   if (!serialNumber) throw new Error('O número de série é obrigatório.')
   if (!factoryId) throw new Error('Selecione uma fábrica.')
 
+  assertFactoryAllowed(factoryId, allowedSet)
+
+  const now = getFormattedNow()
   const updated = {
     ...MOCK_DRONES[index],
     name,
     serial_number: serialNumber,
     factory_id: factoryId,
-    updated_at: new Date().toISOString(),
+    updated_at: now,
   }
 
   MOCK_DRONES[index] = updated
@@ -128,9 +186,24 @@ export async function updateDrone(id, payload) {
 export async function deleteDrone(id) {
   await delay(120)
 
-  const drone = MOCK_DRONES.find((d) => d.id === Number(id) && !d.deleted_at)
-  if (!drone) throw new Error('Drone não encontrado.')
+  const activeUser = resolveActiveUser()
+  assertCanWriteDrones(activeUser, 'remover drones')
 
-  drone.deleted_at = new Date().toISOString()
+  const index = MOCK_DRONES.findIndex((d) => Number(d.id) === Number(id) && !d.deleted_at)
+  if (index === -1) throw new Error('Drone não encontrado.')
+
+  assertFactoryAllowed(MOCK_DRONES[index].factory_id, getAllowedFactorySet(activeUser))
+
+  if (countDroneAnomalies(Number(id)) > 0) {
+    throw new Error('Não é possível remover este drone enquanto tiver anomalias abertas.')
+  }
+
+  const now = getFormattedNow()
+  MOCK_DRONES[index] = {
+    ...MOCK_DRONES[index],
+    deleted_at: now,
+    updated_at: now,
+  }
+
   return true
 }

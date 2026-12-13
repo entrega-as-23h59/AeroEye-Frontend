@@ -1,33 +1,30 @@
 <template>
   <aside
     class="sticky top-0 box-border flex h-screen w-[260px] min-w-[260px] flex-col justify-between border-r border-[#3b4d68] px-4 pt-5 pb-4 text-[#f8fafc]"
-    :style="{ backgroundColor: 'var(--sidebar-bg, #243247)' }"
-  >
+    :style="{ backgroundColor: 'var(--sidebar-bg, #243247)' }">
     <div class="flex flex-col gap-5">
-      <div class="flex items-center gap-[10px] px-1.5 py-0.5">
-        <div class="flex h-[22px] items-end gap-1" aria-hidden="true">
-          <span class="h-[15px] w-[5px] -rotate-12 rounded-full bg-[#38bdf8]"></span>
-          <span class="h-[21px] w-[5px] -rotate-12 rounded-full bg-[#60a5fa]"></span>
-          <span class="h-[17px] w-[5px] -rotate-12 rounded-full bg-[#818cf8]"></span>
-        </div>
-        <span class="text-[19px] font-bold tracking-[-0.02em] text-white">AeroEye</span>
+      <div class="flex items-center justify-center px-1 py-1">
+        <img :src="logoAeroEye" alt="AeroEye" class="h-24 w-auto max-w-full shrink-0 object-contain" />
       </div>
 
-      <div class="flex flex-col gap-[10px] rounded-[14px] border border-[rgba(226,232,240,0.16)] bg-[#2f4059] p-3">
-        <div class="relative flex flex-col gap-1.5">
+      <div v-if="!isTechnician && !isSuperAdmin"
+        class="flex flex-col gap-[10px] rounded-[14px] border border-[rgba(226,232,240,0.16)] bg-[#2f4059] p-3">
+        <div ref="enterpriseDropdownRef" class="relative flex flex-col gap-1.5">
           <span class="pl-0.5 text-[10px] font-bold tracking-[0.08em] text-[#cbd5e1]">
             EMPRESA
           </span>
+
           <div class="box-border flex w-full items-center gap-[10px] p-1.5 text-left">
-            <span class="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[rgba(129,140,248,0.22)] text-[#c7d2fe]">
+            <span
+              class="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[rgba(129,140,248,0.22)] text-[#c7d2fe]">
               <Briefcase :size="15" />
             </span>
             <span class="flex min-w-0 flex-1 flex-col">
               <strong class="truncate text-[12.5px] font-semibold text-white">
-                {{ currentEnterprise?.name }}
+                {{ currentEnterprise?.name || 'Sem empresa' }}
               </strong>
-              <small class="truncate text-[11px] text-[#cbd5e1]">
-                {{ currentEnterprise?.code }}
+              <small v-if="currentEnterprise?.code" class="truncate text-[11px] text-[#cbd5e1]">
+                {{ currentEnterprise.code }}
               </small>
             </span>
           </div>
@@ -39,12 +36,12 @@
           <span class="pl-0.5 text-[10px] font-bold tracking-[0.08em] text-[#cbd5e1]">
             FÁBRICA
           </span>
-          <button
-            type="button"
+          <button type="button"
+            :aria-expanded="isFactoryOpen"
             class="flex w-full cursor-pointer items-center gap-[10px] rounded-[10px] border border-transparent bg-transparent p-1.5 text-left text-white transition-[background,border-color] duration-150 hover:border-[rgba(226,232,240,0.2)] hover:bg-[rgba(255,255,255,0.07)]"
-            @click="toggleFactoryMenu"
-          >
-            <span class="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[rgba(45,212,191,0.2)] text-[#5eead4]">
+            @click="toggleFactoryMenu">
+            <span
+              class="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[rgba(45,212,191,0.2)] text-[#5eead4]">
               <Factory :size="15" />
             </span>
             <span class="flex min-w-0 flex-1 flex-col">
@@ -55,37 +52,26 @@
                 {{ factorySubtitle }}
               </small>
             </span>
-            <ChevronDown
-              :size="15"
-              class="shrink-0 text-[#cbd5e1] transition-transform duration-150"
-              :class="{ 'rotate-180': isFactoryOpen }"
-            />
+            <ChevronDown :size="15" class="shrink-0 text-[#cbd5e1] transition-transform duration-150"
+              :class="{ 'rotate-180': isFactoryOpen }" />
           </button>
 
-          <div
-            v-if="isFactoryOpen"
-            class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex flex-col gap-0.5 rounded-[10px] border border-[rgba(226,232,240,0.22)] bg-[#354863] p-1 shadow-[0_12px_24px_rgba(15,23,42,0.32)]"
-          >
-            <button
-              type="button"
+          <div v-if="isFactoryOpen"
+            class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex flex-col gap-0.5 rounded-[10px] border border-[rgba(226,232,240,0.22)] bg-[#354863] p-1 shadow-[0_12px_24px_rgba(15,23,42,0.32)]">
+            <button type="button"
               class="flex w-full cursor-pointer flex-col rounded-[7px] border-0 px-[9px] py-[7px] text-left text-white hover:bg-[rgba(255,255,255,0.09)]"
               :class="selectedFactoryId === 'all' ? 'bg-[rgba(37,99,235,0.4)]' : 'bg-transparent'"
-              @click="handleSelectFactory('all')"
-            >
+              @click="handleSelectFactory('all')">
               <span class="text-[12px] font-semibold">Todas as fábricas</span>
               <span class="text-[10.5px] text-[#e2e8f0]">
                 {{ enterpriseFactories.length }} unidades
               </span>
             </button>
 
-            <button
-              v-for="factory in enterpriseFactories"
-              :key="factory.id"
-              type="button"
+            <button v-for="factory in enterpriseFactories" :key="factory.id" type="button"
               class="flex w-full cursor-pointer flex-col rounded-[7px] border-0 px-[9px] py-[7px] text-left text-white hover:bg-[rgba(255,255,255,0.09)]"
               :class="selectedFactoryId === factory.id ? 'bg-[rgba(37,99,235,0.4)]' : 'bg-transparent'"
-              @click="handleSelectFactory(factory.id)"
-            >
+              @click="handleSelectFactory(factory.id)">
               <span class="text-[12px] font-semibold">{{ factory.name }}</span>
               <span class="text-[10.5px] text-[#e2e8f0]">{{ factory.location }}</span>
             </button>
@@ -99,24 +85,17 @@
         </span>
 
         <nav class="flex flex-col gap-1">
-          <router-link
-            v-for="item in navItems"
-            :key="item.name"
-            :to="item.to"
+          <router-link v-for="item in visibleNavItems" :key="item.name" :to="item.to"
             class="flex items-center gap-[11px] rounded-[10px] px-3 py-[10px] text-[13.5px] no-underline transition-[background,color] duration-150"
-            :class="
-              route.name === item.name
-                ? 'bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.32)]'
-                : 'font-medium text-[#e2e8f0] hover:bg-[rgba(255,255,255,0.08)] hover:text-white'
-            "
-          >
+            :class="route.name === item.name
+              ? 'bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.32)]'
+              : 'font-medium text-[#e2e8f0] hover:bg-[rgba(255,255,255,0.08)] hover:text-white'
+              ">
             <component :is="item.icon" :size="17" />
             <span class="flex-1">{{ item.label }}</span>
-            <span
-              v-if="item.badge && summaryStats.openAnomalies > 0"
-              class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[rgba(226,232,240,0.22)] px-1.5 text-[11px] font-bold text-white"
-            >
-              {{ summaryStats.openAnomalies }}
+            <span v-if="item.badge && anomaliesBadgeCount > 0"
+              class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[rgba(226,232,240,0.22)] px-1.5 text-[11px] font-bold text-white">
+              {{ anomaliesBadgeCount }}
             </span>
           </router-link>
         </nav>
@@ -125,10 +104,17 @@
 
     <div class="flex items-center justify-between gap-[10px] border-t border-[rgba(226,232,240,0.16)] pt-[14px]">
       <div class="flex min-w-0 items-center gap-[10px]">
+        <img
+          v-if="userPhotoUrl && !photoLoadError"
+          :src="userPhotoUrl"
+          :alt="displayName"
+          class="h-[34px] w-[34px] shrink-0 rounded-full border border-[rgba(226,232,240,0.25)] object-cover"
+          @error="photoLoadError = true"
+        />
         <div
+          v-else
           class="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white"
-          :style="{ backgroundColor: 'var(--sidebar-active, #2563eb)' }"
-        >
+          :style="{ backgroundColor: 'var(--sidebar-active, #2563eb)' }">
           {{ userInitials }}
         </div>
         <div class="flex min-w-0 flex-col">
@@ -139,12 +125,9 @@
         </div>
       </div>
 
-      <button
-        type="button"
-        title="Terminar sessão"
+      <button type="button" title="Terminar sessão"
         class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent text-[#e2e8f0] transition-[background,color] duration-150 hover:bg-[rgba(239,68,68,0.2)] hover:text-[#fecaca]"
-        @click="handleLogout"
-      >
+        @click="handleLogout">
         <LogOut :size="16" />
       </button>
     </div>
@@ -152,7 +135,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   AlertTriangle,
@@ -164,10 +147,13 @@ import {
   LogOut,
 } from '@lucide/vue'
 import { getSession, logout } from '../data/mockAuth'
+import { MOCK_USERS } from '../data/mockDb'
+import { getAnomalies } from '../data/mockAnomalies'
 import {
   resetOperationsContext,
   useOperationsContext,
 } from '../composables/useOperationsContext'
+import logoAeroEye from '../assets/aeroeye_logo.png'
 
 const route = useRoute()
 const router = useRouter()
@@ -183,6 +169,10 @@ const {
 
 const isFactoryOpen = ref(false)
 const factoryDropdownRef = ref(null)
+const technicianOpenAnomaliesCount = ref(0)
+const photoLoadError = ref(false)
+
+let latestBadgeRequestId = 0
 
 const navItems = [
   {
@@ -213,7 +203,7 @@ const navItems = [
   {
     name: 'management',
     label: 'Gestão',
-    to: { name: 'dashboard' },
+    to: { name: 'management' },
     icon: Briefcase,
   },
 ]
@@ -226,15 +216,91 @@ const roleTranslations = {
   technician: 'Técnico',
 }
 
-const sessionUser = computed(() => getSession()?.user || null)
+const sessionUser = ref(getSession()?.user || null)
+
+function syncSessionUser() {
+  const rawUser = getSession()?.user || null
+  if (!rawUser) {
+    sessionUser.value = null
+    return
+  }
+  const dbUser = MOCK_USERS.find(
+    (u) => Number(u.id) === Number(rawUser.id) && u.deleted_at == null
+  )
+  sessionUser.value = dbUser ? { ...rawUser, ...dbUser } : rawUser
+}
+
+const isTechnician = computed(() => sessionUser.value?.role === 'technician')
+const isSuperAdmin = computed(() => sessionUser.value?.role === 'super_admin')
+const canAccessManagement = computed(() =>
+  ['admin', 'manager'].includes(sessionUser.value?.role)
+)
+
+const visibleNavItems = computed(() => {
+  if (isTechnician.value) {
+    return navItems.filter((item) => item.name === 'anomalies')
+  }
+  if (isSuperAdmin.value) {
+    return navItems.filter((item) => item.name === 'management')
+  }
+  return navItems.filter((item) => item.name !== 'management' || canAccessManagement.value)
+})
+
+const anomaliesBadgeCount = computed(() => {
+  if (isTechnician.value) {
+    return technicianOpenAnomaliesCount.value
+  }
+  return summaryStats?.value?.openAnomalies ?? 0
+})
+
+async function refreshTechnicianAnomaliesBadge() {
+  if (!isTechnician.value) {
+    technicianOpenAnomaliesCount.value = 0
+    return
+  }
+
+  const requestId = ++latestBadgeRequestId
+  try {
+    const { anomalies } = await getAnomalies({ resolutionFilter: 'active' })
+    if (requestId !== latestBadgeRequestId) return
+    technicianOpenAnomaliesCount.value = Array.isArray(anomalies) ? anomalies.length : 0
+  } catch {
+    if (requestId !== latestBadgeRequestId) return
+    technicianOpenAnomaliesCount.value = 0
+  }
+}
 
 const displayName = computed(() => {
   return sessionUser.value?.name || 'Utilizador'
 })
 
+const userPhotoUrl = computed(() => {
+  const rawPath =
+    sessionUser.value?.photo_path ||
+    sessionUser.value?.photo_url ||
+    sessionUser.value?.avatar ||
+    ''
+  const path = String(rawPath).trim()
+  if (!path) return ''
+  if (
+    path.startsWith('http://') ||
+    path.startsWith('https://') ||
+    path.startsWith('data:') ||
+    path.startsWith('blob:') ||
+    path.startsWith('/')
+  ) {
+    return path
+  }
+  return `/${path.replace(/^\.?\//, '')}`
+})
+
+watch(userPhotoUrl, () => {
+  photoLoadError.value = false
+})
+
 const roleLabel = computed(() => {
-  const role = sessionUser.value?.role || 'manager'
-  return roleTranslations[role] || 'Gestor'
+  const role = sessionUser.value?.role
+  return (role && roleTranslations[role]) || ''
 })
 
 const userInitials = computed(() => {
@@ -252,10 +318,12 @@ const factorySubtitle = computed(() => {
 })
 
 function toggleFactoryMenu() {
+  if (isTechnician.value || isSuperAdmin.value) return
   isFactoryOpen.value = !isFactoryOpen.value
 }
 
 function handleSelectFactory(id) {
+  if (isTechnician.value || isSuperAdmin.value) return
   setFactory(id)
   isFactoryOpen.value = false
 }
@@ -269,17 +337,35 @@ function handleClickOutside(event) {
   }
 }
 
+function handleKeyDown(event) {
+  if (event.key === 'Escape') {
+    isFactoryOpen.value = false
+  }
+}
+
 function handleLogout() {
+  latestBadgeRequestId++
   logout()
   resetOperationsContext()
   router.push({ name: 'login' })
 }
 
+watch(
+  () => route.name,
+  () => {
+    syncSessionUser()
+    refreshTechnicianAnomaliesBadge()
+  },
+  { immediate: true }
+)
+
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+  document.addEventListener('keydown', handleKeyDown)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('keydown', handleKeyDown)
 })
 </script>

@@ -15,77 +15,54 @@
         </div>
       </div>
 
-      <button
-        type="button"
+      <button type="button"
         class="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[12px] border border-[#cbd5e1] bg-white text-[#1e293b] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#94a3b8] hover:bg-[#f8fafc]"
-        title="Notificações"
-      >
+        title="Notificações">
         <Bell :size="18" />
-        <span
-          v-if="summaryStats.openAnomalies > 0"
-          class="absolute top-[9px] right-[10px] h-[7px] w-[7px] rounded-full border-[1.5px] border-white bg-[#dc2626]"
-        ></span>
+        <span v-if="bellBadgeCount > 0"
+          class="absolute top-[9px] right-[10px] h-[7px] w-[7px] rounded-full border-[1.5px] border-white bg-[#dc2626]"></span>
       </button>
     </header>
 
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#cbd5e1] bg-white p-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#cbd5e1] bg-white p-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
       <div class="flex flex-wrap items-center gap-1.5 rounded-[11px] border border-[#cbd5e1] bg-[#f1f5f9] p-1">
-        <button
-          type="button"
-          class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition"
-          :class="
-            resolutionFilter === 'all'
+        <button type="button" class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition"
+          :class="resolutionFilter === 'all'
               ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
               : 'text-[#475569] hover:text-[#0f172a]'
-          "
-          @click="resolutionFilter = 'all'"
-        >
+            " @click="resolutionFilter = 'all'">
           Todas
         </button>
-        <button
-          type="button"
-          class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition"
-          :class="
-            resolutionFilter === 'active'
+        <button type="button" class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition"
+          :class="resolutionFilter === 'active'
               ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
               : 'text-[#475569] hover:text-[#0f172a]'
-          "
-          @click="resolutionFilter = 'active'"
-        >
+            " @click="resolutionFilter = 'active'">
           Ativas
         </button>
-        <button
-          type="button"
-          class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition"
-          :class="
-            resolutionFilter === 'resolved'
+        <button type="button" class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition"
+          :class="resolutionFilter === 'resolved'
               ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
               : 'text-[#475569] hover:text-[#0f172a]'
-          "
-          @click="resolutionFilter = 'resolved'"
-        >
+            " @click="resolutionFilter = 'resolved'">
           Resolvidas
         </button>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <select
-          v-model="statusFilter"
-          aria-label="Filtrar por estado"
-          class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] focus:border-[#1d4ed8] focus:outline-none"
-        >
+        <select v-model="statusFilter" aria-label="Filtrar por estado"
+          class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] focus:border-[#1d4ed8] focus:outline-none">
           <option value="all">Todos os estados</option>
           <option value="detected">Detetada</option>
+          <option value="verified">Verificada</option>
           <option value="assigned">Atribuída</option>
           <option value="in_progress">Em curso</option>
           <option value="resolved">Resolvida</option>
         </select>
 
-        <select
-          v-model="typeFilter"
-          aria-label="Filtrar por tipo"
-          class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] focus:border-[#1d4ed8] focus:outline-none"
-        >
+        <select v-model="typeFilter" aria-label="Filtrar por tipo"
+          class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] focus:border-[#1d4ed8] focus:outline-none">
           <option value="all">Todos os tipos</option>
           <option value="temperature">Temperatura</option>
           <option value="noise">Ruído</option>
@@ -95,55 +72,38 @@
 
         <div class="relative inline-flex items-center">
           <Search :size="15" class="pointer-events-none absolute left-3 text-[#64748b]" />
-          <input
-            v-model="searchQuery"
-            type="search"
-            placeholder="Pesquisar máquina, código ou técnico..."
-            class="h-9 w-full min-w-0 rounded-[10px] border border-[#cbd5e1] bg-white pr-3 pl-9 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none sm:w-[250px]"
-          />
+          <input v-model="searchQuery" type="search" placeholder="Pesquisar máquina, código ou técnico..."
+            class="h-9 w-full min-w-0 rounded-[10px] border border-[#cbd5e1] bg-white pr-3 pl-9 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none sm:w-[250px]" />
         </div>
       </div>
     </div>
 
-    <p
-      v-if="feedbackError"
-      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]"
-    >
+    <p v-if="feedbackError"
+      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]">
       {{ feedbackError }}
     </p>
 
-    <p
-      v-if="feedbackSuccess"
-      class="m-0 rounded-[12px] border border-[#86efac] bg-[#f0fdf4] px-[14px] py-[10px] text-[12.5px] font-medium text-[#166534]"
-    >
+    <p v-if="feedbackSuccess"
+      class="m-0 rounded-[12px] border border-[#86efac] bg-[#f0fdf4] px-[14px] py-[10px] text-[12.5px] font-medium text-[#166534]">
       {{ feedbackSuccess }}
     </p>
 
-    <div
-      v-if="loading"
-      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-    >
+    <div v-if="loading"
+      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       A carregar anomalias...
     </div>
 
-    <div
-      v-else-if="anomalies.length === 0"
-      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-    >
+    <div v-else-if="anomalies.length === 0"
+      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       Não existem anomalias para os filtros selecionados.
     </div>
 
     <div v-else class="flex flex-col gap-4">
-      <article
-        v-for="anomaly in anomalies"
-        :key="anomaly.id"
-        class="flex flex-col justify-between gap-4 rounded-[18px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] lg:flex-row lg:items-center"
-      >
+      <article v-for="anomaly in anomalies" :key="anomaly.id"
+        class="flex flex-col justify-between gap-4 rounded-[18px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] lg:flex-row lg:items-center">
         <div class="flex items-start gap-4">
-          <div
-            class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]"
-            :class="getTypeBadgeClass(anomaly.type)"
-          >
+          <div class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]"
+            :class="getTypeBadgeClass(anomaly.type)">
             <Thermometer v-if="anomaly.type === 'temperature'" :size="22" />
             <Volume2 v-else-if="anomaly.type === 'noise'" :size="22" />
             <Flame v-else-if="anomaly.type === 'smoke'" :size="22" />
@@ -156,10 +116,8 @@
                 {{ formatTypeLabel(anomaly.type) }} · {{ anomaly.created_at || '—' }}
               </span>
 
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                :class="getStatusPillClass(anomaly.status)"
-              >
+              <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                :class="getStatusPillClass(anomaly.status)">
                 <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
                 {{ formatStatusLabel(anomaly.status) }}
               </span>
@@ -208,19 +166,12 @@
             <label :for="`tech-${anomaly.id}`" class="text-[11px] font-semibold text-[#475569]">
               Técnico
             </label>
-            <select
-              :id="`tech-${anomaly.id}`"
-              :value="anomaly.technician_id ?? ''"
-              :disabled="anomaly.is_resolved || updatingId === anomaly.id"
+            <select :id="`tech-${anomaly.id}`" :value="anomaly.technician_id ?? ''"
+              :disabled="!canAssignTechnician || anomaly.is_resolved || updatingId === anomaly.id"
               class="h-9 min-w-[165px] rounded-[10px] border border-[#cbd5e1] bg-white px-2.5 text-[12px] font-medium text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f1f5f9] disabled:text-[#64748b]"
-              @change="handleTechnicianChange(anomaly, $event.target.value)"
-            >
+              @change="handleTechnicianChange(anomaly, $event.target.value)">
               <option value="">Por atribuir</option>
-              <option
-                v-for="tech in technicians"
-                :key="tech.id"
-                :value="tech.id"
-              >
+              <option v-for="tech in technicians" :key="tech.id" :value="tech.id">
                 {{ tech.name }}
               </option>
             </select>
@@ -230,17 +181,16 @@
             <label :for="`status-${anomaly.id}`" class="text-[11px] font-semibold text-[#475569]">
               Estado
             </label>
-            <select
-              :id="`status-${anomaly.id}`"
-              :value="anomaly.status"
-              :disabled="anomaly.is_resolved || updatingId === anomaly.id"
+            <select :id="`status-${anomaly.id}`" :value="anomaly.status" :disabled="!canChangeStatus ||
+              anomaly.is_resolved ||
+              updatingId === anomaly.id ||
+              getStatusOptionsForAnomaly(anomaly).length <= 1
+              "
               class="h-9 min-w-[140px] rounded-[10px] border border-[#cbd5e1] bg-white px-2.5 text-[12px] font-semibold text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f1f5f9] disabled:text-[#64748b]"
-              @change="handleStatusChange(anomaly, $event.target.value)"
-            >
-              <option value="detected">Detetada</option>
-              <option value="assigned">Atribuída</option>
-              <option value="in_progress">Em curso</option>
-              <option value="resolved">Resolvida</option>
+              @change="handleStatusChange(anomaly, $event.target.value)">
+              <option v-for="opt in getStatusOptionsForAnomaly(anomaly)" :key="opt.value" :value="opt.value">
+                {{ opt.label }}
+              </option>
             </select>
           </div>
         </div>
@@ -263,6 +213,7 @@ import {
 } from '@lucide/vue'
 import { useOperationsContext } from '../composables/useOperationsContext'
 import { getAnomalies, updateAnomaly } from '../data/mockAnomalies'
+import { getSession } from '../data/mockAuth'
 
 const {
   selectedFactoryId,
@@ -270,6 +221,7 @@ const {
   currentFactory,
   enterpriseFactories,
   summaryStats,
+  refreshSummary,
 } = useOperationsContext()
 
 const anomalies = ref([])
@@ -284,12 +236,36 @@ const statusFilter = ref('all')
 const typeFilter = ref('all')
 const searchQuery = ref('')
 
+let latestLoadId = 0
+
+const activeUser = computed(() => getSession()?.user || null)
+const role = computed(() => activeUser.value?.role || null)
+const isTechnician = computed(() => role.value === 'technician')
+const canAssignTechnician = computed(() =>
+  ['admin', 'manager'].includes(role.value)
+)
+const canChangeStatus = computed(() =>
+  ['admin', 'manager', 'technician'].includes(role.value)
+)
+
+const bellBadgeCount = computed(() => {
+  if (isTechnician.value) {
+    return anomalies.value.filter((a) => !a.is_resolved).length
+  }
+  return summaryStats.value?.openAnomalies ?? 0
+})
+
 const headerEyebrow = computed(() => {
+  if (isTechnician.value) return 'TODAS AS UNIDADES'
   if (currentFactory.value) return currentFactory.value.name.toUpperCase()
   return 'TODAS AS FÁBRICAS'
 })
 
 const headerSubtitle = computed(() => {
+  if (isTechnician.value) {
+    return 'Anomalias atribuídas a si em todas as fábricas.'
+  }
+
   const enterpriseName = currentEnterprise.value?.name || 'empresa ativa'
 
   if (currentFactory.value) {
@@ -300,7 +276,42 @@ const headerSubtitle = computed(() => {
   return `Visão de ${count} ${count === 1 ? 'fábrica' : 'fábricas'} em ${enterpriseName}.`
 })
 
+const allStatusOptions = [
+  { value: 'detected', label: 'Detetada' },
+  { value: 'verified', label: 'Verificada' },
+  { value: 'assigned', label: 'Atribuída' },
+  { value: 'in_progress', label: 'Em curso' },
+  { value: 'resolved', label: 'Resolvida' },
+]
+
+function getStatusOptionsForAnomaly(anomaly) {
+  if (!isTechnician.value) {
+    return allStatusOptions
+  }
+
+  if (anomaly.status === 'assigned') {
+    return allStatusOptions.filter((o) =>
+      ['assigned', 'in_progress', 'verified', 'resolved'].includes(o.value)
+    )
+  }
+
+  if (anomaly.status === 'in_progress') {
+    return allStatusOptions.filter((o) =>
+      ['in_progress', 'verified', 'resolved'].includes(o.value)
+    )
+  }
+
+  if (anomaly.status === 'verified') {
+    return allStatusOptions.filter((o) =>
+      ['verified', 'resolved'].includes(o.value)
+    )
+  }
+
+  return allStatusOptions.filter((o) => o.value === anomaly.status)
+}
+
 async function loadAnomalies() {
+  const requestId = ++latestLoadId
   loading.value = true
   feedbackError.value = ''
 
@@ -313,12 +324,16 @@ async function loadAnomalies() {
       typeFilter: typeFilter.value,
       search: searchQuery.value,
     })
+    if (requestId !== latestLoadId) return
     anomalies.value = data.anomalies
     technicians.value = data.technicians
   } catch (err) {
+    if (requestId !== latestLoadId) return
     feedbackError.value = err?.message || 'Não foi possível carregar as anomalias.'
   } finally {
-    loading.value = false
+    if (requestId === latestLoadId) {
+      loading.value = false
+    }
   }
 }
 
@@ -330,6 +345,8 @@ function getAnomalyLabel(anomaly) {
 }
 
 async function handleTechnicianChange(anomaly, rawValue) {
+  if (!canAssignTechnician.value) return
+
   feedbackError.value = ''
   feedbackSuccess.value = ''
   updatingId.value = anomaly.id
@@ -351,16 +368,18 @@ async function handleTechnicianChange(anomaly, rawValue) {
     feedbackSuccess.value = nextTechId
       ? `Técnico associado a "${label}". Estado atualizado para Atribuída.`
       : `Associação de técnico removida de "${label}". Estado atualizado para Detetada.`
-    await loadAnomalies()
+    await Promise.all([loadAnomalies(), refreshSummary()])
   } catch (err) {
     feedbackError.value = err?.message || 'Não foi possível atualizar o técnico.'
-    await loadAnomalies()
+    await Promise.all([loadAnomalies(), refreshSummary()])
   } finally {
     updatingId.value = null
   }
 }
 
 async function handleStatusChange(anomaly, nextStatus) {
+  if (!canChangeStatus.value) return
+
   feedbackError.value = ''
   feedbackSuccess.value = ''
   updatingId.value = anomaly.id
@@ -376,10 +395,10 @@ async function handleStatusChange(anomaly, nextStatus) {
       nextStatus === 'resolved'
         ? `"${label}" marcada como resolvida.`
         : `Estado de "${label}" atualizado para ${formatStatusLabel(nextStatus)}.`
-    await loadAnomalies()
+    await Promise.all([loadAnomalies(), refreshSummary()])
   } catch (err) {
     feedbackError.value = err?.message || 'Não foi possível atualizar o estado.'
-    await loadAnomalies()
+    await Promise.all([loadAnomalies(), refreshSummary()])
   } finally {
     updatingId.value = null
   }
@@ -428,6 +447,7 @@ function formatLimitValue(anomaly) {
 function formatStatusLabel(status) {
   const labels = {
     detected: 'Detetada',
+    verified: 'Verificada',
     assigned: 'Atribuída',
     in_progress: 'Em curso',
     resolved: 'Resolvida',
@@ -438,6 +458,7 @@ function formatStatusLabel(status) {
 function getStatusPillClass(status) {
   const classes = {
     detected: 'bg-[#fee2e2] text-[#b91c1c]',
+    verified: 'bg-[#ede9fe] text-[#6d28d9]',
     assigned: 'bg-[#dbeafe] text-[#1d4ed8]',
     in_progress: 'bg-[#fef3c7] text-[#b45309]',
     resolved: 'bg-[#dcfce7] text-[#15803d]',

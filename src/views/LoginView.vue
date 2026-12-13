@@ -1,46 +1,56 @@
 <template>
-  <main class="fixed inset-0 grid h-dvh w-full grid-cols-1 overflow-hidden bg-[#eef2f7] font-['Inter',system-ui,-apple-system,BlinkMacSystemFont,sans-serif] text-[#0f172a] max-[900px]:grid-cols-1 min-[901px]:grid-cols-2">
-    <section class="relative flex h-full min-h-0 flex-col justify-between overflow-hidden bg-[radial-gradient(circle_at_80%_45%,#354863_0%,#29384f_55%,#243247_100%)] px-16 pt-12 pb-0 text-white max-[900px]:hidden">
-      <div class="flex items-center gap-3">
-        <span class="h-[30px] w-[30px] -rotate-10 rounded-[7px] bg-gradient-to-br from-[#60a5fa] to-[#1d4ed8] shadow-[0_6px_16px_rgba(29,78,216,0.4)]" aria-hidden="true"></span>
-        <span class="text-[1.45rem] font-bold tracking-[-0.02em]">AeroEye</span>
+  <main
+    class="fixed inset-0 grid h-dvh w-full grid-cols-1 overflow-hidden bg-[radial-gradient(circle_at_75%_45%,#354863_0%,#29384f_55%,#243247_100%)] font-['Inter',system-ui,-apple-system,BlinkMacSystemFont,sans-serif] text-white max-[900px]:grid-cols-1 min-[901px]:grid-cols-2"
+    :style="{ backgroundColor: 'var(--sidebar-bg, #243247)' }"
+  >
+    <section
+      class="relative flex h-full min-h-0 flex-col justify-between overflow-hidden px-12 pt-8 pb-0 text-white max-[900px]:hidden xl:px-16"
+    >
+      <div class="my-auto ml-auto flex w-full max-w-[540px] flex-col items-start gap-7 pb-6 xl:mr-8">
+        <div class="flex items-center">
+          <img :src="logoAeroEye" alt="AeroEye" class="h-44 w-auto xl:h-52" />
+        </div>
+
+        <div class="max-w-[500px]">
+          <p class="m-0 mb-3 text-[0.75rem] font-semibold tracking-[0.14em] text-[#93c5fd] uppercase">
+            MONITORIZAÇÃO INDUSTRIAL
+          </p>
+          <h1 class="m-0 mb-4 text-[clamp(2.1rem,3.1vw,3rem)] leading-[1.12] font-bold tracking-[-0.025em] text-[#f8fafc]">
+            Uma visão clara de todas as suas fábricas.
+          </h1>
+          <p class="m-0 max-w-[440px] text-[1rem] leading-[1.6] text-[#e2e8f0]">
+            Máquinas, drones e anomalias reunidos numa plataforma segura.
+          </p>
+        </div>
       </div>
 
-      <div class="-mt-4 max-w-[440px]">
-        <p class="m-0 mb-4 text-[0.72rem] font-semibold tracking-[0.14em] text-[#93c5fd] uppercase">
-          MONITORIZAÇÃO INDUSTRIAL
-        </p>
-        <h1 class="m-0 mb-[1.15rem] text-[clamp(2rem,3vw,2.75rem)] leading-[1.15] font-bold tracking-[-0.025em] text-[#f8fafc]">
-          Uma visão clara de todas as suas fábricas.
-        </h1>
-        <p class="m-0 text-[0.98rem] leading-[1.6] text-[#e2e8f0]">
-          Máquinas, drones e anomalias reunidos numa plataforma segura.
-        </p>
-      </div>
-
-      <div class="mt-10 flex h-[155px] items-end gap-[1.1rem]" aria-hidden="true">
-        <span class="h-[52px] w-[68px] rounded-t-[4px] bg-gradient-to-b from-[rgba(148,163,184,0.34)] to-[rgba(36,50,71,0.12)]"></span>
-        <span class="h-[132px] w-[68px] rounded-t-[4px] bg-gradient-to-b from-[rgba(148,163,184,0.34)] to-[rgba(36,50,71,0.12)]"></span>
-        <span class="h-[84px] w-[68px] rounded-t-[4px] bg-gradient-to-b from-[rgba(148,163,184,0.34)] to-[rgba(36,50,71,0.12)]"></span>
-        <span class="h-[150px] w-[68px] rounded-t-[4px] bg-gradient-to-b from-[rgba(148,163,184,0.34)] to-[rgba(36,50,71,0.12)]"></span>
-        <span class="h-[108px] w-[68px] rounded-t-[4px] bg-gradient-to-b from-[rgba(148,163,184,0.34)] to-[rgba(36,50,71,0.12)]"></span>
+      <div class="flex h-[175px] w-full shrink-0 items-end gap-4" aria-hidden="true">
+        <span class="h-[68px] flex-1 rounded-t-[6px] bg-gradient-to-b from-[rgba(56,189,248,0.36)] to-[rgba(36,50,71,0.12)]"></span>
+        <span class="h-[145px] flex-1 rounded-t-[6px] bg-gradient-to-b from-[rgba(96,165,250,0.42)] to-[rgba(36,50,71,0.12)]"></span>
+        <span class="h-[98px] flex-1 rounded-t-[6px] bg-gradient-to-b from-[rgba(56,189,248,0.36)] to-[rgba(36,50,71,0.12)]"></span>
+        <span class="h-[168px] flex-1 rounded-t-[6px] bg-gradient-to-b from-[rgba(96,165,250,0.46)] to-[rgba(36,50,71,0.12)]"></span>
+        <span class="h-[122px] flex-1 rounded-t-[6px] bg-gradient-to-b from-[rgba(59,130,246,0.38)] to-[rgba(36,50,71,0.12)]"></span>
       </div>
     </section>
 
-    <section class="flex h-full min-h-0 items-center justify-center bg-[#eef2f7] p-10 text-[#0f172a]">
-      <div class="w-full max-w-[410px]">
+    <section class="flex h-full min-h-0 items-center justify-center overflow-y-auto p-6 text-white sm:p-10">
+      <div class="w-full max-w-[430px] rounded-[18px] border border-[rgba(226,232,240,0.18)] bg-[#2f4059]/90 p-7 shadow-[0_18px_40px_rgba(15,23,42,0.28)] backdrop-blur-xs sm:p-8">
+        <div class="mb-5 flex items-center min-[901px]:hidden">
+          <img :src="logoAeroEye" alt="AeroEye" class="h-28 w-auto" />
+        </div>
+
         <header>
-          <h2 class="m-0 text-[1.85rem] font-bold tracking-[-0.025em] text-[#0f172a]">
+          <h2 class="m-0 text-[1.75rem] font-bold tracking-[-0.025em] text-[#f8fafc]">
             Bem-vindo de volta
           </h2>
-          <p class="mt-[0.45rem] mr-0 mb-8 ml-0 text-[0.92rem] text-[#475569]">
+          <p class="mt-[0.4rem] mr-0 mb-7 ml-0 text-[0.9rem] text-[#cbd5e1]">
             Inicie sessão para aceder às suas operações.
           </p>
         </header>
 
-        <form class="flex flex-col gap-[1.2rem]" @submit.prevent="handleSubmit">
+        <form class="flex flex-col gap-[1.15rem]" @submit.prevent="handleSubmit">
           <div class="flex flex-col gap-[0.45rem]">
-            <label for="email" class="text-[0.85rem] font-semibold text-[#1e293b]">
+            <label for="email" class="text-[0.85rem] font-semibold text-[#e2e8f0]">
               Email
             </label>
             <input
@@ -50,12 +60,12 @@
               placeholder="example@mail.pt"
               autocomplete="email"
               required
-              class="h-[46px] w-full rounded-[8px] border border-[#cbd5e1] bg-white pr-[0.95rem] pl-[0.95rem] text-[0.92rem] text-[#0f172a] transition-[border-color,box-shadow] duration-150 placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.14)] focus:outline-none"
+              class="h-[46px] w-full rounded-[8px] border border-[rgba(226,232,240,0.22)] bg-[#243247] pr-[0.95rem] pl-[0.95rem] text-[0.92rem] text-white transition-[border-color,box-shadow] duration-150 placeholder:text-[#94a3b8] focus:border-[#60a5fa] focus:shadow-[0_0_0_3px_rgba(96,165,250,0.22)] focus:outline-none"
             />
           </div>
 
           <div class="flex flex-col gap-[0.45rem]">
-            <label for="password" class="text-[0.85rem] font-semibold text-[#1e293b]">
+            <label for="password" class="text-[0.85rem] font-semibold text-[#e2e8f0]">
               Palavra-passe
             </label>
             <div class="relative flex items-center">
@@ -66,11 +76,11 @@
                 placeholder="A sua palavra-passe"
                 autocomplete="current-password"
                 required
-                class="h-[46px] w-full rounded-[8px] border border-[#cbd5e1] bg-white pr-[2.6rem] pl-[0.95rem] text-[0.92rem] text-[#0f172a] transition-[border-color,box-shadow] duration-150 placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.14)] focus:outline-none"
+                class="h-[46px] w-full rounded-[8px] border border-[rgba(226,232,240,0.22)] bg-[#243247] pr-[2.6rem] pl-[0.95rem] text-[0.92rem] text-white transition-[border-color,box-shadow] duration-150 placeholder:text-[#94a3b8] focus:border-[#60a5fa] focus:shadow-[0_0_0_3px_rgba(96,165,250,0.22)] focus:outline-none"
               />
               <button
                 type="button"
-                class="absolute right-3 grid cursor-pointer place-items-center border-0 bg-transparent p-1 text-[#64748b] hover:text-[#1e293b]"
+                class="absolute right-3 grid cursor-pointer place-items-center border-0 bg-transparent p-1 text-[#94a3b8] hover:text-white"
                 :aria-label="showPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'"
                 @click="showPassword = !showPassword"
               >
@@ -80,18 +90,18 @@
             </div>
           </div>
 
-          <label class="flex cursor-pointer items-center gap-2 text-[0.85rem] font-medium text-[#334155] select-none">
+          <label class="flex cursor-pointer items-center gap-2 text-[0.85rem] font-medium text-[#cbd5e1] select-none">
             <input
               v-model="remember"
               type="checkbox"
-              class="h-[15px] w-[15px] cursor-pointer accent-[#1d4ed8]"
+              class="h-[15px] w-[15px] cursor-pointer accent-[#3b82f6]"
             />
             <span>Lembrar-me</span>
           </label>
 
           <p
             v-if="errorMessage"
-            class="m-0 rounded-[8px] border border-[#fca5a5] bg-[#fef2f2] px-[0.85rem] py-[0.65rem] text-[0.85rem] font-medium text-[#b91c1c]"
+            class="m-0 rounded-[8px] border border-[rgba(248,113,113,0.45)] bg-[rgba(127,29,29,0.45)] px-[0.85rem] py-[0.65rem] text-[0.85rem] font-medium text-[#fecaca]"
             role="alert"
           >
             {{ errorMessage }}
@@ -99,15 +109,15 @@
 
           <button
             type="submit"
-            class="mt-1 h-[46px] cursor-pointer rounded-[8px] border-0 bg-[#1d4ed8] text-[0.94rem] font-semibold text-white transition-[background] duration-150 hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-65"
+            class="mt-1 h-[46px] cursor-pointer rounded-[8px] border-0 bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] text-[0.94rem] font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.35)] transition-[background,box-shadow] duration-150 hover:from-[#1e40af] hover:to-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-65"
             :disabled="loading"
           >
             {{ loading ? 'A entrar...' : 'Entrar na plataforma' }}
           </button>
         </form>
 
-        <p class="mt-6 mr-0 mb-0 ml-0 text-center text-[0.78rem] font-medium text-[#475569]">
-          O acesso é exclusivo a gestores e operadores autorizados.
+        <p class="mt-6 mr-0 mb-0 ml-0 text-center text-[0.78rem] font-medium text-[#94a3b8]">
+          O acesso é exclusivo a utilizadores autorizados.
         </p>
       </div>
     </section>
@@ -118,7 +128,9 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Eye, EyeOff } from '@lucide/vue'
+import logoAeroEye from '../assets/aeroeye_logo.png'
 import { mockLogin } from '../data/mockAuth'
+import { resetOperationsContext } from '../composables/useOperationsContext'
 
 const router = useRouter()
 
@@ -134,8 +146,16 @@ async function handleSubmit() {
   loading.value = true
 
   try {
-    await mockLogin(email.value, password.value, remember.value)
-    await router.push({ name: 'dashboard' })
+    resetOperationsContext()
+    const session = await mockLogin(email.value, password.value, remember.value)
+    const role = session?.user?.role
+    const targetRoute =
+      role === 'technician'
+        ? 'anomalies'
+        : role === 'super_admin'
+          ? 'management'
+          : 'dashboard'
+    await router.push({ name: targetRoute })
   } catch (err) {
     errorMessage.value = err?.message || 'Não foi possível iniciar sessão.'
   } finally {

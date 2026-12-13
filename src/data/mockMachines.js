@@ -1,10 +1,100 @@
 import {
   delay,
+  getFormattedNow,
   MOCK_ANOMALIES,
   MOCK_FACTORIES,
+  MOCK_FACTORY_USERS,
   MOCK_HISTORY,
   MOCK_MACHINES,
 } from './mockDb'
+import { resolveActiveUser } from './mockAuth'
+
+const FACTORY_SCOPED_ROLES = new Set(['manager', 'operator'])
+const MACHINE_WRITE_ROLES = new Set(['admin', 'manager'])
+const NON_MACHINE_ROLES = new Set(['super_admin', 'technician'])
+
+// Bloqueia se o perfil não puder criar, editar ou remover máquinas.
+function assertCanWriteMachines(user, actionLabel = 'gerir máquinas') {
+  if (!user || !MACHINE_WRITE_ROLES.has(user.role)) {
+    throw new Error(`Não tem permissão para ${actionLabel}.`)
+  }
+}
+
+// Id's das fábricas do user ativo(se for 'manager' ou 'operator').
+export function getAllowedFactorySet(user = resolveActiveUser()) {
+  if (!user || !FACTORY_SCOPED_ROLES.has(user.role)) {
+    return null
+  }
+
+  return new Set(
+    MOCK_FACTORY_USERS
+      .filter((rel) => Number(rel.user_id) === Number(user.id))
+      .map((rel) => Number(rel.factory_id))
+      .filter((id) => !Number.isNaN(id) && id > 0)
+  )
+}
+
+// Bloqueia se houver restrição de fábricas e a fábrica não estiver permitida.
+function assertFactoryAllowed(factoryId, allowedSet) {
+  if (!allowedSet) return
+  if (!allowedSet.has(Number(factoryId))) {
+    throw new Error('Não tem permissão para operar nesta fábrica.')
+  }
+}
+
+// Últimas medidas daquela máquina.
+function getLatestTelemetry(machineId) {
+  const entries = MOCK_HISTORY
+    .filter((h) => Number(h.machine_id) === Number(machineId) && h.deleted_at == null)
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+
+  return entries[0] || null
+}
+
+// Devolve todas as anomalias abertas associadas à máquina.
+function getOpenAnomalies(machineId) {
+  const historyIdsForMachine = new Set(
+    MOCK_HISTORY
+      .filter((h) => Number(h.machine_id) === Number(machineId) && h.deleted_at == null)
+      .map((h) => h.id)
+  )
+
+  return MOCK_ANOMALIES.filter(
+    (a) =>
+      a.deleted_at == null &&
+      a.solved_at == null &&
+      a.status !== 'resolved' &&
+      historyIdsForMachine.has(a.history_id)
+  )
+}
+
+// Verifica se a máquina tem anomalias abertas.
+function hasOpenAnomaly(machineId) {
+  return getOpenAnomalies(machineId).length > 0
+}
+
+// Dados a serem mostrados na view.
+function enrichMachine(machine) {
+  const factory =
+    MOCK_FACTORIES.find(
+      (f) => Number(f.id) === Number(machine.factory_id) && f.deleted_at == null
+    ) || null
+  const latest = getLatestTelemetry(machine.id)
+  const openAnomalyRecords = getOpenAnomalies(machine.id)
+  const openAnomaly = openAnomalyRecords.length > 0
+  const openAnomalyTypes = [...new Set(openAnomalyRecords.map((a) => a.type))]
+
+  return {
+    ...machine,
+    factory_name: factory ? factory.name : 'Sem fábrica',
+    temperature: latest ? latest.registered_temperature : null,
+    noise: latest ? latest.registered_noise : null,
+    has_open_anomaly: openAnomaly,
+    open_anomaly_type: openAnomalyTypes[0] || null,
+    open_anomaly_types: openAnomalyTypes,
+    status: openAnomaly ? 'Com anomalia' : 'Operacional',
+  }
+}
 
 // Listar máquinas filtradas por fábrica, empresa e pesquisa.
 export async function getMachines({
@@ -14,21 +104,34 @@ export async function getMachines({
 } = {}) {
   await delay(150)
 
-  const normalizedSearch = search.trim().toLowerCase()
+  const activeUser = resolveActiveUser()
+  if (!activeUser || NON_MACHINE_ROLES.has(activeUser.role)) {
+    return []
+  }
+
+  const allowedSet = getAllowedFactorySet(activeUser)
+  const normalizedSearch = String(search || '').trim().toLowerCase()
   const enterpriseFactoryIds =
     enterpriseId !== null && enterpriseId !== undefined && enterpriseId !== 'all'
-      ? MOCK_FACTORIES
-        .filter((f) => f.deleted_at === null && f.enterprise_id === Number(enterpriseId))
-        .map((f) => f.id)
+      ? new Set(
+          MOCK_FACTORIES
+            .filter(
+              (f) => f.deleted_at == null && Number(f.enterprise_id) === Number(enterpriseId)
+            )
+            .map((f) => Number(f.id))
+        )
       : null
 
   return MOCK_MACHINES
-    .filter((m) => m.deleted_at === null)
+    .filter((m) => m.deleted_at == null)
     .filter((m) => {
-      if (factoryId === 'all' || factoryId === null || factoryId === undefined) {
-        return enterpriseFactoryIds ? enterpriseFactoryIds.includes(m.factory_id) : true
+      if (allowedSet && !allowedSet.has(Number(m.factory_id))) {
+        return false
       }
-      return m.factory_id === Number(factoryId)
+      if (factoryId === 'all' || factoryId === null || factoryId === undefined) {
+        return enterpriseFactoryIds ? enterpriseFactoryIds.has(Number(m.factory_id)) : true
+      }
+      return Number(m.factory_id) === Number(factoryId)
     })
     .map(enrichMachine)
     .filter((m) => {
@@ -41,58 +144,18 @@ export async function getMachines({
     })
 }
 
-// Dados a serem mostrados na view.
-function enrichMachine(machine) {
-  const factory =
-    MOCK_FACTORIES.find((f) => f.id === machine.factory_id && f.deleted_at === null) || null
-  const latest = getLatestTelemetry(machine.id)
-  const openAnomaly = hasOpenAnomaly(machine.id)
-
-  return {
-    ...machine,
-    factory_name: factory ? factory.name : 'Sem fábrica',
-    temperature: latest ? latest.registered_temperature : null,
-    noise: latest ? latest.registered_noise : null,
-    has_open_anomaly: openAnomaly,
-    status: openAnomaly ? 'Com anomalia' : 'Operacional',
-  }
-}
-
-// Últimas medidas daquela máquina.
-function getLatestTelemetry(machineId) {
-  const entries = MOCK_HISTORY
-    .filter((h) => h.machine_id === Number(machineId) && h.deleted_at === null)
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-
-  return entries[0] || null
-}
-
-// Verifica se a máquina tem anomalias abertas.
-function hasOpenAnomaly(machineId) {
-  const historyIdsForMachine = MOCK_HISTORY
-    .filter((h) => h.machine_id === Number(machineId) && h.deleted_at === null)
-    .map((h) => h.id)
-
-  const open = MOCK_ANOMALIES.filter(
-    (a) =>
-      a.deleted_at === null &&
-      a.solved_at === null &&
-      a.status !== 'resolved' &&
-      historyIdsForMachine.includes(a.history_id)
-  )
-
-  return open.length > 0
-}
-
 // Criar nova máquina.
-export async function createMachine(payload) {
+export async function createMachine(payload = {}) {
   await delay(180)
 
-  const code = (payload.code || '').trim()
-  const location = (payload.location || '').trim()
-  const factoryId = Number(payload.factory_id)
-  const maxTemperature = Number(payload.max_temperature)
-  const maxNoise = Number(payload.max_noise)
+  const activeUser = resolveActiveUser()
+  assertCanWriteMachines(activeUser, 'criar máquinas')
+
+  const code = String(payload?.code || '').trim()
+  const location = String(payload?.location || '').trim()
+  const factoryId = Number(payload?.factory_id)
+  const maxTemperature = Number(payload?.max_temperature)
+  const maxNoise = Number(payload?.max_noise)
 
   if (!code || !location || !factoryId) {
     throw new Error('Preencha o código, a localização/área e a fábrica.')
@@ -103,24 +166,26 @@ export async function createMachine(payload) {
   }
 
   const factoryExists = MOCK_FACTORIES.some(
-    (f) => f.id === factoryId && f.deleted_at === null
+    (f) => Number(f.id) === factoryId && f.deleted_at == null
   )
   if (!factoryExists) {
     throw new Error('A fábrica selecionada não existe.')
   }
 
+  assertFactoryAllowed(factoryId, getAllowedFactorySet(activeUser))
+
   const duplicateCode = MOCK_MACHINES.some(
     (m) =>
-      m.deleted_at === null &&
-      m.code.trim().toLowerCase() === code.toLowerCase()
+      m.deleted_at == null &&
+      String(m.code || '').trim().toLowerCase() === code.toLowerCase()
   )
   if (duplicateCode) {
     throw new Error(`Já existe uma máquina com o código "${code}".`)
   }
 
   const nextId =
-    MOCK_MACHINES.reduce((max, m) => Math.max(max, m.id), 0) + 1
-  const now = new Date().toISOString()
+    MOCK_MACHINES.reduce((max, m) => Math.max(max, Number(m.id) || 0), 0) + 1
+  const now = getFormattedNow()
 
   const newMachine = {
     id: nextId,
@@ -139,28 +204,34 @@ export async function createMachine(payload) {
 }
 
 // Atualizar máquina.
-export async function updateMachine(machineId, payload) {
+export async function updateMachine(machineId, payload = {}) {
   await delay(180)
 
+  const activeUser = resolveActiveUser()
+  assertCanWriteMachines(activeUser, 'editar máquinas')
+
   const index = MOCK_MACHINES.findIndex(
-    (m) => m.id === Number(machineId) && m.deleted_at === null
+    (m) => Number(m.id) === Number(machineId) && m.deleted_at == null
   )
   if (index === -1) {
     throw new Error('Máquina não encontrada.')
   }
 
+  const allowedSet = getAllowedFactorySet(activeUser)
   const current = MOCK_MACHINES[index]
-  const code = payload.code !== undefined ? payload.code.trim() : current.code
+  assertFactoryAllowed(current.factory_id, allowedSet)
+
+  const code = payload?.code !== undefined ? String(payload.code).trim() : current.code
   const location =
-    payload.location !== undefined ? payload.location.trim() : current.location
+    payload?.location !== undefined ? String(payload.location).trim() : current.location
   const factoryId =
-    payload.factory_id !== undefined ? Number(payload.factory_id) : current.factory_id
+    payload?.factory_id !== undefined ? Number(payload.factory_id) : Number(current.factory_id)
   const maxTemperature =
-    payload.max_temperature !== undefined
+    payload?.max_temperature !== undefined
       ? Number(payload.max_temperature)
       : current.max_temperature
   const maxNoise =
-    payload.max_noise !== undefined ? Number(payload.max_noise) : current.max_noise
+    payload?.max_noise !== undefined ? Number(payload.max_noise) : current.max_noise
 
   if (!code || !location || !factoryId) {
     throw new Error('Preencha o código, a localização/área e a fábrica.')
@@ -170,11 +241,20 @@ export async function updateMachine(machineId, payload) {
     throw new Error('Temperatura máxima e ruído máximo têm de ser números válidos.')
   }
 
+  const factoryExists = MOCK_FACTORIES.some(
+    (f) => Number(f.id) === factoryId && f.deleted_at == null
+  )
+  if (!factoryExists) {
+    throw new Error('A fábrica selecionada não existe.')
+  }
+
+  assertFactoryAllowed(factoryId, allowedSet)
+
   const duplicateCode = MOCK_MACHINES.some(
     (m) =>
-      m.id !== current.id &&
-      m.deleted_at === null &&
-      m.code.trim().toLowerCase() === code.toLowerCase()
+      Number(m.id) !== Number(current.id) &&
+      m.deleted_at == null &&
+      String(m.code || '').trim().toLowerCase() === code.toLowerCase()
   )
   if (duplicateCode) {
     throw new Error(`Já existe outra máquina com o código "${code}".`)
@@ -187,7 +267,7 @@ export async function updateMachine(machineId, payload) {
     factory_id: factoryId,
     max_temperature: maxTemperature,
     max_noise: maxNoise,
-    updated_at: new Date().toISOString(),
+    updated_at: getFormattedNow(),
   }
 
   MOCK_MACHINES[index] = updated
@@ -198,12 +278,17 @@ export async function updateMachine(machineId, payload) {
 export async function deleteMachine(machineId) {
   await delay(160)
 
+  const activeUser = resolveActiveUser()
+  assertCanWriteMachines(activeUser, 'remover máquinas')
+
   const index = MOCK_MACHINES.findIndex(
-    (m) => m.id === Number(machineId) && m.deleted_at === null
+    (m) => Number(m.id) === Number(machineId) && m.deleted_at == null
   )
   if (index === -1) {
     throw new Error('Máquina não encontrada.')
   }
+
+  assertFactoryAllowed(MOCK_MACHINES[index].factory_id, getAllowedFactorySet(activeUser))
 
   if (hasOpenAnomaly(machineId)) {
     throw new Error(
@@ -211,10 +296,11 @@ export async function deleteMachine(machineId) {
     )
   }
 
+  const now = getFormattedNow()
   MOCK_MACHINES[index] = {
     ...MOCK_MACHINES[index],
-    deleted_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+    deleted_at: now,
+    updated_at: now,
   }
 
   return true
