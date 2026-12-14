@@ -684,7 +684,7 @@ export const MOCK_ANOMALIES = [
     {
         id: 4,
         history_id: 104,
-        media_path: null,
+        media_path: new URL('../assets/anomalies/Fumo.jpg', import.meta.url).href,
         technician_id: null,
         solved_at: null,
         type: 'smoke',
@@ -696,7 +696,7 @@ export const MOCK_ANOMALIES = [
     {
         id: 5,
         history_id: 105,
-        media_path: null,
+        media_path: new URL('../assets/anomalies/Oleo.jpeg', import.meta.url).href,
         technician_id: 5,
         solved_at: null,
         type: 'oil',

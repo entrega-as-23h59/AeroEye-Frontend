@@ -29,22 +29,22 @@
       <div class="flex flex-wrap items-center gap-1.5 rounded-[11px] border border-[#cbd5e1] bg-[#f1f5f9] p-1">
         <button type="button" class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition"
           :class="resolutionFilter === 'all'
-              ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-              : 'text-[#475569] hover:text-[#0f172a]'
+            ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+            : 'text-[#475569] hover:text-[#0f172a]'
             " @click="resolutionFilter = 'all'">
           Todas
         </button>
         <button type="button" class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition"
           :class="resolutionFilter === 'active'
-              ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-              : 'text-[#475569] hover:text-[#0f172a]'
+            ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+            : 'text-[#475569] hover:text-[#0f172a]'
             " @click="resolutionFilter = 'active'">
           Ativas
         </button>
         <button type="button" class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition"
           :class="resolutionFilter === 'resolved'
-              ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-              : 'text-[#475569] hover:text-[#0f172a]'
+            ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+            : 'text-[#475569] hover:text-[#0f172a]'
             " @click="resolutionFilter = 'resolved'">
           Resolvidas
         </button>
@@ -102,12 +102,24 @@
       <article v-for="anomaly in anomalies" :key="anomaly.id"
         class="flex flex-col justify-between gap-4 rounded-[18px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] lg:flex-row lg:items-center">
         <div class="flex items-start gap-4">
-          <div class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]"
+          <button v-if="hasAnomalyMedia(anomaly)" type="button" title="Ver registo da anomalia"
+            class="group relative h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-[14px] border border-[#cbd5e1] bg-[#0f172a] p-0"
+            @click="previewAnomaly = anomaly">
+            <video v-if="isVideoMedia(anomaly.media_path)" :src="anomaly.media_path" muted playsinline
+              class="h-full w-full object-cover transition duration-150 group-hover:scale-105"
+              @error="brokenMediaIds.add(anomaly.id)" />
+            <img v-else :src="anomaly.media_path" :alt="formatAnomalyTitle(anomaly)"
+              class="h-full w-full object-cover transition duration-150 group-hover:scale-105"
+              @error="brokenMediaIds.add(anomaly.id)" />
+          </button>
+
+          <div v-else class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]"
             :class="getTypeBadgeClass(anomaly.type)">
             <Thermometer v-if="anomaly.type === 'temperature'" :size="22" />
             <Volume2 v-else-if="anomaly.type === 'noise'" :size="22" />
             <Flame v-else-if="anomaly.type === 'smoke'" :size="22" />
-            <Droplets v-else :size="22" />
+            <Droplets v-else-if="anomaly.type === 'oil'" :size="22" />
+            <AlertTriangle v-else :size="22" />
           </div>
 
           <div class="flex min-w-0 flex-col gap-1">
@@ -196,12 +208,51 @@
         </div>
       </article>
     </div>
+    <div v-if="previewAnomaly" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.65)] p-4"
+      @click.self="previewAnomaly = null">
+      <div
+        class="w-full max-w-[640px] overflow-hidden rounded-[18px] border border-[#cbd5e1] bg-white shadow-[0_20px_40px_rgba(15,23,42,0.28)]">
+        <div class="flex items-center justify-between gap-3 border-b border-[#e2e8f0] px-5 py-3.5">
+          <div>
+            <h2 class="m-0 text-[15px] font-bold text-[#0f172a]">
+              {{ formatAnomalyTitle(previewAnomaly) }}
+            </h2>
+            <p class="m-0 text-[12px] text-[#475569]">
+              {{ previewAnomaly.machine_location }} · {{ previewAnomaly.machine_code }} · {{ previewAnomaly.created_at
+              }}
+            </p>
+          </div>
+          <button type="button" aria-label="Fechar"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a]"
+            @click="previewAnomaly = null">
+            <X :size="16" />
+          </button>
+        </div>
+
+        <div class="flex min-h-[240px] w-full items-center justify-center bg-white p-0">
+          <template v-if="hasAnomalyMedia(previewAnomaly)">
+            <video v-if="isVideoMedia(previewAnomaly.media_path)" :src="previewAnomaly.media_path" controls autoplay
+              playsinline class="max-h-[75vh] w-full object-contain" @error="brokenMediaIds.add(previewAnomaly.id)" />
+            <img v-else :src="previewAnomaly.media_path" :alt="formatAnomalyTitle(previewAnomaly)"
+              class="max-h-[75vh] w-full object-contain" @error="brokenMediaIds.add(previewAnomaly.id)" />
+          </template>
+
+          <div v-else class="flex flex-col items-center gap-2 px-4 py-10 text-center text-[#475569]">
+            <AlertTriangle :size="28" class="text-[#d97706]" />
+            <span class="text-[13px] font-medium">
+              Não foi possível carregar o ficheiro multimédia.
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
+  AlertTriangle,
   Bell,
   CheckCircle2,
   Droplets,
@@ -210,6 +261,7 @@ import {
   Thermometer,
   UserCheck,
   Volume2,
+  X,
 } from '@lucide/vue'
 import { useOperationsContext } from '../composables/useOperationsContext'
 import { getAnomalies, updateAnomaly } from '../data/mockAnomalies'
@@ -235,6 +287,10 @@ const resolutionFilter = ref('all')
 const statusFilter = ref('all')
 const typeFilter = ref('all')
 const searchQuery = ref('')
+
+const MEDIA_ANOMALY_TYPES = new Set(['oil', 'smoke'])
+const previewAnomaly = ref(null)
+const brokenMediaIds = reactive(new Set())
 
 let latestLoadId = 0
 
@@ -453,6 +509,18 @@ function formatStatusLabel(status) {
     resolved: 'Resolvida',
   }
   return labels[status] || status
+}
+
+function hasAnomalyMedia(anomaly) {
+  return (
+    Boolean(anomaly?.media_path) &&
+    MEDIA_ANOMALY_TYPES.has(anomaly.type) &&
+    !brokenMediaIds.has(anomaly.id)
+  )
+}
+
+function isVideoMedia(path) {
+  return /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(String(path || ''))
 }
 
 function getStatusPillClass(status) {
