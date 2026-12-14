@@ -13,19 +13,7 @@
         </p>
       </div>
 
-      <button
-        v-if="!isSuperAdmin"
-        type="button"
-        class="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[12px] border border-[#cbd5e1] bg-white text-[#1e293b] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#94a3b8] hover:bg-[#f8fafc]"
-        title="Notificações"
-        @click="openAlerts"
-      >
-        <Bell :size="18" />
-        <span
-          v-if="summaryStats.openAnomalies > 0"
-          class="absolute top-[9px] right-[10px] h-[7px] w-[7px] rounded-full border-[1.5px] border-white bg-[#dc2626]"
-        ></span>
-      </button>
+      <NotificationBell @click="openAlerts" />
     </header>
 
     <div class="flex flex-wrap items-center gap-2 border-b border-[#cbd5e1] pb-3">
@@ -56,7 +44,6 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  Bell,
   Briefcase,
   Factory,
   Users,
@@ -66,6 +53,7 @@ import { useOperationsContext } from '../../composables/useOperationsContext'
 import EnterprisesTab from './EnterprisesTab.vue'
 import FactoriesTab from './FactoriesTab.vue'
 import UsersTab from './UsersTab.vue'
+import NotificationBell from '../../components/NotificationBell.vue'
 
 const router = useRouter()
 

@@ -154,6 +154,7 @@ import {
   useOperationsContext,
 } from '../composables/useOperationsContext'
 import logoAeroEye from '../assets/aeroeye_logo.png'
+import { resetNotificationsState } from '../composables/useNotifications'
 
 const route = useRoute()
 const router = useRouter()
@@ -347,6 +348,7 @@ function handleLogout() {
   latestBadgeRequestId++
   logout()
   resetOperationsContext()
+  resetNotificationsState()
   router.push({ name: 'login' })
 }
 

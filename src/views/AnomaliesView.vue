@@ -15,13 +15,7 @@
         </div>
       </div>
 
-      <button type="button"
-        class="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[12px] border border-[#cbd5e1] bg-white text-[#1e293b] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#94a3b8] hover:bg-[#f8fafc]"
-        title="Notificações">
-        <Bell :size="18" />
-        <span v-if="bellBadgeCount > 0"
-          class="absolute top-[9px] right-[10px] h-[7px] w-[7px] rounded-full border-[1.5px] border-white bg-[#dc2626]"></span>
-      </button>
+      <NotificationBell />
     </header>
 
     <div
@@ -99,8 +93,12 @@
     </div>
 
     <div v-else class="flex flex-col gap-4">
-      <article v-for="anomaly in anomalies" :key="anomaly.id"
-        class="flex flex-col justify-between gap-4 rounded-[18px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] lg:flex-row lg:items-center">
+      <article v-for="anomaly in anomalies" :id="`anomaly-${anomaly.id}`" :key="anomaly.id"
+        class="flex flex-col justify-between gap-4 rounded-[18px] border bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-all duration-300 lg:flex-row lg:items-center"
+        :class="highlightedAnomalyId === String(anomaly.id)
+          ? 'border-[#1d4ed8] ring-2 ring-[#1d4ed8]/30'
+          : 'border-[#cbd5e1]'
+          ">
         <div class="flex items-start gap-4">
           <button v-if="hasAnomalyMedia(anomaly)" type="button" title="Ver registo da anomalia"
             class="group relative h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-[14px] border border-[#cbd5e1] bg-[#0f172a] p-0"
@@ -208,6 +206,7 @@
         </div>
       </article>
     </div>
+
     <div v-if="previewAnomaly" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.65)] p-4"
       @click.self="previewAnomaly = null">
       <div
@@ -250,10 +249,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   AlertTriangle,
-  Bell,
   CheckCircle2,
   Droplets,
   Flame,
@@ -266,13 +265,15 @@ import {
 import { useOperationsContext } from '../composables/useOperationsContext'
 import { getAnomalies, updateAnomaly } from '../data/mockAnomalies'
 import { getSession } from '../data/mockAuth'
+import NotificationBell from '../components/NotificationBell.vue'
+
+const route = useRoute()
 
 const {
   selectedFactoryId,
   currentEnterprise,
   currentFactory,
   enterpriseFactories,
-  summaryStats,
   refreshSummary,
 } = useOperationsContext()
 
@@ -282,6 +283,7 @@ const loading = ref(false)
 const updatingId = ref(null)
 const feedbackError = ref('')
 const feedbackSuccess = ref('')
+const highlightedAnomalyId = ref(null)
 
 const resolutionFilter = ref('all')
 const statusFilter = ref('all')
@@ -293,6 +295,7 @@ const previewAnomaly = ref(null)
 const brokenMediaIds = reactive(new Set())
 
 let latestLoadId = 0
+let highlightTimer = null
 
 const activeUser = computed(() => getSession()?.user || null)
 const role = computed(() => activeUser.value?.role || null)
@@ -303,13 +306,6 @@ const canAssignTechnician = computed(() =>
 const canChangeStatus = computed(() =>
   ['admin', 'manager', 'technician'].includes(role.value)
 )
-
-const bellBadgeCount = computed(() => {
-  if (isTechnician.value) {
-    return anomalies.value.filter((a) => !a.is_resolved).length
-  }
-  return summaryStats.value?.openAnomalies ?? 0
-})
 
 const headerEyebrow = computed(() => {
   if (isTechnician.value) return 'TODAS AS UNIDADES'
@@ -366,6 +362,27 @@ function getStatusOptionsForAnomaly(anomaly) {
   return allStatusOptions.filter((o) => o.value === anomaly.status)
 }
 
+async function focusRequestedAnomaly() {
+  const rawId = route.query.anomalyId
+  if (rawId == null || String(rawId).trim() === '') return
+
+  const targetId = String(rawId)
+
+  await nextTick()
+  setTimeout(() => {
+    const el = document.getElementById(`anomaly-${targetId}`)
+    if (!el) return
+
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    highlightedAnomalyId.value = targetId
+
+    if (highlightTimer) clearTimeout(highlightTimer)
+    highlightTimer = setTimeout(() => {
+      highlightedAnomalyId.value = null
+    }, 3500)
+  }, 80)
+}
+
 async function loadAnomalies() {
   const requestId = ++latestLoadId
   loading.value = true
@@ -383,6 +400,7 @@ async function loadAnomalies() {
     if (requestId !== latestLoadId) return
     anomalies.value = data.anomalies
     technicians.value = data.technicians
+    await focusRequestedAnomaly()
   } catch (err) {
     if (requestId !== latestLoadId) return
     feedbackError.value = err?.message || 'Não foi possível carregar as anomalias.'
@@ -559,7 +577,24 @@ watch(
   }
 )
 
+watch(
+  () => route.query.anomalyId,
+  (newId) => {
+    if (!newId) return
+    resolutionFilter.value = 'all'
+    statusFilter.value = 'all'
+    typeFilter.value = 'all'
+    searchQuery.value = ''
+    focusRequestedAnomaly()
+  },
+  { immediate: true }
+)
+
 onMounted(() => {
   loadAnomalies()
+})
+
+onBeforeUnmount(() => {
+  if (highlightTimer) clearTimeout(highlightTimer)
 })
 </script>

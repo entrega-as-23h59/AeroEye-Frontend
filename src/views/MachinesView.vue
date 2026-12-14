@@ -1,6 +1,6 @@
 <template>
   <section class="flex w-full flex-col gap-5">
-    <header class="flex flex-wrap items-center justify-start gap-7">
+    <header class="flex flex-wrap items-center justify-between gap-4">
       <div class="shrink-0">
         <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
           {{ headerEyebrow }}
@@ -29,6 +29,8 @@
           </span>
           <span>Nova máquina</span>
         </button>
+
+        <NotificationBell @click="openAlerts" />
       </div>
     </header>
 
@@ -109,8 +111,8 @@
                 <span
                   class="inline-flex items-center gap-1.5 rounded-full px-[10px] py-1 text-[11.5px] font-semibold whitespace-nowrap"
                   :class="machine.has_open_anomaly
-                      ? 'bg-[#fee2e2] text-[#b91c1c]'
-                      : 'bg-[#dcfce7] text-[#15803d]'
+                    ? 'bg-[#fee2e2] text-[#b91c1c]'
+                    : 'bg-[#dcfce7] text-[#15803d]'
                     ">
                   <span class="inline-block h-1.5 w-1.5 rounded-full"
                     :class="machine.has_open_anomaly ? 'bg-[#dc2626]' : 'bg-[#16a34a]'"></span>
@@ -131,10 +133,10 @@
             <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
               <div class="flex flex-col gap-0.5">
                 <strong class="text-[13px] font-bold" :class="machine.temperature == null
-                    ? 'font-medium text-[#64748b]'
-                    : isTemperatureExceeded(machine)
-                      ? 'text-[#dc2626]'
-                      : 'text-[#0f172a]'
+                  ? 'font-medium text-[#64748b]'
+                  : isTemperatureExceeded(machine)
+                    ? 'text-[#dc2626]'
+                    : 'text-[#0f172a]'
                   ">
                   {{ formatTemp(machine.temperature) }}
                 </strong>
@@ -147,10 +149,10 @@
             <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
               <div class="flex flex-col gap-0.5">
                 <strong class="text-[13px] font-bold" :class="machine.noise == null
-                    ? 'font-medium text-[#64748b]'
-                    : isNoiseExceeded(machine)
-                      ? 'text-[#dc2626]'
-                      : 'text-[#0f172a]'
+                  ? 'font-medium text-[#64748b]'
+                  : isNoiseExceeded(machine)
+                    ? 'text-[#dc2626]'
+                    : 'text-[#0f172a]'
                   ">
                   {{ formatNoise(machine.noise) }}
                 </strong>
@@ -278,7 +280,6 @@
       </div>
     </div>
 
-    <!-- Modal de gráficos (média dos últimos 7 dias) -->
     <div v-if="metricsModal.machine"
       class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
       @click.self="closeMetricsModal">
@@ -359,6 +360,8 @@ import {
   getMachineSevenDayAverages,
   updateMachine,
 } from '../data/mockMachines'
+import NotificationBell from '../components/NotificationBell.vue'
+import { useRouter } from 'vue-router'
 
 Chart.register(
   CategoryScale,
@@ -394,6 +397,8 @@ const isModalOpen = ref(false)
 const editingMachineId = ref(null)
 const saving = ref(false)
 const modalError = ref('')
+
+const router = useRouter()
 
 const metricsModal = reactive({
   machine: null,
@@ -675,6 +680,10 @@ async function handleDelete(machine) {
   } finally {
     deletingId.value = null
   }
+}
+
+function openAlerts() {
+  router.push({ name: 'anomalies' })
 }
 
 watch(
