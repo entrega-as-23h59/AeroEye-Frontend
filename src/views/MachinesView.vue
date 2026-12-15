@@ -193,22 +193,17 @@
         </table>
       </div>
 
-      <div
-        v-if="totalPages > 1"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569]"
-      >
+      <div v-if="totalPages > 1"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569]">
         <span>
           A mostrar <strong class="text-[#0f172a]">{{ paginationStart }}–{{ paginationEnd }}</strong> de
           <strong class="text-[#0f172a]">{{ machines.length }}</strong> máquinas
         </span>
 
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            :disabled="currentPage <= 1"
+          <button type="button" :disabled="currentPage <= 1"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
-            @click="goToPage(currentPage - 1)"
-          >
+            @click="goToPage(currentPage - 1)">
             Anterior
           </button>
 
@@ -216,12 +211,9 @@
             Página {{ currentPage }} de {{ totalPages }}
           </span>
 
-          <button
-            type="button"
-            :disabled="currentPage >= totalPages"
+          <button type="button" :disabled="currentPage >= totalPages"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
-            @click="goToPage(currentPage + 1)"
-          >
+            @click="goToPage(currentPage + 1)">
             Seguinte
           </button>
         </div>
@@ -273,69 +265,45 @@
               Fábrica
             </span>
 
-            <button
-              type="button"
-              :aria-expanded="isFactorySelectOpen"
+            <button type="button" :aria-expanded="isFactorySelectOpen"
               class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left transition-[border-color,box-shadow,background] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none"
-              @click="isFactorySelectOpen = !isFactorySelectOpen"
-            >
+              @click="isFactorySelectOpen = !isFactorySelectOpen">
               <span class="flex min-w-0 items-center gap-2.5">
-                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8]">
+                <span
+                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8]">
                   <Factory :size="13" />
                 </span>
-                <span
-                  class="truncate text-[12.5px] font-semibold"
-                  :class="selectedFormFactory ? 'text-[#0f172a]' : 'text-[#64748b]'"
-                >
+                <span class="truncate text-[12.5px] font-semibold"
+                  :class="selectedFormFactory ? 'text-[#0f172a]' : 'text-[#64748b]'">
                   {{ selectedFormFactory ? selectedFormFactory.name : 'Selecione uma fábrica' }}
                 </span>
               </span>
-              <ChevronDown
-                :size="15"
-                class="shrink-0 text-[#64748b] transition-transform duration-150"
-                :class="{ 'rotate-180': isFactorySelectOpen }"
-              />
+              <ChevronDown :size="15" class="shrink-0 text-[#64748b] transition-transform duration-150"
+                :class="{ 'rotate-180': isFactorySelectOpen }" />
             </button>
 
-            <div
-              v-if="isFactorySelectOpen"
-              class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex max-h-[210px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]"
-            >
-              <div
-                v-if="enterpriseFactories.length === 0"
-                class="px-3 py-2 text-[12px] text-[#64748b]"
-              >
+            <div v-if="isFactorySelectOpen"
+              class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex max-h-[210px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]">
+              <div v-if="enterpriseFactories.length === 0" class="px-3 py-2 text-[12px] text-[#64748b]">
                 Sem fábricas disponíveis
               </div>
 
-              <button
-                v-for="factory in enterpriseFactories"
-                :key="factory.id"
-                type="button"
+              <button v-for="factory in enterpriseFactories" :key="factory.id" type="button"
                 class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left transition-colors duration-100"
-                :class="
-                  Number(form.factory_id) === Number(factory.id)
+                :class="Number(form.factory_id) === Number(factory.id)
                     ? 'bg-[#eff6ff] text-[#1d4ed8]'
                     : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc]'
-                "
-                @click="selectModalFactory(factory.id)"
-              >
+                  " @click="selectModalFactory(factory.id)">
                 <span class="flex min-w-0 flex-col">
                   <span class="truncate text-[12.5px] font-semibold">
                     {{ factory.name }}
                   </span>
-                  <span
-                    v-if="factory.location || factory.code"
-                    class="truncate text-[11px] text-[#64748b]"
-                  >
+                  <span v-if="factory.location || factory.code" class="truncate text-[11px] text-[#64748b]">
                     {{ [factory.location, factory.code].filter(Boolean).join(' · ') }}
                   </span>
                 </span>
-                <Check
-                  v-if="Number(form.factory_id) === Number(factory.id)"
-                  :size="15"
-                  class="shrink-0 text-[#1d4ed8]"
-                />
+                <Check v-if="Number(form.factory_id) === Number(factory.id)" :size="15"
+                  class="shrink-0 text-[#1d4ed8]" />
               </button>
             </div>
           </div>
@@ -803,6 +771,24 @@ function handleClickOutside(event) {
   }
 }
 
+function handleKeyDown(event) {
+  if (event.key !== 'Escape') return
+
+  if (isFactorySelectOpen.value) {
+    isFactorySelectOpen.value = false
+    return
+  }
+
+  if (isModalOpen.value) {
+    closeModal()
+    return
+  }
+
+  if (metricsModal.machine) {
+    closeMetricsModal()
+  }
+}
+
 async function handleSaveMachine() {
   modalInfo.value = ''
   modalError.value = ''
@@ -844,7 +830,7 @@ async function handleSaveMachine() {
       )
       feedbackSuccess.value = `Máquina "${form.location}" atualizada.`
       closeModal()
-      await loadMachines({ silent: true })
+      await Promise.all([loadMachines({ silent: true }), refreshSummary()])
     } else {
       const createdMachine = await createMachine(payload)
       machines.value = [...machines.value, createdMachine]
@@ -893,11 +879,13 @@ watch(
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+  document.addEventListener('keydown', handleKeyDown)
   loadMachines()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('keydown', handleKeyDown)
   destroyMetricsCharts()
   if (latestMetricsLoadId) latestMetricsLoadId++
 })

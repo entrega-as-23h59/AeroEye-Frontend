@@ -75,38 +75,33 @@
           />
         </div>
 
-        <div v-if="isSuperAdmin" class="mt-2 flex flex-col gap-4">
-          <h3 class="m-0 text-[15px] font-bold text-[#0f172a]">
-            Alterar password
-          </h3>
+        <div class="mt-1 rounded-[12px] border border-[#e2e8f0] bg-[#f8fafc] p-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 class="m-0 text-[14px] font-bold text-[#0f172a]">
+                Palavra-passe
+              </h3>
+              <p class="mt-0.5 mb-0 text-[12px] text-[#475569]">
+                Enviaremos um email com o link para definir uma nova palavra-passe.
+              </p>
+            </div>
 
-          <div class="flex flex-col gap-1.5">
-            <label for="profile-current-password" class="text-[12px] font-medium text-[#475569]">
-              Password atual
-            </label>
-            <input
-              id="profile-current-password"
-              v-model="form.current_password"
-              type="password"
-              autocomplete="current-password"
-              placeholder="••••••••••"
-              class="h-[42px] w-full rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[13.5px] text-[#0f172a] outline-none transition focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15"
-            />
+            <button
+              type="button"
+              :disabled="isSendingReset || isSaving"
+              class="h-[38px] shrink-0 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3.5 text-[12.5px] font-semibold text-[#1e293b] transition hover:bg-[#f1f5f9] disabled:cursor-not-allowed disabled:opacity-60"
+              @click="handleSendPasswordReset"
+            >
+              {{ isSendingReset ? 'A enviar...' : 'Enviar email' }}
+            </button>
           </div>
 
-          <div class="flex flex-col gap-1.5">
-            <label for="profile-new-password" class="text-[12px] font-medium text-[#475569]">
-              Nova password
-            </label>
-            <input
-              id="profile-new-password"
-              v-model="form.new_password"
-              type="password"
-              autocomplete="new-password"
-              placeholder="••••••••••"
-              class="h-[42px] w-full rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[13.5px] text-[#0f172a] outline-none transition focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15"
-            />
-          </div>
+          <p
+            v-if="passwordResetMessage"
+            class="mt-3 mb-0 rounded-[8px] border border-[#bbf7d0] bg-[#f0fdf4] px-3 py-2 text-[12px] font-medium text-[#15803d]"
+          >
+            {{ passwordResetMessage }}
+          </p>
         </div>
 
         <p
@@ -125,7 +120,7 @@
 
         <button
           type="submit"
-          :disabled="isSaving"
+          :disabled="isSaving || isSendingReset"
           class="mt-2 h-[44px] w-full cursor-pointer rounded-[10px] border-0 bg-[#1d63dc] text-[13.5px] font-semibold text-white shadow-[0_6px_16px_rgba(29,99,220,0.28)] transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {{ isSaving ? 'A guardar...' : 'Guardar perfil' }}
@@ -137,24 +132,25 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { getOwnProfile, updateOwnProfile } from '../data/mockProfile'
+import {
+  getOwnProfile,
+  requestOwnPasswordReset,
+  updateOwnProfile,
+} from '../data/mockProfile'
 
 const fileInputRef = ref(null)
 const isSaving = ref(false)
+const isSendingReset = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
+const passwordResetMessage = ref('')
 const photoLoadError = ref(false)
-const userRole = ref('')
 
 const form = reactive({
   name: '',
   email: '',
   photo_path: null,
-  current_password: '',
-  new_password: '',
 })
-
-const isSuperAdmin = computed(() => userRole.value === 'super_admin')
 
 const photoPreviewUrl = computed(() => {
   const path = String(form.photo_path || '').trim()
@@ -201,12 +197,27 @@ async function loadProfile() {
   errorMessage.value = ''
   try {
     const user = await getOwnProfile()
-    userRole.value = user.role || ''
     form.name = user.name || ''
     form.email = user.email || ''
     form.photo_path = user.photo_path ?? null
   } catch (err) {
     errorMessage.value = err?.message || 'Não foi possível carregar o perfil.'
+  }
+}
+
+async function handleSendPasswordReset() {
+  errorMessage.value = ''
+  passwordResetMessage.value = ''
+  isSendingReset.value = true
+
+  try {
+    const result = await requestOwnPasswordReset()
+    passwordResetMessage.value = `Foi enviado um email para ${result.email} com o link para definir uma nova palavra-passe.`
+  } catch (err) {
+    errorMessage.value =
+      err?.message || 'Não foi possível enviar o email de redefinição de palavra-passe.'
+  } finally {
+    isSendingReset.value = false
   }
 }
 
@@ -220,16 +231,11 @@ async function handleSave() {
       name: form.name,
       email: form.email,
       photo_path: form.photo_path,
-      current_password: isSuperAdmin.value ? form.current_password : '',
-      new_password: isSuperAdmin.value ? form.new_password : '',
     })
 
-    userRole.value = updated.role || userRole.value
     form.name = updated.name
     form.email = updated.email
     form.photo_path = updated.photo_path ?? null
-    form.current_password = ''
-    form.new_password = ''
     successMessage.value = 'Perfil atualizado com sucesso.'
 
     window.dispatchEvent(new Event('aeroeye:profile-updated'))

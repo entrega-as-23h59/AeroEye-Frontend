@@ -131,6 +131,7 @@ import { Eye, EyeOff } from '@lucide/vue'
 import logoAeroEye from '../assets/aeroeye_logo.png'
 import { mockLogin } from '../data/mockAuth'
 import { resetOperationsContext } from '../composables/useOperationsContext'
+import { resetNotificationsState } from '../composables/useNotifications'
 
 const router = useRouter()
 
@@ -146,8 +147,9 @@ async function handleSubmit() {
   loading.value = true
 
   try {
-    resetOperationsContext()
     const session = await mockLogin(email.value, password.value, remember.value)
+    resetOperationsContext()
+    resetNotificationsState()
     const role = session?.user?.role
     const targetRoute = role === 'super_admin' ? 'management' : 'dashboard'
     await router.push({ name: targetRoute })

@@ -199,18 +199,6 @@ export function useOperationsContext() {
   const visibleAnomalies = computed(() => summaryData.value.anomalies)
   const summaryStats = computed(() => summaryData.value.stats)
 
-  // Altera empresa ativa e limpa fábrica selecionada (bloqueado para manager/operator).
-  function setEnterprise(enterpriseId) {
-    if (enterpriseId == null) return
-    const user = getSessionUser()
-    if (user && FACTORY_SCOPED_ROLES.has(user.role)) {
-      return
-    }
-    selectedEnterpriseId.value =
-      enterpriseId === 'all' ? 'all' : Number(enterpriseId)
-    selectedFactoryId.value = 'all'
-  }
-
   // Altera fábrica ativa se estiver dentro das fábricas permitidas.
   function setFactory(factoryId) {
     if (factoryId === 'all') {
@@ -243,7 +231,6 @@ export function useOperationsContext() {
     summaryStats,
     isLoadingSummary,
     summaryError,
-    setEnterprise,
     setFactory,
     refreshSummary: syncAll,
   }

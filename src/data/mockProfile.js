@@ -1,5 +1,6 @@
 import { delay, getFormattedNow, MOCK_USERS } from './mockDb'
-import { getSession } from './mockAuth'
+import { getSession, resolveActiveUser } from './mockAuth'
+import { requestUserPasswordResetEmail } from './mockManagement/mockUsers'
 
 const SESSION_STORAGE_KEY = 'aeroeye_session'
 
@@ -23,17 +24,9 @@ function syncActiveSessionUser(updatedUser) {
 export async function getOwnProfile() {
   await delay(100)
 
-  const sessionUser = getSession()?.user
-  if (!sessionUser) {
-    throw new Error('Sessão expirada. Inicie sessão novamente.')
-  }
-
-  const user = MOCK_USERS.find(
-    (u) => Number(u.id) === Number(sessionUser.id) && u.deleted_at == null
-  )
-
+  const user = resolveActiveUser()
   if (!user) {
-    throw new Error('Utilizador não encontrado.')
+    throw new Error('Sessão expirada. Inicie sessão novamente.')
   }
 
   const { password: _password, ...safeUser } = user
@@ -44,24 +37,21 @@ export async function updateOwnProfile({
   name,
   email,
   photo_path,
-  current_password,
-  new_password,
 } = {}) {
   await delay(150)
 
-  const sessionUser = getSession()?.user
-  if (!sessionUser) {
+  const current = resolveActiveUser()
+  if (!current) {
     throw new Error('Sessão expirada. Inicie sessão novamente.')
   }
 
   const index = MOCK_USERS.findIndex(
-    (u) => Number(u.id) === Number(sessionUser.id) && u.deleted_at == null
+    (u) => Number(u.id) === Number(current.id) && u.deleted_at == null
   )
   if (index === -1) {
     throw new Error('Utilizador não encontrado.')
   }
 
-  const current = MOCK_USERS[index]
   const cleanName = String(name ?? current.name).trim()
   const cleanEmail = String(email ?? current.email).trim().toLowerCase()
 
@@ -79,26 +69,6 @@ export async function updateOwnProfile({
     throw new Error(`Já existe outro utilizador com o email "${cleanEmail}".`)
   }
 
-  let nextPassword = current.password
-  const rawCurrentPwd = String(current_password || '')
-  const rawNewPwd = String(new_password || '')
-
-  if (rawCurrentPwd || rawNewPwd) {
-    if (current.role !== 'super_admin') {
-      throw new Error('Apenas o Super Admin pode alterar a palavra-passe por aqui.')
-    }
-    if (!rawCurrentPwd) {
-      throw new Error('Introduza a password atual para definir uma nova.')
-    }
-    if (current.password !== rawCurrentPwd) {
-      throw new Error('A password atual está incorreta.')
-    }
-    if (rawNewPwd.trim().length < 8) {
-      throw new Error('A nova password deve ter pelo menos 8 caracteres.')
-    }
-    nextPassword = rawNewPwd
-  }
-
   const nextPhotoPath =
     photo_path !== undefined
       ? String(photo_path || '').trim() || null
@@ -109,7 +79,6 @@ export async function updateOwnProfile({
     name: cleanName,
     email: cleanEmail,
     photo_path: nextPhotoPath,
-    password: nextPassword,
     updated_at: getFormattedNow(),
   }
 
@@ -118,4 +87,13 @@ export async function updateOwnProfile({
 
   const { password: _password, ...safeUser } = updated
   return safeUser
+}
+
+export async function requestOwnPasswordReset() {
+  const current = resolveActiveUser()
+  if (!current) {
+    throw new Error('Sessão expirada. Inicie sessão novamente.')
+  }
+
+  return requestUserPasswordResetEmail(current.id)
 }

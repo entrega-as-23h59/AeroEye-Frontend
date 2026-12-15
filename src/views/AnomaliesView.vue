@@ -46,36 +46,22 @@
 
       <div class="flex flex-wrap items-center gap-2.5">
         <div ref="statusFilterDropdownRef" class="relative">
-          <button
-            type="button"
-            :aria-expanded="openDropdownKey === 'filter-status'"
+          <button type="button" :aria-expanded="openDropdownKey === 'filter-status'"
             class="inline-flex h-9 cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:outline-none"
-            @click="toggleDropdown('filter-status')"
-          >
+            @click="toggleDropdown('filter-status')">
             <span>{{ selectedStatusFilterLabel }}</span>
-            <ChevronDown
-              :size="14"
-              class="shrink-0 text-[#64748b] transition-transform duration-150"
-              :class="{ 'rotate-180': openDropdownKey === 'filter-status' }"
-            />
+            <ChevronDown :size="14" class="shrink-0 text-[#64748b] transition-transform duration-150"
+              :class="{ 'rotate-180': openDropdownKey === 'filter-status' }" />
           </button>
 
-          <div
-            v-if="openDropdownKey === 'filter-status'"
-            class="absolute top-[calc(100%+4px)] right-0 z-30 flex min-w-[185px] flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]"
-          >
-            <button
-              v-for="opt in statusFilterOptions"
-              :key="opt.value"
-              type="button"
+          <div v-if="openDropdownKey === 'filter-status'"
+            class="absolute top-[calc(100%+4px)] right-0 z-30 flex min-w-[185px] flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]">
+            <button v-for="opt in statusFilterOptions" :key="opt.value" type="button"
               class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left text-[12px] font-semibold transition-colors"
-              :class="
-                statusFilter === opt.value
+              :class="statusFilter === opt.value
                   ? 'bg-[#eff6ff] text-[#1d4ed8]'
                   : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc]'
-              "
-              @click="selectStatusFilter(opt.value)"
-            >
+                " @click="selectStatusFilter(opt.value)">
               <span>{{ opt.label }}</span>
               <Check v-if="statusFilter === opt.value" :size="14" class="shrink-0 text-[#1d4ed8]" />
             </button>
@@ -83,36 +69,22 @@
         </div>
 
         <div ref="typeFilterDropdownRef" class="relative">
-          <button
-            type="button"
-            :aria-expanded="openDropdownKey === 'filter-type'"
+          <button type="button" :aria-expanded="openDropdownKey === 'filter-type'"
             class="inline-flex h-9 cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:outline-none"
-            @click="toggleDropdown('filter-type')"
-          >
+            @click="toggleDropdown('filter-type')">
             <span>{{ selectedTypeFilterLabel }}</span>
-            <ChevronDown
-              :size="14"
-              class="shrink-0 text-[#64748b] transition-transform duration-150"
-              :class="{ 'rotate-180': openDropdownKey === 'filter-type' }"
-            />
+            <ChevronDown :size="14" class="shrink-0 text-[#64748b] transition-transform duration-150"
+              :class="{ 'rotate-180': openDropdownKey === 'filter-type' }" />
           </button>
 
-          <div
-            v-if="openDropdownKey === 'filter-type'"
-            class="absolute top-[calc(100%+4px)] right-0 z-30 flex min-w-[175px] flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]"
-          >
-            <button
-              v-for="opt in typeFilterOptions"
-              :key="opt.value"
-              type="button"
+          <div v-if="openDropdownKey === 'filter-type'"
+            class="absolute top-[calc(100%+4px)] right-0 z-30 flex min-w-[175px] flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]">
+            <button v-for="opt in typeFilterOptions" :key="opt.value" type="button"
               class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left text-[12px] font-semibold transition-colors"
-              :class="
-                typeFilter === opt.value
+              :class="typeFilter === opt.value
                   ? 'bg-[#eff6ff] text-[#1d4ed8]'
                   : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc]'
-              "
-              @click="selectTypeFilter(opt.value)"
-            >
+                " @click="selectTypeFilter(opt.value)">
               <span>{{ opt.label }}</span>
               <Check v-if="typeFilter === opt.value" :size="14" class="shrink-0 text-[#1d4ed8]" />
             </button>
@@ -222,86 +194,55 @@
               Técnico
             </span>
             <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                :disabled="!canAssignTechnician || anomaly.is_resolved || updatingId === anomaly.id"
+              <button type="button" :disabled="!canAssignTechnician || anomaly.is_resolved || updatingId === anomaly.id"
                 class="inline-flex h-9 min-w-[165px] cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-2.5 text-[12px] font-semibold text-[#0f172a] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:bg-[#f1f5f9] disabled:text-[#64748b]"
-                @click="openCreateTechnicianModal(anomaly)"
-              >
+                @click="openCreateTechnicianModal(anomaly)">
                 <span class="truncate">
                   {{ anomaly.technician_name || 'Atribuir técnico' }}
                 </span>
-                <UserPlus
-                  v-if="canAssignTechnician && !anomaly.is_resolved"
-                  :size="14"
-                  class="shrink-0 text-[#1d4ed8]"
-                />
+                <UserPlus v-if="canAssignTechnician && !anomaly.is_resolved" :size="14"
+                  class="shrink-0 text-[#1d4ed8]" />
               </button>
 
-              <button
-                v-if="canAssignTechnician && !anomaly.is_resolved && anomaly.technician_id"
-                type="button"
-                title="Editar dados do técnico"
-                :disabled="updatingId === anomaly.id"
+              <button v-if="canAssignTechnician && !anomaly.is_resolved && anomaly.technician_id" type="button"
+                title="Editar dados do técnico" :disabled="updatingId === anomaly.id"
                 class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-[#cbd5e1] bg-white text-[#1d4ed8] transition hover:bg-[#eff6ff] disabled:cursor-not-allowed disabled:opacity-50"
-                @click="openEditTechnicianModal(anomaly)"
-              >
+                @click="openEditTechnicianModal(anomaly)">
                 <SquarePen :size="14" />
               </button>
 
-              <button
-                v-if="canAssignTechnician && !anomaly.is_resolved && anomaly.technician_id"
-                type="button"
-                title="Remover atribuição de técnico"
-                :disabled="updatingId === anomaly.id"
+              <button v-if="canAssignTechnician && !anomaly.is_resolved && anomaly.technician_id" type="button"
+                title="Remover atribuição de técnico" :disabled="updatingId === anomaly.id"
                 class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-[#fca5a5] bg-white text-[#dc2626] transition hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
-                @click="handleRemoveTechnician(anomaly)"
-              >
+                @click="handleRemoveTechnician(anomaly)">
                 <X :size="14" />
               </button>
             </div>
           </div>
 
-          <div
-            :ref="(el) => setRowStatusDropdownRef(anomaly.id, el)"
-            class="relative flex flex-col gap-1"
-          >
+          <div :ref="(el) => setRowStatusDropdownRef(anomaly.id, el)" class="relative flex flex-col gap-1">
             <span class="text-[11px] font-semibold text-[#475569]">
               Estado
             </span>
 
-            <button
-              type="button"
-              :aria-expanded="openDropdownKey === `row-status-${anomaly.id}`"
+            <button type="button" :aria-expanded="openDropdownKey === `row-status-${anomaly.id}`"
               :disabled="isRowStatusDisabled(anomaly)"
               class="inline-flex h-9 min-w-[145px] cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-2.5 text-[12px] font-semibold text-[#0f172a] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f1f5f9] disabled:text-[#64748b] disabled:hover:border-[#cbd5e1] disabled:hover:bg-[#f1f5f9]"
-              @click="toggleDropdown(`row-status-${anomaly.id}`)"
-            >
+              @click="toggleDropdown(`row-status-${anomaly.id}`)">
               <span class="truncate">{{ formatStatusLabel(anomaly.status) }}</span>
-              <ChevronDown
-                v-if="!isRowStatusDisabled(anomaly)"
-                :size="14"
+              <ChevronDown v-if="!isRowStatusDisabled(anomaly)" :size="14"
                 class="shrink-0 text-[#64748b] transition-transform duration-150"
-                :class="{ 'rotate-180': openDropdownKey === `row-status-${anomaly.id}` }"
-              />
+                :class="{ 'rotate-180': openDropdownKey === `row-status-${anomaly.id}` }" />
             </button>
 
-            <div
-              v-if="openDropdownKey === `row-status-${anomaly.id}` && !isRowStatusDisabled(anomaly)"
-              class="absolute top-[calc(100%+4px)] right-0 z-30 flex min-w-[155px] flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]"
-            >
-              <button
-                v-for="opt in getStatusOptionsForAnomaly(anomaly)"
-                :key="opt.value"
-                type="button"
+            <div v-if="openDropdownKey === `row-status-${anomaly.id}` && !isRowStatusDisabled(anomaly)"
+              class="absolute top-[calc(100%+4px)] right-0 z-30 flex min-w-[155px] flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]">
+              <button v-for="opt in getStatusOptionsForAnomaly(anomaly)" :key="opt.value" type="button"
                 class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left text-[12px] font-semibold transition-colors"
-                :class="
-                  anomaly.status === opt.value
+                :class="anomaly.status === opt.value
                     ? 'bg-[#eff6ff] text-[#1d4ed8]'
                     : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc]'
-                "
-                @click="handleRowStatusSelect(anomaly, opt.value)"
-              >
+                  " @click="handleRowStatusSelect(anomaly, opt.value)">
                 <span>{{ opt.label }}</span>
                 <Check v-if="anomaly.status === opt.value" :size="14" class="shrink-0 text-[#1d4ed8]" />
               </button>
@@ -310,22 +251,17 @@
         </div>
       </article>
 
-      <div
-        v-if="totalPages > 1"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569]"
-      >
+      <div v-if="totalPages > 1"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569]">
         <span>
           A mostrar <strong class="text-[#0f172a]">{{ paginationStart }}–{{ paginationEnd }}</strong> de
           <strong class="text-[#0f172a]">{{ anomalies.length }}</strong> anomalias
         </span>
 
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            :disabled="currentPage <= 1"
+          <button type="button" :disabled="currentPage <= 1"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
-            @click="goToPage(currentPage - 1)"
-          >
+            @click="goToPage(currentPage - 1)">
             Anterior
           </button>
 
@@ -333,26 +269,20 @@
             Página {{ currentPage }} de {{ totalPages }}
           </span>
 
-          <button
-            type="button"
-            :disabled="currentPage >= totalPages"
+          <button type="button" :disabled="currentPage >= totalPages"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
-            @click="goToPage(currentPage + 1)"
-          >
+            @click="goToPage(currentPage + 1)">
             Seguinte
           </button>
         </div>
       </div>
     </div>
 
-    <div
-      v-if="technicianModal.open"
+    <div v-if="technicianModal.open"
       class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
-      @click.self="closeTechnicianModal"
-    >
+      @click.self="closeTechnicianModal">
       <div
-        class="w-full max-w-[430px] rounded-[16px] border border-[#cbd5e1] bg-white px-[22px] py-5 shadow-[0_18px_36px_rgba(15,23,42,0.18)]"
-      >
+        class="w-full max-w-[430px] rounded-[16px] border border-[#cbd5e1] bg-white px-[22px] py-5 shadow-[0_18px_36px_rgba(15,23,42,0.18)]">
         <div class="mb-4 flex items-start justify-between gap-3">
           <div>
             <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
@@ -365,12 +295,9 @@
               {{ technicianModal.anomaly.machine_location }} · {{ technicianModal.anomaly.machine_code }}
             </p>
           </div>
-          <button
-            type="button"
-            aria-label="Fechar"
+          <button type="button" aria-label="Fechar"
             class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a]"
-            @click="closeTechnicianModal"
-          >
+            @click="closeTechnicianModal">
             <X :size="16" />
           </button>
         </div>
@@ -380,30 +307,20 @@
             <label for="tech-modal-name" class="text-[12px] font-semibold text-[#1e293b]">
               Nome
             </label>
-            <input
-              id="tech-modal-name"
-              v-model="technicianForm.name"
-              type="text"
-              required
+            <input id="tech-modal-name" v-model="technicianForm.name" type="text" required
               placeholder="Ex.: Rui Almeida"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
-              @input="technicianModal.info = ''"
-            />
+              @input="technicianModal.info = ''" />
           </div>
 
           <div class="flex flex-col gap-1">
             <label for="tech-modal-email" class="text-[12px] font-semibold text-[#1e293b]">
               Email
             </label>
-            <input
-              id="tech-modal-email"
-              v-model="technicianForm.email"
-              type="email"
-              required
+            <input id="tech-modal-email" v-model="technicianForm.email" type="email" required
               placeholder="tecnico@exemplo.pt"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
-              @input="technicianModal.info = ''"
-            />
+              @input="technicianModal.info = ''" />
           </div>
 
           <p class="m-0 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-2 text-[11.5px] text-[#475569]">
@@ -414,34 +331,25 @@
             }}
           </p>
 
-          <p
-            v-if="technicianModal.info"
+          <p v-if="technicianModal.info"
             class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af]"
-            role="status"
-          >
+            role="status">
             {{ technicianModal.info }}
           </p>
 
-          <p
-            v-if="technicianModal.error"
-            class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-2 text-[12px] font-medium text-[#b91c1c]"
-          >
+          <p v-if="technicianModal.error"
+            class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-2 text-[12px] font-medium text-[#b91c1c]">
             {{ technicianModal.error }}
           </p>
 
           <div class="mt-1 flex justify-end gap-2">
-            <button
-              type="button"
+            <button type="button"
               class="h-9 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[12.5px] font-semibold text-[#334155] hover:bg-[#f8fafc]"
-              @click="closeTechnicianModal"
-            >
+              @click="closeTechnicianModal">
               Cancelar
             </button>
-            <button
-              type="submit"
-              :disabled="technicianModal.saving"
-              class="h-9 cursor-pointer rounded-[10px] border-0 bg-[#1d4ed8] px-4 text-[12.5px] font-semibold text-white hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            <button type="submit" :disabled="technicianModal.saving"
+              class="h-9 cursor-pointer rounded-[10px] border-0 bg-[#1d4ed8] px-4 text-[12.5px] font-semibold text-white hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60">
               {{
                 technicianModal.saving
                   ? 'A guardar...'
@@ -814,29 +722,36 @@ async function handleSubmitTechnicianModal() {
       const nextName = String(technicianForm.name || '').trim()
       const nextEmail = String(technicianForm.email || '').trim().toLowerCase()
 
-      if (!nextEmail) {
-        technicianModal.error = 'Preencha o email do técnico.'
+      if (!nextName) {
+        technicianModal.error = 'Preencha o nome do técnico.'
         return
       }
 
-      if (nextName === currentName && !nextEmail) {
+      const nameChanged = nextName !== currentName
+      const emailChanged = Boolean(nextEmail)
+
+      if (!nameChanged && !emailChanged) {
         technicianModal.info = 'Não foram detetadas alterações nos dados do técnico.'
         return
       }
 
-      const updatedTech = await updateUser(anomaly.technician_id, {
-        name: nextName,
-        email: nextEmail,
-      })
+      const payload = { name: nextName }
+      if (emailChanged) {
+        payload.email = nextEmail
+      }
+
+      const updatedTech = await updateUser(anomaly.technician_id, payload)
 
       anomalies.value = anomalies.value.map((a) =>
-        a.id === anomaly.id ? { ...a, technician_name: updatedTech.name } : a
+        a.id === anomaly.id
+          ? { ...a, technician_name: updatedTech?.name ?? nextName }
+          : a
       )
 
       closeTechnicianModal()
-      feedbackSuccess.value = updatedTech.email_changed
+      feedbackSuccess.value = updatedTech?.email_changed
         ? `Dados do técnico "${updatedTech.name}" atualizados. Foi enviada notificação e link de definição de palavra-passe para ${updatedTech.email}.`
-        : `Dados do técnico "${updatedTech.name}" atualizados.`
+        : `Dados do técnico "${updatedTech?.name ?? nextName}" atualizados.`
       await loadAnomalies({ silent: true })
       return
     }

@@ -82,10 +82,6 @@ export async function getDrones({ factoryId = 'all', enterpriseId = null, search
     list = list.filter((d) => allowedSet.has(Number(d.factory_id)))
   }
 
-  if (enterpriseId != null && enterpriseId !== 'all') {
-    list = list.filter((d) => Number(d.enterprise_id) === Number(enterpriseId))
-  }
-
   if (factoryId !== 'all' && factoryId != null) {
     const numericFactoryId = Number(factoryId)
     if (allowedSet && !allowedSet.has(numericFactoryId)) {

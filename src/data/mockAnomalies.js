@@ -87,7 +87,6 @@ function enrichAnomaly(anomaly) {
 
 export async function getAnomalies({
   factoryId = 'all',
-  enterpriseId = null,
   resolutionFilter = 'all',
   statusFilter = 'all',
   typeFilter = 'all',
@@ -102,10 +101,6 @@ export async function getAnomalies({
 
   if (allowedSet) {
     list = list.filter((a) => a.factory_id != null && allowedSet.has(Number(a.factory_id)))
-  }
-
-  if (enterpriseId != null && enterpriseId !== 'all') {
-    list = list.filter((a) => Number(a.enterprise_id) === Number(enterpriseId))
   }
 
   if (factoryId !== 'all' && factoryId != null) {
