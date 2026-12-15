@@ -41,101 +41,136 @@
       Não existem empresas registadas.
     </div>
 
-    <div
-      v-else
-      class="overflow-x-auto rounded-[14px] border border-[#cbd5e1] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]"
-    >
-      <table class="w-full border-collapse">
-        <thead>
-          <tr>
-            <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase">
-              Empresa
-            </th>
-            <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase">
-              Código
-            </th>
-            <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase">
-              Administrador
-            </th>
-            <th
-              v-if="hasEnterpriseActionColumn"
-              class="w-[96px] border-b border-[#cbd5e1] bg-[#f8fafc] px-3 py-2.5 text-center text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase"
+    <template v-else>
+      <div
+        class="overflow-x-auto rounded-[14px] border border-[#cbd5e1] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]"
+      >
+        <table class="w-full border-collapse">
+          <thead>
+            <tr>
+              <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+                Empresa
+              </th>
+              <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+                Código
+              </th>
+              <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+                Administrador
+              </th>
+              <th
+                v-if="hasEnterpriseActionColumn"
+                class="w-[96px] border-b border-[#cbd5e1] bg-[#f8fafc] px-3 py-2.5 text-center text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase"
+              >
+                Ação
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="enterprise in paginatedEnterprises"
+              :key="enterprise.id"
+              class="transition hover:bg-[#f8fafc] [&:last-child>td]:border-b-0"
             >
-              Ação
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="enterprise in visibleEnterprises"
-            :key="enterprise.id"
-            class="transition hover:bg-[#f8fafc] [&:last-child>td]:border-b-0"
-          >
-            <td class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle">
-              <div class="flex items-center gap-2.5">
-                <div class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#dbeafe] text-[#1d4ed8]">
-                  <Briefcase :size="15" />
+              <td class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle">
+                <div class="flex items-center gap-2.5">
+                  <div class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#dbeafe] text-[#1d4ed8]">
+                    <Briefcase :size="15" />
+                  </div>
+                  <div class="flex min-w-0 flex-col">
+                    <strong class="truncate text-[13px] font-bold text-[#0f172a]">
+                      {{ enterprise.name }}
+                    </strong>
+                    <span
+                      v-if="enterprise.description"
+                      class="truncate text-[11px] font-medium text-[#475569]"
+                    >
+                      {{ enterprise.description }}
+                    </span>
+                  </div>
                 </div>
-                <div class="flex min-w-0 flex-col">
-                  <strong class="truncate text-[13px] font-bold text-[#0f172a]">
-                    {{ enterprise.name }}
-                  </strong>
-                  <span
-                    v-if="enterprise.description"
-                    class="truncate text-[11px] font-medium text-[#475569]"
-                  >
-                    {{ enterprise.description }}
+              </td>
+
+              <td class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle text-[12px] font-medium text-[#475569]">
+                {{ enterprise.code }}
+              </td>
+
+              <td class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle">
+                <div class="flex flex-col">
+                  <span class="text-[12.5px] font-semibold text-[#0f172a]">
+                    {{ enterprise.admin_name || 'Sem administrador' }}
+                  </span>
+                  <span v-if="enterprise.admin_email" class="text-[11px] text-[#475569]">
+                    {{ enterprise.admin_email }}
                   </span>
                 </div>
-              </div>
-            </td>
+              </td>
 
-            <td class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle text-[12px] font-medium text-[#475569]">
-              {{ enterprise.code }}
-            </td>
+              <td
+                v-if="hasEnterpriseActionColumn"
+                class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle whitespace-nowrap"
+              >
+                <div class="flex items-center justify-center gap-1.5">
+                  <button
+                    v-if="canEditEnterprise(enterprise)"
+                    type="button"
+                    title="Editar empresa"
+                    :disabled="deletingKey === `enterprise-${enterprise.id}`"
+                    class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] border border-[#cbd5e1] bg-white text-[#1d4ed8] transition hover:bg-[#eff6ff] disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="openEnterpriseModal(enterprise)"
+                  >
+                    <SquarePen :size="14" />
+                  </button>
+                  <button
+                    v-if="isSuperAdmin"
+                    type="button"
+                    title="Remover empresa"
+                    :disabled="deletingKey === `enterprise-${enterprise.id}`"
+                    class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] border border-[#fca5a5] bg-white text-[#dc2626] transition hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="handleDeleteEnterprise(enterprise)"
+                  >
+                    <Trash2 :size="14" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-            <td class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle">
-              <div class="flex flex-col">
-                <span class="text-[12.5px] font-semibold text-[#0f172a]">
-                  {{ enterprise.admin_name || 'Sem administrador' }}
-                </span>
-                <span v-if="enterprise.admin_email" class="text-[11px] text-[#475569]">
-                  {{ enterprise.admin_email }}
-                </span>
-              </div>
-            </td>
+      <div
+        v-if="totalPages > 1"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12px] text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.05)]"
+      >
+        <span>
+          A mostrar <strong class="text-[#0f172a]">{{ paginationStart }}–{{ paginationEnd }}</strong> de
+          <strong class="text-[#0f172a]">{{ visibleEnterprises.length }}</strong> empresas
+        </span>
 
-            <td
-              v-if="hasEnterpriseActionColumn"
-              class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle whitespace-nowrap"
-            >
-              <div class="flex items-center justify-center gap-1.5">
-                <button
-                  v-if="canEditEnterprise(enterprise)"
-                  type="button"
-                  title="Editar empresa"
-                  :disabled="deletingKey === `enterprise-${enterprise.id}`"
-                  class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] border border-[#cbd5e1] bg-white text-[#1d4ed8] transition hover:bg-[#eff6ff] disabled:cursor-not-allowed disabled:opacity-50"
-                  @click="openEnterpriseModal(enterprise)"
-                >
-                  <SquarePen :size="14" />
-                </button>
-                <button
-                  v-if="isSuperAdmin"
-                  type="button"
-                  title="Remover empresa"
-                  :disabled="deletingKey === `enterprise-${enterprise.id}`"
-                  class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] border border-[#fca5a5] bg-white text-[#dc2626] transition hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
-                  @click="handleDeleteEnterprise(enterprise)"
-                >
-                  <Trash2 :size="14" />
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            :disabled="currentPage <= 1"
+            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+            @click="goToPage(currentPage - 1)"
+          >
+            Anterior
+          </button>
+
+          <span class="px-2 font-semibold text-[#0f172a]">
+            Página {{ currentPage }} de {{ totalPages }}
+          </span>
+
+          <button
+            type="button"
+            :disabled="currentPage >= totalPages"
+            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+            @click="goToPage(currentPage + 1)"
+          >
+            Seguinte
+          </button>
+        </div>
+      </div>
+    </template>
 
     <div
       v-if="enterpriseModal.open"
@@ -190,25 +225,80 @@
             />
           </div>
 
-          <div v-if="!isAdmin" class="flex flex-col gap-1">
-            <label for="enterprise-admin" class="text-[12px] font-semibold text-[#1e293b]">
+          <div v-if="!isAdmin" ref="adminDropdownRef" class="relative flex flex-col gap-1">
+            <span class="text-[12px] font-semibold text-[#1e293b]">
               Administrador responsável
-            </label>
-            <select
-              id="enterprise-admin"
-              v-model.number="enterpriseForm.user_id"
-              required
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none"
+            </span>
+
+            <button
+              type="button"
+              :disabled="availableAdmins.length === 0"
+              :aria-expanded="adminDropdownOpen"
+              class="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[11px] border bg-white px-3 py-1.5 text-left text-[12.5px] transition disabled:cursor-not-allowed disabled:bg-[#f8fafc] disabled:text-[#94a3b8]"
+              :class="
+                adminDropdownOpen
+                  ? 'border-[#1d4ed8] ring-3 ring-[#dbeafe]'
+                  : 'border-[#cbd5e1] hover:border-[#94a3b8]'
+              "
+              @click="toggleAdminDropdown"
             >
-              <option value="" disabled>Selecione um administrador</option>
-              <option
+              <span class="flex min-w-0 items-center gap-2.5">
+                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8]">
+                  <Shield :size="13" />
+                </span>
+                <span
+                  class="truncate font-semibold"
+                  :class="selectedAdmin ? 'text-[#0f172a]' : 'text-[#64748b]'"
+                >
+                  {{ selectedAdminLabel }}
+                </span>
+              </span>
+
+              <ChevronDown
+                v-if="availableAdmins.length > 0"
+                :size="15"
+                class="shrink-0 text-[#64748b] transition-transform duration-150"
+                :class="{ 'rotate-180 text-[#1d4ed8]': adminDropdownOpen }"
+              />
+            </button>
+
+            <div
+              v-if="adminDropdownOpen && availableAdmins.length > 0"
+              class="z-20 mt-0.5 flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1.5 shadow-[0_12px_24px_rgba(15,23,42,0.12)]"
+            >
+              <button
                 v-for="admin in availableAdmins"
                 :key="admin.id"
-                :value="admin.id"
+                type="button"
+                class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left text-[12.5px] transition"
+                :class="
+                  Number(enterpriseForm.user_id) === Number(admin.id)
+                    ? 'bg-[#eff6ff] font-semibold text-[#1e40af]'
+                    : 'bg-transparent font-medium text-[#1e293b] hover:bg-[#f8fafc]'
+                "
+                @click="selectAdmin(admin.id)"
               >
-                {{ admin.name }} ({{ admin.email }})
-              </option>
-            </select>
+                <span class="flex min-w-0 flex-col">
+                  <span class="truncate">{{ admin.name }}</span>
+                  <span
+                    class="truncate text-[11px]"
+                    :class="
+                      Number(enterpriseForm.user_id) === Number(admin.id)
+                        ? 'text-[#1d4ed8]'
+                        : 'text-[#64748b]'
+                    "
+                  >
+                    {{ admin.email }}
+                  </span>
+                </span>
+                <Check
+                  v-if="Number(enterpriseForm.user_id) === Number(admin.id)"
+                  :size="14"
+                  class="shrink-0 text-[#1d4ed8]"
+                />
+              </button>
+            </div>
+
             <span
               v-if="availableAdmins.length === 0"
               class="text-[11px] font-medium text-[#b91c1c]"
@@ -260,8 +350,8 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Briefcase, Plus, SquarePen, Trash2, X } from '@lucide/vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { Briefcase, Check, ChevronDown, Plus, Shield, SquarePen, Trash2, X } from '@lucide/vue'
 import { getSession } from '../../data/mockAuth'
 import { useOperationsContext } from '../../composables/useOperationsContext'
 import {
@@ -271,6 +361,8 @@ import {
   updateEnterprise,
 } from '../../data/mockManagement/mockEnterprise'
 import { getUsers } from '../../data/mockManagement/mockUsers'
+
+const PAGE_SIZE = 50
 
 const {
   selectedEnterpriseId,
@@ -286,10 +378,14 @@ const hasEnterpriseActionColumn = computed(() => isSuperAdmin.value || isAdmin.v
 
 const enterprises = ref([])
 const allUsers = ref([])
+const currentPage = ref(1)
 const loading = ref(false)
 const deletingKey = ref(null)
 const feedbackError = ref('')
 const feedbackSuccess = ref('')
+
+const adminDropdownOpen = ref(false)
+const adminDropdownRef = ref(null)
 
 let latestLoadId = 0
 
@@ -316,6 +412,28 @@ const visibleEnterprises = computed(() => {
   )
 })
 
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(visibleEnterprises.value.length / PAGE_SIZE))
+)
+
+const paginatedEnterprises = computed(() => {
+  const start = (currentPage.value - 1) * PAGE_SIZE
+  return visibleEnterprises.value.slice(start, start + PAGE_SIZE)
+})
+
+const paginationStart = computed(() => {
+  if (visibleEnterprises.value.length === 0) return 0
+  return (currentPage.value - 1) * PAGE_SIZE + 1
+})
+
+const paginationEnd = computed(() =>
+  Math.min(visibleEnterprises.value.length, currentPage.value * PAGE_SIZE)
+)
+
+function goToPage(page) {
+  currentPage.value = Math.min(Math.max(1, page), totalPages.value)
+}
+
 const availableAdmins = computed(() => {
   const assignedAdminIds = new Set(
     enterprises.value
@@ -327,6 +445,44 @@ const availableAdmins = computed(() => {
     (u) => u.role === 'admin' && !assignedAdminIds.has(Number(u.id))
   )
 })
+
+const selectedAdmin = computed(() =>
+  availableAdmins.value.find((a) => Number(a.id) === Number(enterpriseForm.user_id)) || null
+)
+
+const selectedAdminLabel = computed(() => {
+  if (availableAdmins.value.length === 0) {
+    return 'Sem administradores disponíveis'
+  }
+  if (!selectedAdmin.value) {
+    return 'Selecione um administrador'
+  }
+  return `${selectedAdmin.value.name} (${selectedAdmin.value.email})`
+})
+
+function toggleAdminDropdown() {
+  if (availableAdmins.value.length === 0) return
+  adminDropdownOpen.value = !adminDropdownOpen.value
+}
+
+function selectAdmin(adminId) {
+  enterpriseForm.user_id = Number(adminId)
+  adminDropdownOpen.value = false
+}
+
+function handleOutsideAdminDropdownClick(event) {
+  if (!adminDropdownOpen.value) return
+  const target = event?.target
+  if (adminDropdownRef.value && target && !adminDropdownRef.value.contains(target)) {
+    adminDropdownOpen.value = false
+  }
+}
+
+function handleKeyDown(event) {
+  if (event.key === 'Escape' && adminDropdownOpen.value) {
+    adminDropdownOpen.value = false
+  }
+}
 
 function canEditEnterprise(enterprise) {
   if (!isAdmin.value || !enterprise) return false
@@ -342,9 +498,11 @@ function canEditEnterprise(enterprise) {
   )
 }
 
-async function loadData() {
+async function loadData({ silent = false } = {}) {
   const requestId = ++latestLoadId
-  loading.value = true
+  if (!silent || enterprises.value.length === 0) {
+    loading.value = true
+  }
   feedbackError.value = ''
 
   try {
@@ -356,6 +514,10 @@ async function loadData() {
 
     enterprises.value = enterpriseList
     allUsers.value = userList
+
+    if (currentPage.value > totalPages.value) {
+      currentPage.value = totalPages.value
+    }
   } catch (err) {
     if (requestId !== latestLoadId) return
     feedbackError.value = err?.message || 'Não foi possível carregar as empresas.'
@@ -370,6 +532,7 @@ function openEnterpriseModal(enterprise = null) {
   if (enterprise && !isAdmin.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
+  adminDropdownOpen.value = false
   enterpriseModal.error = ''
   enterpriseModal.editingId = enterprise ? enterprise.id : null
   enterpriseForm.name = enterprise ? enterprise.name : ''
@@ -382,6 +545,7 @@ function openEnterpriseModal(enterprise = null) {
 }
 
 function closeEnterpriseModal() {
+  adminDropdownOpen.value = false
   enterpriseModal.open = false
   enterpriseModal.editingId = null
   enterpriseModal.error = ''
@@ -389,21 +553,31 @@ function closeEnterpriseModal() {
 
 async function saveEnterpriseModal() {
   enterpriseModal.error = ''
+
+  if (!isAdmin.value && !enterpriseForm.user_id) {
+    enterpriseModal.error = 'Selecione um administrador responsável.'
+    return
+  }
+
   enterpriseModal.saving = true
 
   try {
     if (enterpriseModal.editingId) {
-      await updateEnterprise(enterpriseModal.editingId, { ...enterpriseForm })
+      const updated = await updateEnterprise(enterpriseModal.editingId, { ...enterpriseForm })
+      enterprises.value = enterprises.value.map((e) =>
+        Number(e.id) === Number(enterpriseModal.editingId) ? { ...e, ...updated } : e
+      )
       feedbackSuccess.value = `Empresa "${enterpriseForm.name}" atualizada.`
     } else {
       const created = await createEnterprise({ ...enterpriseForm })
+      enterprises.value = [...enterprises.value, created]
       if (!isSuperAdmin.value) {
         setEnterprise?.(created.id)
       }
       feedbackSuccess.value = `Empresa "${enterpriseForm.name}" criada.`
     }
     closeEnterpriseModal()
-    await Promise.all([loadData(), refreshSummary()])
+    await Promise.all([loadData({ silent: true }), refreshSummary()])
   } catch (err) {
     enterpriseModal.error = err?.message || 'Erro ao guardar empresa.'
   } finally {
@@ -421,8 +595,11 @@ async function handleDeleteEnterprise(enterprise) {
   deletingKey.value = key
   try {
     await deleteEnterprise(enterprise.id)
+    enterprises.value = enterprises.value.filter(
+      (e) => Number(e.id) !== Number(enterprise.id)
+    )
     feedbackSuccess.value = `Empresa "${enterprise.name}" removida.`
-    await Promise.all([loadData(), refreshSummary()])
+    await Promise.all([loadData({ silent: true }), refreshSummary()])
   } catch (err) {
     feedbackError.value = err?.message || 'Não foi possível remover a empresa.'
   } finally {
@@ -433,12 +610,20 @@ async function handleDeleteEnterprise(enterprise) {
 watch(
   [selectedEnterpriseId, () => currentEnterprise.value?.id],
   () => {
+    currentPage.value = 1
     feedbackSuccess.value = ''
-    loadData()
+    loadData({ silent: true })
   }
 )
 
 onMounted(() => {
+  document.addEventListener('click', handleOutsideAdminDropdownClick)
+  document.addEventListener('keydown', handleKeyDown)
   loadData()
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleOutsideAdminDropdownClick)
+  document.removeEventListener('keydown', handleKeyDown)
 })
 </script>

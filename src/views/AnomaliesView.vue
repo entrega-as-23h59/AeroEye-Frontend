@@ -45,24 +45,79 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <select v-model="statusFilter" aria-label="Filtrar por estado"
-          class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] focus:border-[#1d4ed8] focus:outline-none">
-          <option value="all">Todos os estados</option>
-          <option value="detected">Detetada</option>
-          <option value="verified">Verificada</option>
-          <option value="assigned">Atribuída</option>
-          <option value="in_progress">Em curso</option>
-          <option value="resolved">Resolvida</option>
-        </select>
+        <div ref="statusFilterDropdownRef" class="relative">
+          <button
+            type="button"
+            :aria-expanded="openDropdownKey === 'filter-status'"
+            class="inline-flex h-9 cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:outline-none"
+            @click="toggleDropdown('filter-status')"
+          >
+            <span>{{ selectedStatusFilterLabel }}</span>
+            <ChevronDown
+              :size="14"
+              class="shrink-0 text-[#64748b] transition-transform duration-150"
+              :class="{ 'rotate-180': openDropdownKey === 'filter-status' }"
+            />
+          </button>
 
-        <select v-model="typeFilter" aria-label="Filtrar por tipo"
-          class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] focus:border-[#1d4ed8] focus:outline-none">
-          <option value="all">Todos os tipos</option>
-          <option value="temperature">Temperatura</option>
-          <option value="noise">Ruído</option>
-          <option value="smoke">Fumo</option>
-          <option value="oil">Óleo</option>
-        </select>
+          <div
+            v-if="openDropdownKey === 'filter-status'"
+            class="absolute top-[calc(100%+4px)] right-0 z-30 flex min-w-[185px] flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]"
+          >
+            <button
+              v-for="opt in statusFilterOptions"
+              :key="opt.value"
+              type="button"
+              class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left text-[12px] font-semibold transition-colors"
+              :class="
+                statusFilter === opt.value
+                  ? 'bg-[#eff6ff] text-[#1d4ed8]'
+                  : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc]'
+              "
+              @click="selectStatusFilter(opt.value)"
+            >
+              <span>{{ opt.label }}</span>
+              <Check v-if="statusFilter === opt.value" :size="14" class="shrink-0 text-[#1d4ed8]" />
+            </button>
+          </div>
+        </div>
+
+        <div ref="typeFilterDropdownRef" class="relative">
+          <button
+            type="button"
+            :aria-expanded="openDropdownKey === 'filter-type'"
+            class="inline-flex h-9 cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:outline-none"
+            @click="toggleDropdown('filter-type')"
+          >
+            <span>{{ selectedTypeFilterLabel }}</span>
+            <ChevronDown
+              :size="14"
+              class="shrink-0 text-[#64748b] transition-transform duration-150"
+              :class="{ 'rotate-180': openDropdownKey === 'filter-type' }"
+            />
+          </button>
+
+          <div
+            v-if="openDropdownKey === 'filter-type'"
+            class="absolute top-[calc(100%+4px)] right-0 z-30 flex min-w-[175px] flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]"
+          >
+            <button
+              v-for="opt in typeFilterOptions"
+              :key="opt.value"
+              type="button"
+              class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left text-[12px] font-semibold transition-colors"
+              :class="
+                typeFilter === opt.value
+                  ? 'bg-[#eff6ff] text-[#1d4ed8]'
+                  : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc]'
+              "
+              @click="selectTypeFilter(opt.value)"
+            >
+              <span>{{ opt.label }}</span>
+              <Check v-if="typeFilter === opt.value" :size="14" class="shrink-0 text-[#1d4ed8]" />
+            </button>
+          </div>
+        </div>
 
         <div class="relative inline-flex items-center">
           <Search :size="15" class="pointer-events-none absolute left-3 text-[#64748b]" />
@@ -93,7 +148,7 @@
     </div>
 
     <div v-else class="flex flex-col gap-4">
-      <article v-for="anomaly in anomalies" :id="`anomaly-${anomaly.id}`" :key="anomaly.id"
+      <article v-for="anomaly in paginatedAnomalies" :id="`anomaly-${anomaly.id}`" :key="anomaly.id"
         class="flex flex-col justify-between gap-4 rounded-[18px] border bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-all duration-300 lg:flex-row lg:items-center"
         :class="highlightedAnomalyId === String(anomaly.id)
           ? 'border-[#1d4ed8] ring-2 ring-[#1d4ed8]/30'
@@ -142,16 +197,6 @@
             </p>
 
             <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#334155]">
-              <span class="inline-flex items-center gap-1.5">
-                <UserCheck :size="14" class="text-[#1d4ed8]" />
-                <span>
-                  Técnico:
-                  <strong class="font-semibold text-[#0f172a]">
-                    {{ anomaly.technician_name || 'Por atribuir' }}
-                  </strong>
-                </span>
-              </span>
-
               <span v-if="anomaly.solved_at" class="inline-flex items-center gap-1.5 font-semibold text-[#15803d]">
                 <CheckCircle2 :size="14" />
                 <span>Resolvida em {{ anomaly.solved_at }}</span>
@@ -217,24 +262,87 @@
             </div>
           </div>
 
-          <div class="flex flex-col gap-1">
-            <label :for="`status-${anomaly.id}`" class="text-[11px] font-semibold text-[#475569]">
+          <div
+            :ref="(el) => setRowStatusDropdownRef(anomaly.id, el)"
+            class="relative flex flex-col gap-1"
+          >
+            <span class="text-[11px] font-semibold text-[#475569]">
               Estado
-            </label>
-            <select :id="`status-${anomaly.id}`" :value="anomaly.status" :disabled="!canChangeStatus ||
-              anomaly.is_resolved ||
-              updatingId === anomaly.id ||
-              getStatusOptionsForAnomaly(anomaly).length <= 1
-              "
-              class="h-9 min-w-[140px] rounded-[10px] border border-[#cbd5e1] bg-white px-2.5 text-[12px] font-semibold text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f1f5f9] disabled:text-[#64748b]"
-              @change="handleStatusChange(anomaly, $event.target.value)">
-              <option v-for="opt in getStatusOptionsForAnomaly(anomaly)" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </select>
+            </span>
+
+            <button
+              type="button"
+              :aria-expanded="openDropdownKey === `row-status-${anomaly.id}`"
+              :disabled="isRowStatusDisabled(anomaly)"
+              class="inline-flex h-9 min-w-[145px] cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-2.5 text-[12px] font-semibold text-[#0f172a] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f1f5f9] disabled:text-[#64748b] disabled:hover:border-[#cbd5e1] disabled:hover:bg-[#f1f5f9]"
+              @click="toggleDropdown(`row-status-${anomaly.id}`)"
+            >
+              <span class="truncate">{{ formatStatusLabel(anomaly.status) }}</span>
+              <ChevronDown
+                v-if="!isRowStatusDisabled(anomaly)"
+                :size="14"
+                class="shrink-0 text-[#64748b] transition-transform duration-150"
+                :class="{ 'rotate-180': openDropdownKey === `row-status-${anomaly.id}` }"
+              />
+            </button>
+
+            <div
+              v-if="openDropdownKey === `row-status-${anomaly.id}` && !isRowStatusDisabled(anomaly)"
+              class="absolute top-[calc(100%+4px)] right-0 z-30 flex min-w-[155px] flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]"
+            >
+              <button
+                v-for="opt in getStatusOptionsForAnomaly(anomaly)"
+                :key="opt.value"
+                type="button"
+                class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left text-[12px] font-semibold transition-colors"
+                :class="
+                  anomaly.status === opt.value
+                    ? 'bg-[#eff6ff] text-[#1d4ed8]'
+                    : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc]'
+                "
+                @click="handleRowStatusSelect(anomaly, opt.value)"
+              >
+                <span>{{ opt.label }}</span>
+                <Check v-if="anomaly.status === opt.value" :size="14" class="shrink-0 text-[#1d4ed8]" />
+              </button>
+            </div>
           </div>
         </div>
       </article>
+
+      <div
+        v-if="totalPages > 1"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569]"
+      >
+        <span>
+          A mostrar <strong class="text-[#0f172a]">{{ paginationStart }}–{{ paginationEnd }}</strong> de
+          <strong class="text-[#0f172a]">{{ anomalies.length }}</strong> anomalias
+        </span>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            :disabled="currentPage <= 1"
+            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+            @click="goToPage(currentPage - 1)"
+          >
+            Anterior
+          </button>
+
+          <span class="px-2 font-semibold text-[#0f172a]">
+            Página {{ currentPage }} de {{ totalPages }}
+          </span>
+
+          <button
+            type="button"
+            :disabled="currentPage >= totalPages"
+            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+            @click="goToPage(currentPage + 1)"
+          >
+            Seguinte
+          </button>
+        </div>
+      </div>
     </div>
 
     <div
@@ -393,13 +501,14 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { useRoute } from 'vue-router'
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Droplets,
   Flame,
   Search,
   SquarePen,
   Thermometer,
-  UserCheck,
   UserPlus,
   Volume2,
   X,
@@ -409,6 +518,30 @@ import { getAnomalies, updateAnomaly } from '../data/mockAnomalies'
 import { createUser, updateUser } from '../data/mockManagement/mockUsers'
 import { getSession } from '../data/mockAuth'
 import NotificationBell from '../components/NotificationBell.vue'
+
+const PAGE_SIZE = 50
+const MEDIA_ANOMALY_TYPES = new Set(['oil', 'smoke'])
+
+const allStatusOptions = [
+  { value: 'detected', label: 'Detetada' },
+  { value: 'verified', label: 'Verificada' },
+  { value: 'assigned', label: 'Atribuída' },
+  { value: 'in_progress', label: 'Em curso' },
+  { value: 'resolved', label: 'Resolvida' },
+]
+
+const statusFilterOptions = [
+  { value: 'all', label: 'Todos os estados' },
+  ...allStatusOptions,
+]
+
+const typeFilterOptions = [
+  { value: 'all', label: 'Todos os tipos' },
+  { value: 'temperature', label: 'Temperatura' },
+  { value: 'noise', label: 'Ruído' },
+  { value: 'smoke', label: 'Fumo' },
+  { value: 'oil', label: 'Óleo' },
+]
 
 const route = useRoute()
 
@@ -421,7 +554,7 @@ const {
 } = useOperationsContext()
 
 const anomalies = ref([])
-const technicians = ref([])
+const currentPage = ref(1)
 const loading = ref(false)
 const updatingId = ref(null)
 const feedbackError = ref('')
@@ -433,7 +566,11 @@ const statusFilter = ref('all')
 const typeFilter = ref('all')
 const searchQuery = ref('')
 
-const MEDIA_ANOMALY_TYPES = new Set(['oil', 'smoke'])
+const openDropdownKey = ref(null)
+const statusFilterDropdownRef = ref(null)
+const typeFilterDropdownRef = ref(null)
+const rowStatusDropdownRefs = new Map()
+
 const previewAnomaly = ref(null)
 const brokenMediaIds = reactive(new Set())
 
@@ -464,6 +601,36 @@ const canChangeStatus = computed(() =>
   ['admin', 'manager', 'operator'].includes(role.value)
 )
 
+const selectedStatusFilterLabel = computed(
+  () =>
+    statusFilterOptions.find((o) => o.value === statusFilter.value)?.label ||
+    'Todos os estados'
+)
+
+const selectedTypeFilterLabel = computed(
+  () =>
+    typeFilterOptions.find((o) => o.value === typeFilter.value)?.label ||
+    'Todos os tipos'
+)
+
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(anomalies.value.length / PAGE_SIZE))
+)
+
+const paginatedAnomalies = computed(() => {
+  const start = (currentPage.value - 1) * PAGE_SIZE
+  return anomalies.value.slice(start, start + PAGE_SIZE)
+})
+
+const paginationStart = computed(() => {
+  if (anomalies.value.length === 0) return 0
+  return (currentPage.value - 1) * PAGE_SIZE + 1
+})
+
+const paginationEnd = computed(() =>
+  Math.min(anomalies.value.length, currentPage.value * PAGE_SIZE)
+)
+
 const headerEyebrow = computed(() => {
   if (currentFactory.value) return currentFactory.value.name.toUpperCase()
   return 'TODAS AS FÁBRICAS'
@@ -480,13 +647,27 @@ const headerSubtitle = computed(() => {
   return `Visão de ${count} ${count === 1 ? 'fábrica' : 'fábricas'} em ${enterpriseName}.`
 })
 
-const allStatusOptions = [
-  { value: 'detected', label: 'Detetada' },
-  { value: 'verified', label: 'Verificada' },
-  { value: 'assigned', label: 'Atribuída' },
-  { value: 'in_progress', label: 'Em curso' },
-  { value: 'resolved', label: 'Resolvida' },
-]
+function setRowStatusDropdownRef(id, el) {
+  if (el) {
+    rowStatusDropdownRefs.set(Number(id), el)
+  } else {
+    rowStatusDropdownRefs.delete(Number(id))
+  }
+}
+
+function toggleDropdown(key) {
+  openDropdownKey.value = openDropdownKey.value === key ? null : key
+}
+
+function selectStatusFilter(value) {
+  statusFilter.value = value
+  openDropdownKey.value = null
+}
+
+function selectTypeFilter(value) {
+  typeFilter.value = value
+  openDropdownKey.value = null
+}
 
 function getStatusOptionsForAnomaly(anomaly) {
   if (!isOperator.value) {
@@ -495,11 +676,25 @@ function getStatusOptionsForAnomaly(anomaly) {
 
   if (anomaly.status === 'detected') {
     return allStatusOptions.filter((o) =>
-      ['detected', 'assigned'].includes(o.value)
+      ['detected', 'verified'].includes(o.value)
     )
   }
 
   return allStatusOptions.filter((o) => o.value === anomaly.status)
+}
+
+function isRowStatusDisabled(anomaly) {
+  return (
+    !canChangeStatus.value ||
+    anomaly.is_resolved ||
+    updatingId.value === anomaly.id ||
+    getStatusOptionsForAnomaly(anomaly).length <= 1
+  )
+}
+
+function goToPage(page) {
+  const clamped = Math.min(Math.max(1, page), totalPages.value)
+  currentPage.value = clamped
 }
 
 async function focusRequestedAnomaly() {
@@ -507,6 +702,10 @@ async function focusRequestedAnomaly() {
   if (rawId == null || String(rawId).trim() === '') return
 
   const targetId = String(rawId)
+  const targetIndex = anomalies.value.findIndex((a) => String(a.id) === targetId)
+  if (targetIndex !== -1) {
+    currentPage.value = Math.floor(targetIndex / PAGE_SIZE) + 1
+  }
 
   await nextTick()
   setTimeout(() => {
@@ -523,9 +722,11 @@ async function focusRequestedAnomaly() {
   }, 80)
 }
 
-async function loadAnomalies() {
+async function loadAnomalies({ silent = false } = {}) {
   const requestId = ++latestLoadId
-  loading.value = true
+  if (!silent || anomalies.value.length === 0) {
+    loading.value = true
+  }
   feedbackError.value = ''
 
   try {
@@ -539,7 +740,9 @@ async function loadAnomalies() {
     })
     if (requestId !== latestLoadId) return
     anomalies.value = data.anomalies
-    technicians.value = data.technicians || []
+    if (currentPage.value > totalPages.value) {
+      currentPage.value = totalPages.value
+    }
     await focusRequestedAnomaly()
   } catch (err) {
     if (requestId !== latestLoadId) return
@@ -560,6 +763,7 @@ function getAnomalyLabel(anomaly) {
 
 function openCreateTechnicianModal(anomaly) {
   if (!canAssignTechnician.value || anomaly.is_resolved) return
+  openDropdownKey.value = null
   feedbackError.value = ''
   feedbackSuccess.value = ''
   technicianModal.info = ''
@@ -573,18 +777,15 @@ function openCreateTechnicianModal(anomaly) {
 
 function openEditTechnicianModal(anomaly) {
   if (!canAssignTechnician.value || anomaly.is_resolved || !anomaly.technician_id) return
+  openDropdownKey.value = null
   feedbackError.value = ''
   feedbackSuccess.value = ''
   technicianModal.info = ''
   technicianModal.error = ''
   technicianModal.mode = 'edit'
   technicianModal.anomaly = anomaly
-
-  const matchedTech = technicians.value.find(
-    (t) => Number(t.id) === Number(anomaly.technician_id)
-  )
-  technicianForm.name = matchedTech?.name || anomaly.technician_name || ''
-  technicianForm.email = matchedTech?.email || ''
+  technicianForm.name = anomaly.technician_name || ''
+  technicianForm.email = ''
   technicianModal.open = true
 }
 
@@ -609,16 +810,16 @@ async function handleSubmitTechnicianModal() {
 
   try {
     if (technicianModal.mode === 'edit' && anomaly.technician_id) {
-      const matchedTech = technicians.value.find(
-        (t) => Number(t.id) === Number(anomaly.technician_id)
-      )
-      const currentName = String(matchedTech?.name || anomaly.technician_name || '').trim()
-      const currentEmail = String(matchedTech?.email || '').trim().toLowerCase()
-
+      const currentName = String(anomaly.technician_name || '').trim()
       const nextName = String(technicianForm.name || '').trim()
       const nextEmail = String(technicianForm.email || '').trim().toLowerCase()
 
-      if (nextName === currentName && nextEmail === currentEmail) {
+      if (!nextEmail) {
+        technicianModal.error = 'Preencha o email do técnico.'
+        return
+      }
+
+      if (nextName === currentName && !nextEmail) {
         technicianModal.info = 'Não foram detetadas alterações nos dados do técnico.'
         return
       }
@@ -628,11 +829,15 @@ async function handleSubmitTechnicianModal() {
         email: nextEmail,
       })
 
+      anomalies.value = anomalies.value.map((a) =>
+        a.id === anomaly.id ? { ...a, technician_name: updatedTech.name } : a
+      )
+
       closeTechnicianModal()
       feedbackSuccess.value = updatedTech.email_changed
         ? `Dados do técnico "${updatedTech.name}" atualizados. Foi enviada notificação e link de definição de palavra-passe para ${updatedTech.email}.`
         : `Dados do técnico "${updatedTech.name}" atualizados.`
-      await Promise.all([loadAnomalies(), refreshSummary()])
+      await loadAnomalies({ silent: true })
       return
     }
 
@@ -650,7 +855,7 @@ async function handleSubmitTechnicianModal() {
 
     closeTechnicianModal()
     feedbackSuccess.value = `Técnico "${createdTech.name}" atribuído a "${label}". Estado atualizado para Atribuída.`
-    await Promise.all([loadAnomalies(), refreshSummary()])
+    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
   } catch (err) {
     technicianModal.error = err?.message || 'Não foi possível guardar os dados do técnico.'
   } finally {
@@ -662,6 +867,7 @@ async function handleSubmitTechnicianModal() {
 async function handleRemoveTechnician(anomaly) {
   if (!canAssignTechnician.value || anomaly.is_resolved) return
 
+  openDropdownKey.value = null
   feedbackError.value = ''
   feedbackSuccess.value = ''
   updatingId.value = anomaly.id
@@ -674,13 +880,19 @@ async function handleRemoveTechnician(anomaly) {
       status: 'detected',
     })
     feedbackSuccess.value = `Associação de técnico removida de "${label}". Estado atualizado para Detetada.`
-    await Promise.all([loadAnomalies(), refreshSummary()])
+    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
   } catch (err) {
     feedbackError.value = err?.message || 'Não foi possível remover o técnico.'
-    await Promise.all([loadAnomalies(), refreshSummary()])
+    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
   } finally {
     updatingId.value = null
   }
+}
+
+async function handleRowStatusSelect(anomaly, nextStatus) {
+  openDropdownKey.value = null
+  if (nextStatus === anomaly.status) return
+  await handleStatusChange(anomaly, nextStatus)
 }
 
 async function handleStatusChange(anomaly, nextStatus) {
@@ -701,12 +913,44 @@ async function handleStatusChange(anomaly, nextStatus) {
       nextStatus === 'resolved'
         ? `"${label}" marcada como resolvida.`
         : `Estado de "${label}" atualizado para ${formatStatusLabel(nextStatus)}.`
-    await Promise.all([loadAnomalies(), refreshSummary()])
+    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
   } catch (err) {
     feedbackError.value = err?.message || 'Não foi possível atualizar o estado.'
-    await Promise.all([loadAnomalies(), refreshSummary()])
+    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
   } finally {
     updatingId.value = null
+  }
+}
+
+function handleClickOutside(event) {
+  if (!openDropdownKey.value) return
+
+  if (openDropdownKey.value === 'filter-status') {
+    if (!statusFilterDropdownRef.value?.contains(event.target)) {
+      openDropdownKey.value = null
+    }
+    return
+  }
+
+  if (openDropdownKey.value === 'filter-type') {
+    if (!typeFilterDropdownRef.value?.contains(event.target)) {
+      openDropdownKey.value = null
+    }
+    return
+  }
+
+  if (openDropdownKey.value.startsWith('row-status-')) {
+    const id = Number(openDropdownKey.value.replace('row-status-', ''))
+    const el = rowStatusDropdownRefs.get(id)
+    if (!el?.contains(event.target)) {
+      openDropdownKey.value = null
+    }
+  }
+}
+
+function handleKeyDown(event) {
+  if (event.key === 'Escape') {
+    openDropdownKey.value = null
   }
 }
 
@@ -804,8 +1048,9 @@ watch(
     searchQuery,
   ],
   () => {
+    currentPage.value = 1
     feedbackSuccess.value = ''
-    loadAnomalies()
+    loadAnomalies({ silent: true })
   }
 )
 
@@ -823,10 +1068,14 @@ watch(
 )
 
 onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
+  document.addEventListener('keydown', handleKeyDown)
   loadAnomalies()
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('keydown', handleKeyDown)
   if (highlightTimer) clearTimeout(highlightTimer)
 })
 </script>

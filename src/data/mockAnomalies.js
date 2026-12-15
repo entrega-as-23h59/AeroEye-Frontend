@@ -13,7 +13,6 @@ import { getAllowedFactorySet } from './mockMachines'
 
 const ANOMALY_UPDATE_ROLES = new Set(['admin', 'manager', 'operator'])
 
-// Status que as anomalias podem ter.
 export const ANOMALY_STATUSES = [
   'detected',
   'assigned',
@@ -22,7 +21,6 @@ export const ANOMALY_STATUSES = [
   'resolved',
 ]
 
-// Tipos de anomalias.
 export const ANOMALY_TYPES = [
   'temperature',
   'noise',
@@ -30,7 +28,6 @@ export const ANOMALY_TYPES = [
   'oil',
 ]
 
-// Percorre a bd para retornar as relações necessárias.
 function resolveAnomalyRelations(anomaly) {
   const history = anomaly.history_id
     ? MOCK_HISTORY.find((h) => Number(h.id) === Number(anomaly.history_id) && !h.deleted_at) || null
@@ -51,13 +48,11 @@ function resolveAnomalyRelations(anomaly) {
   return { history, machine, factory, drone, technician }
 }
 
-// Id da fábrica que contém aquela anomalia.
 function getAnomalyFactoryId(anomaly) {
   const { factory } = resolveAnomalyRelations(anomaly)
   return factory ? Number(factory.id) : null
 }
 
-// Bloqueia se houver restrição de fábricas e a anomalia ficar fora dela.
 function assertAnomalyAllowed(anomaly, allowedSet) {
   if (!allowedSet) return
   const factoryId = getAnomalyFactoryId(anomaly)
@@ -66,7 +61,6 @@ function assertAnomalyAllowed(anomaly, allowedSet) {
   }
 }
 
-// Acrescenta dados da fábrica.
 function enrichAnomaly(anomaly) {
   const { history, machine, factory, drone, technician } = resolveAnomalyRelations(anomaly)
   const isResolved = anomaly.status === 'resolved' || anomaly.solved_at != null
@@ -91,7 +85,6 @@ function enrichAnomaly(anomaly) {
   }
 }
 
-// Todas as anomalias do utilizador ativo.
 export async function getAnomalies({
   factoryId = 'all',
   enterpriseId = null,
@@ -158,7 +151,6 @@ export async function getAnomalies({
   }
 }
 
-// Atualiza anomalia.
 export async function updateAnomaly(id, { technicianId, status } = {}) {
   await delay(150)
 
@@ -195,8 +187,8 @@ export async function updateAnomaly(id, { technicianId, status } = {}) {
     }
 
     if (nextStatus !== current.status) {
-      if (current.status !== 'detected' || nextStatus !== 'assigned') {
-        throw new Error('Um operador só pode alterar o estado de Detetada para Atribuída.')
+      if (current.status !== 'detected' || nextStatus !== 'verified') {
+        throw new Error('Um operador só pode alterar o estado de Detetada para Verificada.')
       }
     }
   }

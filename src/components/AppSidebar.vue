@@ -133,7 +133,10 @@
     </div>
 
     <div class="flex items-center justify-between gap-[10px] border-t border-[rgba(226,232,240,0.16)] pt-[14px]">
-      <div class="flex min-w-0 items-center gap-[10px]">
+      <router-link
+        :to="{ name: 'profile' }"
+        class="flex min-w-0 flex-1 items-center gap-[10px] rounded-[10px] p-1 text-white no-underline transition-[background] duration-150 hover:bg-[rgba(255,255,255,0.08)]"
+      >
         <img
           v-if="userPhotoUrl && !photoLoadError"
           :src="userPhotoUrl"
@@ -154,7 +157,7 @@
           </strong>
           <span class="text-[11px] text-[#cbd5e1]">{{ roleLabel }}</span>
         </div>
-      </div>
+      </router-link>
 
       <button
         type="button"
@@ -370,10 +373,12 @@ watch(
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
   document.addEventListener('keydown', handleKeyDown)
+  window.addEventListener('aeroeye:profile-updated', syncSessionUser)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
   document.removeEventListener('keydown', handleKeyDown)
+  window.removeEventListener('aeroeye:profile-updated', syncSessionUser)
 })
 </script>

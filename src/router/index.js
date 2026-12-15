@@ -6,6 +6,7 @@ import LoginView from '../views/LoginView.vue'
 import MachinesView from '../views/MachinesView.vue'
 import DronesView from '../views/DronesView.vue'
 import AnomaliesView from '../views/AnomaliesView.vue'
+import ProfileView from '../views/ProfileView.vue'
 import ManagementView from '../views/Management/ManagementView.vue'
 import EnterprisesView from '../views/Management/EnterprisesTab.vue'
 import FactoriesView from '../views/Management/FactoriesTab.vue'
@@ -71,6 +72,12 @@ const routes = [
         name: 'management',
         component: ManagementView,
         meta: { roles: ['super_admin', 'admin', 'manager'] },
+      },
+      {
+        path: 'profile',
+        name: 'profile',
+        component: ProfileView,
+        meta: { roles: ['super_admin', 'admin', 'manager', 'operator'] },
       },
       {
         path: 'management/enterprises',

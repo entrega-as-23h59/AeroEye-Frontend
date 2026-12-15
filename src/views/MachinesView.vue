@@ -56,140 +56,176 @@
       Não existem máquinas para o filtro atual.
     </div>
 
-    <div v-else
-      class="overflow-x-auto rounded-[16px] border border-[#cbd5e1] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
-      <table class="w-full border-collapse">
-        <thead>
-          <tr>
-            <th
-              class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
-              Máquina
-            </th>
-            <th
-              class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
-              Estado
-            </th>
-            <th
-              class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
-              Temperatura
-            </th>
-            <th
-              class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
-              Ruído
-            </th>
-            <th
-              class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
-              Fábrica
-            </th>
-            <th v-if="canManageMachines"
-              class="w-[240px] border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-center text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
-              Ação
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="machine in machines" :key="machine.id"
-            class="cursor-pointer transition-[background] duration-150 hover:bg-[#f8fafc] [&:last-child>td]:border-b-0"
-            @click="openMetricsModal(machine)">
-            <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
-              <div class="flex items-center gap-3">
-                <div
-                  class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#e2e8f0] text-[#1e293b]">
-                  <Factory :size="17" />
+    <div v-else class="flex flex-col gap-4">
+      <div
+        class="overflow-x-auto rounded-[16px] border border-[#cbd5e1] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+        <table class="w-full border-collapse">
+          <thead>
+            <tr>
+              <th
+                class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+                Máquina
+              </th>
+              <th
+                class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+                Estado
+              </th>
+              <th
+                class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+                Temperatura
+              </th>
+              <th
+                class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+                Ruído
+              </th>
+              <th
+                class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+                Fábrica
+              </th>
+              <th v-if="canManageMachines"
+                class="w-[240px] border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-center text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase">
+                Ação
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="machine in paginatedMachines" :key="machine.id"
+              class="cursor-pointer transition-[background] duration-150 hover:bg-[#f8fafc] [&:last-child>td]:border-b-0"
+              @click="openMetricsModal(machine)">
+              <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
+                <div class="flex items-center gap-3">
+                  <div
+                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#e2e8f0] text-[#1e293b]">
+                    <Factory :size="17" />
+                  </div>
+                  <div class="flex min-w-0 flex-col gap-0.5">
+                    <strong class="text-[13.5px] font-bold text-[#0f172a]">
+                      {{ machine.location }}
+                    </strong>
+                    <span class="text-[11.5px] font-medium text-[#475569]">
+                      {{ machine.code }}{{ machine.zone ? ` · ${machine.zone}` : '' }}
+                    </span>
+                  </div>
                 </div>
-                <div class="flex min-w-0 flex-col gap-0.5">
-                  <strong class="text-[13.5px] font-bold text-[#0f172a]">
-                    {{ machine.location }}
+              </td>
+
+              <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
+                <div class="flex flex-col items-start gap-1">
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full px-[10px] py-1 text-[11.5px] font-semibold whitespace-nowrap"
+                    :class="machine.has_open_anomaly
+                      ? 'bg-[#fee2e2] text-[#b91c1c]'
+                      : 'bg-[#dcfce7] text-[#15803d]'
+                      ">
+                    <span class="inline-block h-1.5 w-1.5 rounded-full"
+                      :class="machine.has_open_anomaly ? 'bg-[#dc2626]' : 'bg-[#16a34a]'"></span>
+                    {{ machine.has_open_anomaly ? 'Com anomalia' : 'Operacional' }}
+                  </span>
+
+                  <div v-if="machine.has_open_anomaly" class="flex flex-col gap-0.5">
+                    <span v-for="type in (machine.open_anomaly_types?.length
+                      ? machine.open_anomaly_types
+                      : [machine.open_anomaly_type].filter(Boolean))" :key="type"
+                      class="text-[11px] font-semibold text-[#991b1b]">
+                      {{ formatAnomalyCause(type) }}
+                    </span>
+                  </div>
+                </div>
+              </td>
+
+              <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
+                <div class="flex flex-col gap-0.5">
+                  <strong class="text-[13px] font-bold" :class="machine.temperature == null
+                    ? 'font-medium text-[#64748b]'
+                    : isTemperatureExceeded(machine)
+                      ? 'text-[#dc2626]'
+                      : 'text-[#0f172a]'
+                    ">
+                    {{ formatTemp(machine.temperature) }}
                   </strong>
                   <span class="text-[11.5px] font-medium text-[#475569]">
-                    {{ machine.code }}{{ machine.zone ? ` · ${machine.zone}` : '' }}
+                    Máx: {{ formatTemp(machine.max_temperature) }}
                   </span>
                 </div>
-              </div>
-            </td>
+              </td>
 
-            <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
-              <div class="flex flex-col items-start gap-1">
-                <span
-                  class="inline-flex items-center gap-1.5 rounded-full px-[10px] py-1 text-[11.5px] font-semibold whitespace-nowrap"
-                  :class="machine.has_open_anomaly
-                    ? 'bg-[#fee2e2] text-[#b91c1c]'
-                    : 'bg-[#dcfce7] text-[#15803d]'
+              <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
+                <div class="flex flex-col gap-0.5">
+                  <strong class="text-[13px] font-bold" :class="machine.noise == null
+                    ? 'font-medium text-[#64748b]'
+                    : isNoiseExceeded(machine)
+                      ? 'text-[#dc2626]'
+                      : 'text-[#0f172a]'
                     ">
-                  <span class="inline-block h-1.5 w-1.5 rounded-full"
-                    :class="machine.has_open_anomaly ? 'bg-[#dc2626]' : 'bg-[#16a34a]'"></span>
-                  {{ machine.has_open_anomaly ? 'Com anomalia' : 'Operacional' }}
-                </span>
-
-                <div v-if="machine.has_open_anomaly" class="flex flex-col gap-0.5">
-                  <span v-for="type in (machine.open_anomaly_types?.length
-                    ? machine.open_anomaly_types
-                    : [machine.open_anomaly_type].filter(Boolean))" :key="type"
-                    class="text-[11px] font-semibold text-[#991b1b]">
-                    {{ formatAnomalyCause(type) }}
+                    {{ formatNoise(machine.noise) }}
+                  </strong>
+                  <span class="text-[11.5px] font-medium text-[#475569]">
+                    Máx: {{ formatNoise(machine.max_noise) }}
                   </span>
                 </div>
-              </div>
-            </td>
+              </td>
 
-            <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
-              <div class="flex flex-col gap-0.5">
-                <strong class="text-[13px] font-bold" :class="machine.temperature == null
-                  ? 'font-medium text-[#64748b]'
-                  : isTemperatureExceeded(machine)
-                    ? 'text-[#dc2626]'
-                    : 'text-[#0f172a]'
-                  ">
-                  {{ formatTemp(machine.temperature) }}
-                </strong>
-                <span class="text-[11.5px] font-medium text-[#475569]">
-                  Máx: {{ formatTemp(machine.max_temperature) }}
+              <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
+                <span class="text-[12.5px] font-semibold text-[#334155]">
+                  {{ machine.factory_name }}
                 </span>
-              </div>
-            </td>
+              </td>
 
-            <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
-              <div class="flex flex-col gap-0.5">
-                <strong class="text-[13px] font-bold" :class="machine.noise == null
-                  ? 'font-medium text-[#64748b]'
-                  : isNoiseExceeded(machine)
-                    ? 'text-[#dc2626]'
-                    : 'text-[#0f172a]'
-                  ">
-                  {{ formatNoise(machine.noise) }}
-                </strong>
-                <span class="text-[11.5px] font-medium text-[#475569]">
-                  Máx: {{ formatNoise(machine.max_noise) }}
-                </span>
-              </div>
-            </td>
+              <td v-if="canManageMachines"
+                class="w-[240px] border-b border-[#cbd5e1] px-4 py-[13px] align-middle text-[13px] whitespace-nowrap text-[#334155]">
+                <div class="flex w-full items-center justify-center gap-1.5">
+                  <button type="button" title="Editar máquina" :disabled="deletingId === machine.id"
+                    class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+                    @click.stop="openEditModal(machine)">
+                    <Pencil :size="13" />
+                    Editar
+                  </button>
+                  <button type="button" title="Remover máquina" :disabled="deletingId === machine.id"
+                    class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
+                    @click.stop="handleDelete(machine)">
+                    <Trash2 :size="13" />
+                    Remover
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-            <td class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155]">
-              <span class="text-[12.5px] font-semibold text-[#334155]">
-                {{ machine.factory_name }}
-              </span>
-            </td>
+      <div
+        v-if="totalPages > 1"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569]"
+      >
+        <span>
+          A mostrar <strong class="text-[#0f172a]">{{ paginationStart }}–{{ paginationEnd }}</strong> de
+          <strong class="text-[#0f172a]">{{ machines.length }}</strong> máquinas
+        </span>
 
-            <td v-if="canManageMachines"
-              class="w-[240px] border-b border-[#cbd5e1] px-4 py-[13px] align-middle text-[13px] whitespace-nowrap text-[#334155]">
-              <div class="flex w-full items-center justify-center gap-1.5">
-                <button type="button" title="Editar máquina" :disabled="deletingId === machine.id"
-                  class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
-                  @click.stop="openEditModal(machine)">
-                  <Pencil :size="13" />
-                  Editar
-                </button>
-                <button type="button" title="Remover máquina" :disabled="deletingId === machine.id"
-                  class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
-                  @click.stop="handleDelete(machine)">
-                  <Trash2 :size="13" />
-                  Remover
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            :disabled="currentPage <= 1"
+            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+            @click="goToPage(currentPage - 1)"
+          >
+            Anterior
+          </button>
+
+          <span class="px-2 font-semibold text-[#0f172a]">
+            Página {{ currentPage }} de {{ totalPages }}
+          </span>
+
+          <button
+            type="button"
+            :disabled="currentPage >= totalPages"
+            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+            @click="goToPage(currentPage + 1)"
+          >
+            Seguinte
+          </button>
+        </div>
+      </div>
     </div>
 
     <div v-if="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
@@ -232,18 +268,76 @@
               @input="modalInfo = ''" />
           </div>
 
-          <div class="flex flex-1 flex-col gap-[5px]">
-            <label for="machine-factory" class="text-[12px] font-semibold text-[#1e293b]">
+          <div ref="factorySelectRef" class="relative flex flex-1 flex-col gap-[5px]">
+            <span class="text-[12px] font-semibold text-[#1e293b]">
               Fábrica
-            </label>
-            <select id="machine-factory" v-model.number="form.factory_id" required
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none"
-              @change="modalInfo = ''">
-              <option value="" disabled>Selecione uma fábrica</option>
-              <option v-for="factory in enterpriseFactories" :key="factory.id" :value="factory.id">
-                {{ factory.name }}
-              </option>
-            </select>
+            </span>
+
+            <button
+              type="button"
+              :aria-expanded="isFactorySelectOpen"
+              class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left transition-[border-color,box-shadow,background] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none"
+              @click="isFactorySelectOpen = !isFactorySelectOpen"
+            >
+              <span class="flex min-w-0 items-center gap-2.5">
+                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8]">
+                  <Factory :size="13" />
+                </span>
+                <span
+                  class="truncate text-[12.5px] font-semibold"
+                  :class="selectedFormFactory ? 'text-[#0f172a]' : 'text-[#64748b]'"
+                >
+                  {{ selectedFormFactory ? selectedFormFactory.name : 'Selecione uma fábrica' }}
+                </span>
+              </span>
+              <ChevronDown
+                :size="15"
+                class="shrink-0 text-[#64748b] transition-transform duration-150"
+                :class="{ 'rotate-180': isFactorySelectOpen }"
+              />
+            </button>
+
+            <div
+              v-if="isFactorySelectOpen"
+              class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex max-h-[210px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]"
+            >
+              <div
+                v-if="enterpriseFactories.length === 0"
+                class="px-3 py-2 text-[12px] text-[#64748b]"
+              >
+                Sem fábricas disponíveis
+              </div>
+
+              <button
+                v-for="factory in enterpriseFactories"
+                :key="factory.id"
+                type="button"
+                class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left transition-colors duration-100"
+                :class="
+                  Number(form.factory_id) === Number(factory.id)
+                    ? 'bg-[#eff6ff] text-[#1d4ed8]'
+                    : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc]'
+                "
+                @click="selectModalFactory(factory.id)"
+              >
+                <span class="flex min-w-0 flex-col">
+                  <span class="truncate text-[12.5px] font-semibold">
+                    {{ factory.name }}
+                  </span>
+                  <span
+                    v-if="factory.location || factory.code"
+                    class="truncate text-[11px] text-[#64748b]"
+                  >
+                    {{ [factory.location, factory.code].filter(Boolean).join(' · ') }}
+                  </span>
+                </span>
+                <Check
+                  v-if="Number(form.factory_id) === Number(factory.id)"
+                  :size="15"
+                  class="shrink-0 text-[#1d4ed8]"
+                />
+              </button>
+            </div>
           </div>
 
           <div class="flex gap-3">
@@ -351,7 +445,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { Factory, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
+import { Check, ChevronDown, Factory, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
 import {
   CategoryScale,
   Chart,
@@ -373,7 +467,6 @@ import {
   updateMachine,
 } from '../data/mockMachines'
 import NotificationBell from '../components/NotificationBell.vue'
-import { useRouter } from 'vue-router'
 
 Chart.register(
   CategoryScale,
@@ -385,6 +478,8 @@ Chart.register(
   Tooltip,
   Legend
 )
+
+const PAGE_SIZE = 50
 
 const {
   selectedFactoryId,
@@ -399,6 +494,7 @@ const canManageMachines = computed(() =>
 )
 
 const machines = ref([])
+const currentPage = ref(1)
 const searchQuery = ref('')
 const loading = ref(false)
 const deletingId = ref(null)
@@ -406,13 +502,13 @@ const feedbackError = ref('')
 const feedbackSuccess = ref('')
 
 const isModalOpen = ref(false)
+const isFactorySelectOpen = ref(false)
+const factorySelectRef = ref(null)
 const editingMachineId = ref(null)
 const initialEditSnapshot = ref(null)
 const saving = ref(false)
 const modalInfo = ref('')
 const modalError = ref('')
-
-const router = useRouter()
 
 const metricsModal = reactive({
   machine: null,
@@ -425,7 +521,6 @@ const noiseCanvas = ref(null)
 let tempChart = null
 let noiseChart = null
 let latestMetricsLoadId = 0
-
 let latestLoadId = 0
 
 const form = reactive({
@@ -435,6 +530,30 @@ const form = reactive({
   max_temperature: '75',
   max_noise: '80',
 })
+
+const selectedFormFactory = computed(() =>
+  enterpriseFactories.value?.find(
+    (f) => Number(f.id) === Number(form.factory_id)
+  ) || null
+)
+
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(machines.value.length / PAGE_SIZE))
+)
+
+const paginatedMachines = computed(() => {
+  const start = (currentPage.value - 1) * PAGE_SIZE
+  return machines.value.slice(start, start + PAGE_SIZE)
+})
+
+const paginationStart = computed(() => {
+  if (machines.value.length === 0) return 0
+  return (currentPage.value - 1) * PAGE_SIZE + 1
+})
+
+const paginationEnd = computed(() =>
+  Math.min(machines.value.length, currentPage.value * PAGE_SIZE)
+)
 
 const headerEyebrow = computed(() => {
   if (currentFactory.value) return currentFactory.value.name.toUpperCase()
@@ -451,6 +570,10 @@ const headerSubtitle = computed(() => {
   const count = enterpriseFactories.value?.length || 0
   return `Visão de ${count} ${count === 1 ? 'fábrica' : 'fábricas'} em ${enterpriseName}.`
 })
+
+function goToPage(page) {
+  currentPage.value = Math.min(Math.max(1, page), totalPages.value)
+}
 
 function formatAnomalyCause(type) {
   const labels = {
@@ -581,9 +704,11 @@ function closeMetricsModal() {
   metricsModal.error = ''
 }
 
-async function loadMachines() {
+async function loadMachines({ silent = false } = {}) {
   const requestId = ++latestLoadId
-  loading.value = true
+  if (!silent || machines.value.length === 0) {
+    loading.value = true
+  }
   feedbackError.value = ''
 
   try {
@@ -594,6 +719,9 @@ async function loadMachines() {
     })
     if (requestId !== latestLoadId) return
     machines.value = result
+    if (currentPage.value > totalPages.value) {
+      currentPage.value = totalPages.value
+    }
   } catch (err) {
     if (requestId !== latestLoadId) return
     feedbackError.value = err?.message || 'Não foi possível carregar as máquinas.'
@@ -617,6 +745,7 @@ function openCreateModal() {
   feedbackSuccess.value = ''
   modalInfo.value = ''
   modalError.value = ''
+  isFactorySelectOpen.value = false
   editingMachineId.value = null
   initialEditSnapshot.value = null
   form.code = ''
@@ -633,6 +762,7 @@ function openEditModal(machine) {
   feedbackSuccess.value = ''
   modalInfo.value = ''
   modalError.value = ''
+  isFactorySelectOpen.value = false
   editingMachineId.value = machine.id
   form.code = machine.code ?? ''
   form.location = machine.location ?? ''
@@ -651,15 +781,36 @@ function openEditModal(machine) {
 
 function closeModal() {
   isModalOpen.value = false
+  isFactorySelectOpen.value = false
   modalInfo.value = ''
   modalError.value = ''
   editingMachineId.value = null
   initialEditSnapshot.value = null
 }
 
+function selectModalFactory(factoryId) {
+  form.factory_id = Number(factoryId)
+  modalInfo.value = ''
+  isFactorySelectOpen.value = false
+}
+
+function handleClickOutside(event) {
+  if (
+    factorySelectRef.value &&
+    !factorySelectRef.value.contains(event.target)
+  ) {
+    isFactorySelectOpen.value = false
+  }
+}
+
 async function handleSaveMachine() {
   modalInfo.value = ''
   modalError.value = ''
+
+  if (!form.factory_id) {
+    modalError.value = 'Selecione uma fábrica.'
+    return
+  }
 
   if (editingMachineId.value && initialEditSnapshot.value) {
     const snap = initialEditSnapshot.value
@@ -687,14 +838,20 @@ async function handleSaveMachine() {
 
   try {
     if (editingMachineId.value) {
-      await updateMachine(editingMachineId.value, payload)
+      const updatedMachine = await updateMachine(editingMachineId.value, payload)
+      machines.value = machines.value.map((m) =>
+        Number(m.id) === Number(editingMachineId.value) ? updatedMachine : m
+      )
       feedbackSuccess.value = `Máquina "${form.location}" atualizada.`
+      closeModal()
+      await loadMachines({ silent: true })
     } else {
-      await createMachine(payload)
+      const createdMachine = await createMachine(payload)
+      machines.value = [...machines.value, createdMachine]
       feedbackSuccess.value = `Máquina "${form.location}" criada.`
+      closeModal()
+      await Promise.all([loadMachines({ silent: true }), refreshSummary()])
     }
-    closeModal()
-    await Promise.all([loadMachines(), refreshSummary()])
   } catch (err) {
     modalError.value = err?.message || 'Não foi possível guardar a máquina.'
   } finally {
@@ -715,8 +872,9 @@ async function handleDelete(machine) {
   deletingId.value = machine.id
   try {
     await deleteMachine(machine.id)
+    machines.value = machines.value.filter((m) => Number(m.id) !== Number(machine.id))
     feedbackSuccess.value = `Máquina "${machine.location}" removida.`
-    await Promise.all([loadMachines(), refreshSummary()])
+    await Promise.all([loadMachines({ silent: true }), refreshSummary()])
   } catch (err) {
     feedbackError.value = err?.message || 'Não foi possível remover a máquina.'
   } finally {
@@ -724,23 +882,23 @@ async function handleDelete(machine) {
   }
 }
 
-function openAlerts() {
-  router.push({ name: 'anomalies' })
-}
-
 watch(
   [selectedFactoryId, () => currentEnterprise.value?.id, searchQuery],
   () => {
+    currentPage.value = 1
     feedbackSuccess.value = ''
-    loadMachines()
+    loadMachines({ silent: true })
   }
 )
 
 onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
   loadMachines()
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside)
   destroyMetricsCharts()
+  if (latestMetricsLoadId) latestMetricsLoadId++
 })
 </script>

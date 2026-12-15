@@ -190,34 +190,70 @@
         </h2>
       </div>
 
-      <div v-if="alertsList.length > 0" class="flex flex-col gap-4">
-        <article v-for="anomaly in alertsList" :key="anomaly.id" class="flex items-start gap-[14px] py-1">
-          <div
-            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#fee2e2] text-[#dc2626]">
-            <Volume2 v-if="anomaly.type === 'noise'" :size="18" />
-            <Thermometer v-else-if="anomaly.type === 'temperature'" :size="18" />
-            <Flame v-else-if="anomaly.type === 'smoke'" :size="18" />
-            <Droplets v-else :size="18" />
-          </div>
-
-          <div class="flex flex-col gap-0.5">
-            <strong class="text-[13.5px] font-bold text-[#0f172a]">
-              {{ anomaly.title }}
-            </strong>
-            <span class="text-[12px] text-[#475569]">
-              {{ anomaly.machine_name }} · {{ anomaly.machine_code }}
-            </span>
-            <div class="mt-[3px] flex items-center gap-[10px] text-[12px]">
-              <strong class="font-bold text-[#0f172a]">
-                {{ anomaly.registered_value }}
-              </strong>
-              <span v-if="anomaly.limit_label" class="font-semibold text-[#dc2626]">
-                {{ anomaly.limit_label }}
-              </span>
+      <template v-if="alertsList.length > 0">
+        <div class="flex flex-col gap-4">
+          <article v-for="anomaly in paginatedAlerts" :key="anomaly.id" class="flex items-start gap-[14px] py-1">
+            <div
+              class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#fee2e2] text-[#dc2626]">
+              <Volume2 v-if="anomaly.type === 'noise'" :size="18" />
+              <Thermometer v-else-if="anomaly.type === 'temperature'" :size="18" />
+              <Flame v-else-if="anomaly.type === 'smoke'" :size="18" />
+              <Droplets v-else :size="18" />
             </div>
+
+            <div class="flex flex-col gap-0.5">
+              <strong class="text-[13.5px] font-bold text-[#0f172a]">
+                {{ anomaly.title }}
+              </strong>
+              <span class="text-[12px] text-[#475569]">
+                {{ anomaly.machine_name }} · {{ anomaly.machine_code }}
+              </span>
+              <div class="mt-[3px] flex items-center gap-[10px] text-[12px]">
+                <strong class="font-bold text-[#0f172a]">
+                  {{ anomaly.registered_value }}
+                </strong>
+                <span v-if="anomaly.limit_label" class="font-semibold text-[#dc2626]">
+                  {{ anomaly.limit_label }}
+                </span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div
+          v-if="alertTotalPages > 1"
+          class="flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e8f0] pt-3 text-[12px] text-[#475569]"
+        >
+          <span>
+            A mostrar <strong class="text-[#0f172a]">{{ alertPaginationStart }}–{{ alertPaginationEnd }}</strong> de
+            <strong class="text-[#0f172a]">{{ alertsList.length }}</strong> alertas
+          </span>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              :disabled="alertPage <= 1"
+              class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+              @click="goToAlertPage(alertPage - 1)"
+            >
+              Anterior
+            </button>
+
+            <span class="px-2 font-semibold text-[#0f172a]">
+              Página {{ alertPage }} de {{ alertTotalPages }}
+            </span>
+
+            <button
+              type="button"
+              :disabled="alertPage >= alertTotalPages"
+              class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+              @click="goToAlertPage(alertPage + 1)"
+            >
+              Seguinte
+            </button>
           </div>
-        </article>
-      </div>
+        </div>
+      </template>
 
       <p v-else class="m-0 text-[13px] text-[#475569]">
         Sem alertas recentes para a seleção atual.
@@ -227,7 +263,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   AlertTriangle,
@@ -241,10 +277,13 @@ import { getSession } from '../data/mockAuth'
 import { useOperationsContext } from '../composables/useOperationsContext'
 import NotificationBell from '../components/NotificationBell.vue'
 
+const PAGE_SIZE = 50
+
 const router = useRouter()
 
 const {
   selectedEnterpriseId,
+  selectedFactoryId,
   currentEnterprise,
   currentFactory,
   factoriesWithStats,
@@ -254,12 +293,54 @@ const {
   summaryError,
 } = useOperationsContext()
 
+const alertPage = ref(1)
+
 const factoriesList = computed(() =>
   Array.isArray(factoriesWithStats?.value) ? factoriesWithStats.value : []
 )
 
 const alertsList = computed(() =>
   Array.isArray(visibleAnomalies?.value) ? visibleAnomalies.value : []
+)
+
+const alertTotalPages = computed(() =>
+  Math.max(1, Math.ceil(alertsList.value.length / PAGE_SIZE))
+)
+
+const paginatedAlerts = computed(() => {
+  const start = (alertPage.value - 1) * PAGE_SIZE
+  return alertsList.value.slice(start, start + PAGE_SIZE)
+})
+
+const alertPaginationStart = computed(() => {
+  if (alertsList.value.length === 0) return 0
+  return (alertPage.value - 1) * PAGE_SIZE + 1
+})
+
+const alertPaginationEnd = computed(() =>
+  Math.min(alertsList.value.length, alertPage.value * PAGE_SIZE)
+)
+
+function goToAlertPage(page) {
+  alertPage.value = Math.min(Math.max(1, page), alertTotalPages.value)
+}
+
+watch(
+  [selectedEnterpriseId, selectedFactoryId, () => currentEnterprise.value?.id, () => alertsList.value.length],
+  () => {
+    if (alertPage.value > alertTotalPages.value) {
+      alertPage.value = alertTotalPages.value
+    } else if (alertsList.value.length === 0) {
+      alertPage.value = 1
+    }
+  }
+)
+
+watch(
+  [selectedEnterpriseId, selectedFactoryId, () => currentEnterprise.value?.id],
+  () => {
+    alertPage.value = 1
+  }
 )
 
 const firstName = computed(() => {

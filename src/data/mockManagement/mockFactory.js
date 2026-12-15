@@ -11,7 +11,7 @@ import {
 import { resolveActiveUser } from '../mockAuth'
 import { getAllowedFactorySet } from '../mockMachines'
 
-const FACTORY_WRITE_ROLES = new Set(['super_admin', 'admin', 'manager'])
+const FACTORY_WRITE_ROLES = new Set(['admin', 'manager'])
 
 // Id seguinte para adicionar a fábrica.
 let nextFactoryId =
@@ -75,17 +75,25 @@ export async function createFactory(payload, { currentUser = null } = {}) {
   const name = String(payload?.name || '').trim()
   const code = String(payload?.code || '').trim()
   const location = String(payload?.location || '').trim()
-  const enterpriseId = Number(payload?.enterprise_id)
+  const rawEnterpriseId =
+    payload?.enterprise_id !== undefined && payload?.enterprise_id !== ''
+      ? payload.enterprise_id
+      : activeUser?.enterprise_id
+  const enterpriseId = Number(rawEnterpriseId)
 
-  if (!name || !code || !location || !enterpriseId) {
-    throw new Error('Preencha o nome, o código, a localização e a empresa.')
+  if (!name || !code || !location) {
+    throw new Error('Preencha o nome, o código e a localização.')
+  }
+
+  if (!enterpriseId) {
+    throw new Error('Não foi possível identificar a empresa do utilizador.')
   }
 
   const enterpriseExists = MOCK_ENTERPRISES.some(
     (e) => Number(e.id) === enterpriseId && e.deleted_at == null
   )
   if (!enterpriseExists) {
-    throw new Error('A empresa selecionada não existe.')
+    throw new Error('A empresa associada não existe.')
   }
 
   const duplicateCode = MOCK_FACTORIES.some(
@@ -136,19 +144,19 @@ export async function updateFactory(id, payload, { currentUser = null } = {}) {
   const location =
     payload?.location !== undefined ? String(payload.location).trim() : current.location
   const enterpriseId =
-    payload?.enterprise_id !== undefined
+    payload?.enterprise_id !== undefined && payload?.enterprise_id !== ''
       ? Number(payload.enterprise_id)
       : Number(current.enterprise_id)
 
   if (!name || !code || !location || !enterpriseId) {
-    throw new Error('Preencha o nome, o código, a localização e a empresa.')
+    throw new Error('Preencha o nome, o código e a localização.')
   }
 
   const enterpriseExists = MOCK_ENTERPRISES.some(
     (e) => Number(e.id) === enterpriseId && e.deleted_at == null
   )
   if (!enterpriseExists) {
-    throw new Error('A empresa selecionada não existe.')
+    throw new Error('A empresa associada não existe.')
   }
 
   const duplicateCode = MOCK_FACTORIES.some(

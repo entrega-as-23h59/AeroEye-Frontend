@@ -33,7 +33,7 @@
         </div>
       </div>
 
-      <NotificationBell @click="openAlerts" />
+      <NotificationBell />
     </header>
 
     <p v-if="feedbackError"
@@ -56,99 +56,135 @@
       Não existem drones para o filtro atual.
     </div>
 
-    <div v-else class="grid grid-cols-1 gap-5 xl:grid-cols-2">
-      <article v-for="drone in drones" :key="drone.id"
-        class="relative flex flex-col gap-5 rounded-[18px] border border-[#cbd5e1] bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
-        <div v-if="canManageDrones" class="absolute top-4 right-5 flex items-center gap-1.5">
-          <button type="button" title="Editar drone" :disabled="deletingId === drone.id"
-            class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
-            @click="openEditModal(drone)">
-            <Pencil :size="13" />
-            Editar
+    <div v-else class="flex flex-col gap-5">
+      <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <article v-for="drone in paginatedDrones" :key="drone.id"
+          class="relative flex flex-col gap-5 rounded-[18px] border border-[#cbd5e1] bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+          <div v-if="canManageDrones" class="absolute top-4 right-5 flex items-center gap-1.5">
+            <button type="button" title="Editar drone" :disabled="deletingId === drone.id"
+              class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+              @click="openEditModal(drone)">
+              <Pencil :size="13" />
+              Editar
+            </button>
+            <button type="button" title="Remover drone" :disabled="deletingId === drone.id"
+              class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
+              @click="handleDelete(drone)">
+              <Trash2 :size="13" />
+              Remover
+            </button>
+          </div>
+
+          <div class="flex items-center gap-5">
+            <div
+              class="inline-flex h-[100px] w-[100px] shrink-0 items-center justify-center rounded-[16px] bg-[#dbeafe] text-[#1d4ed8]">
+              <Drone :size="50" :stroke-width="2.1" />
+            </div>
+
+            <div class="flex min-w-0 flex-col items-start gap-1.5">
+              <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold" :class="drone.is_active
+                ? 'bg-[#dcfce7] text-[#15803d]'
+                : 'bg-[#fee2e2] text-[#b91c1c]'
+                ">
+                <span class="inline-block h-1.5 w-1.5 rounded-full"
+                  :class="drone.is_active ? 'bg-[#16a34a]' : 'bg-[#dc2626]'"></span>
+                {{ drone.is_active ? 'Ativo' : 'Inativo' }}
+              </span>
+
+              <h2 class="m-0 text-[20px] font-bold tracking-[-0.015em] text-[#0f172a]">
+                {{ drone.name }}
+              </h2>
+
+              <span class="text-[12.5px] font-medium text-[#475569]">
+                {{ drone.serial_number }} · {{ drone.factory_name }}
+              </span>
+            </div>
+          </div>
+
+          <div class="h-px bg-[#cbd5e1]"></div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div
+              class="flex flex-col justify-between gap-2 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
+              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
+                <BatteryMedium :size="15" class="text-[#1d4ed8]" />
+                <span>Nível de bateria</span>
+              </div>
+              <strong class="text-[15px] font-bold"
+                :class="drone.battery_level <= 20 ? 'text-[#dc2626]' : 'text-[#0f172a]'">
+                {{ drone.battery_level }}%
+              </strong>
+            </div>
+
+            <div
+              class="flex flex-col justify-between gap-2 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
+              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
+                <AlertTriangle :size="15" class="text-[#1d4ed8]" />
+                <span>Anomalias detetadas</span>
+              </div>
+              <strong class="text-[15px] font-bold text-[#0f172a]">
+                {{ drone.anomalies_count }}
+              </strong>
+            </div>
+
+            <div
+              class="flex flex-col justify-between gap-1.5 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
+              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
+                <Clock :size="15" class="text-[#1d4ed8]" />
+                <span>Ativo desde</span>
+              </div>
+              <span class="text-[12.5px] font-bold text-[#0f172a]">
+                {{ drone.active_since || '—' }}
+              </span>
+            </div>
+
+            <div
+              class="flex flex-col justify-between gap-1.5 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
+              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
+                <Radio :size="15" class="text-[#1d4ed8]" />
+                <span>Último ping</span>
+              </div>
+              <span class="text-[12.5px] font-bold text-[#0f172a]">
+                {{ drone.last_ping || '—' }}
+              </span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div
+        v-if="totalPages > 1"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569]"
+      >
+        <span>
+          A mostrar <strong class="text-[#0f172a]">{{ paginationStart }}–{{ paginationEnd }}</strong> de
+          <strong class="text-[#0f172a]">{{ drones.length }}</strong> drones
+        </span>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            :disabled="currentPage <= 1"
+            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+            @click="goToPage(currentPage - 1)"
+          >
+            Anterior
           </button>
-          <button type="button" title="Remover drone" :disabled="deletingId === drone.id"
-            class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
-            @click="handleDelete(drone)">
-            <Trash2 :size="13" />
-            Remover
+
+          <span class="px-2 font-semibold text-[#0f172a]">
+            Página {{ currentPage }} de {{ totalPages }}
+          </span>
+
+          <button
+            type="button"
+            :disabled="currentPage >= totalPages"
+            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+            @click="goToPage(currentPage + 1)"
+          >
+            Seguinte
           </button>
         </div>
-
-        <div class="flex items-center gap-5">
-          <div
-            class="inline-flex h-[100px] w-[100px] shrink-0 items-center justify-center rounded-[16px] bg-[#dbeafe] text-[#1d4ed8]">
-            <Drone :size="50" :stroke-width="2.1" />
-          </div>
-
-          <div class="flex min-w-0 flex-col items-start gap-1.5">
-            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold" :class="drone.is_active
-              ? 'bg-[#dcfce7] text-[#15803d]'
-              : 'bg-[#fee2e2] text-[#b91c1c]'
-              ">
-              <span class="inline-block h-1.5 w-1.5 rounded-full"
-                :class="drone.is_active ? 'bg-[#16a34a]' : 'bg-[#dc2626]'"></span>
-              {{ drone.is_active ? 'Ativo' : 'Inativo' }}
-            </span>
-
-            <h2 class="m-0 text-[20px] font-bold tracking-[-0.015em] text-[#0f172a]">
-              {{ drone.name }}
-            </h2>
-
-            <span class="text-[12.5px] font-medium text-[#475569]">
-              {{ drone.serial_number }} · {{ drone.factory_name }}
-            </span>
-          </div>
-        </div>
-
-        <div class="h-px bg-[#cbd5e1]"></div>
-
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div
-            class="flex flex-col justify-between gap-2 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
-            <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
-              <BatteryMedium :size="15" class="text-[#1d4ed8]" />
-              <span>Nível de bateria</span>
-            </div>
-            <strong class="text-[15px] font-bold"
-              :class="drone.battery_level <= 20 ? 'text-[#dc2626]' : 'text-[#0f172a]'">
-              {{ drone.battery_level }}%
-            </strong>
-          </div>
-
-          <div
-            class="flex flex-col justify-between gap-2 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
-            <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
-              <AlertTriangle :size="15" class="text-[#1d4ed8]" />
-              <span>Anomalias detetadas</span>
-            </div>
-            <strong class="text-[15px] font-bold text-[#0f172a]">
-              {{ drone.anomalies_count }}
-            </strong>
-          </div>
-
-          <div
-            class="flex flex-col justify-between gap-1.5 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
-            <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
-              <Clock :size="15" class="text-[#1d4ed8]" />
-              <span>Ativo desde</span>
-            </div>
-            <span class="text-[12.5px] font-bold text-[#0f172a]">
-              {{ drone.active_since || '—' }}
-            </span>
-          </div>
-
-          <div
-            class="flex flex-col justify-between gap-1.5 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
-            <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
-              <Radio :size="15" class="text-[#1d4ed8]" />
-              <span>Último ping</span>
-            </div>
-            <span class="text-[12.5px] font-bold text-[#0f172a]">
-              {{ drone.last_ping || '—' }}
-            </span>
-          </div>
-        </div>
-      </article>
+      </div>
     </div>
 
     <div v-if="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
@@ -190,18 +226,76 @@
               @input="modalInfo = ''" />
           </div>
 
-          <div class="flex flex-col gap-[5px]">
-            <label for="drone-factory" class="text-[12px] font-semibold text-[#1e293b]">
+          <div ref="factorySelectRef" class="relative flex flex-col gap-[5px]">
+            <span class="text-[12px] font-semibold text-[#1e293b]">
               Fábrica
-            </label>
-            <select id="drone-factory" v-model.number="form.factory_id" required
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none"
-              @change="modalInfo = ''">
-              <option value="" disabled>Selecione uma fábrica</option>
-              <option v-for="factory in enterpriseFactories" :key="factory.id" :value="factory.id">
-                {{ factory.name }}
-              </option>
-            </select>
+            </span>
+
+            <button
+              type="button"
+              :aria-expanded="isFactorySelectOpen"
+              class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left transition-[border-color,box-shadow,background] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none"
+              @click="isFactorySelectOpen = !isFactorySelectOpen"
+            >
+              <span class="flex min-w-0 items-center gap-2.5">
+                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8]">
+                  <Factory :size="13" />
+                </span>
+                <span
+                  class="truncate text-[12.5px] font-semibold"
+                  :class="selectedFormFactory ? 'text-[#0f172a]' : 'text-[#64748b]'"
+                >
+                  {{ selectedFormFactory ? selectedFormFactory.name : 'Selecione uma fábrica' }}
+                </span>
+              </span>
+              <ChevronDown
+                :size="15"
+                class="shrink-0 text-[#64748b] transition-transform duration-150"
+                :class="{ 'rotate-180': isFactorySelectOpen }"
+              />
+            </button>
+
+            <div
+              v-if="isFactorySelectOpen"
+              class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex max-h-[210px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]"
+            >
+              <div
+                v-if="enterpriseFactories.length === 0"
+                class="px-3 py-2 text-[12px] text-[#64748b]"
+              >
+                Sem fábricas disponíveis
+              </div>
+
+              <button
+                v-for="factory in enterpriseFactories"
+                :key="factory.id"
+                type="button"
+                class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left transition-colors duration-100"
+                :class="
+                  Number(form.factory_id) === Number(factory.id)
+                    ? 'bg-[#eff6ff] text-[#1d4ed8]'
+                    : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc]'
+                "
+                @click="selectModalFactory(factory.id)"
+              >
+                <span class="flex min-w-0 flex-col">
+                  <span class="truncate text-[12.5px] font-semibold">
+                    {{ factory.name }}
+                  </span>
+                  <span
+                    v-if="factory.location || factory.code"
+                    class="truncate text-[11px] text-[#64748b]"
+                  >
+                    {{ [factory.location, factory.code].filter(Boolean).join(' · ') }}
+                  </span>
+                </span>
+                <Check
+                  v-if="Number(form.factory_id) === Number(factory.id)"
+                  :size="15"
+                  class="shrink-0 text-[#1d4ed8]"
+                />
+              </button>
+            </div>
           </div>
 
           <p v-if="modalInfo"
@@ -233,13 +327,15 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   AlertTriangle,
   BatteryMedium,
+  Check,
+  ChevronDown,
   Clock,
   Drone,
+  Factory,
   Pencil,
   Plus,
   Radio,
@@ -257,7 +353,7 @@ import {
 } from '../data/mockDrones'
 import NotificationBell from '../components/NotificationBell.vue'
 
-const router = useRouter()
+const PAGE_SIZE = 50
 
 const {
   selectedFactoryId,
@@ -271,6 +367,7 @@ const canManageDrones = computed(() =>
 )
 
 const drones = ref([])
+const currentPage = ref(1)
 const searchQuery = ref('')
 const loading = ref(false)
 const deletingId = ref(null)
@@ -278,6 +375,8 @@ const feedbackError = ref('')
 const feedbackSuccess = ref('')
 
 const isModalOpen = ref(false)
+const isFactorySelectOpen = ref(false)
+const factorySelectRef = ref(null)
 const editingDroneId = ref(null)
 const initialEditSnapshot = ref(null)
 const saving = ref(false)
@@ -291,6 +390,30 @@ const form = reactive({
   serial_number: '',
   factory_id: '',
 })
+
+const selectedFormFactory = computed(() =>
+  enterpriseFactories.value?.find(
+    (f) => Number(f.id) === Number(form.factory_id)
+  ) || null
+)
+
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(drones.value.length / PAGE_SIZE))
+)
+
+const paginatedDrones = computed(() => {
+  const start = (currentPage.value - 1) * PAGE_SIZE
+  return drones.value.slice(start, start + PAGE_SIZE)
+})
+
+const paginationStart = computed(() => {
+  if (drones.value.length === 0) return 0
+  return (currentPage.value - 1) * PAGE_SIZE + 1
+})
+
+const paginationEnd = computed(() =>
+  Math.min(drones.value.length, currentPage.value * PAGE_SIZE)
+)
 
 const headerEyebrow = computed(() => {
   if (currentFactory.value) return currentFactory.value.name.toUpperCase()
@@ -308,9 +431,15 @@ const headerSubtitle = computed(() => {
   return `Visão de ${count} ${count === 1 ? 'fábrica' : 'fábricas'} em ${enterpriseName}.`
 })
 
-async function loadDrones() {
+function goToPage(page) {
+  currentPage.value = Math.min(Math.max(1, page), totalPages.value)
+}
+
+async function loadDrones({ silent = false } = {}) {
   const requestId = ++latestLoadId
-  loading.value = true
+  if (!silent || drones.value.length === 0) {
+    loading.value = true
+  }
   feedbackError.value = ''
 
   try {
@@ -321,6 +450,9 @@ async function loadDrones() {
     })
     if (requestId !== latestLoadId) return
     drones.value = result
+    if (currentPage.value > totalPages.value) {
+      currentPage.value = totalPages.value
+    }
   } catch (err) {
     if (requestId !== latestLoadId) return
     feedbackError.value = err?.message || 'Não foi possível carregar os drones.'
@@ -344,6 +476,7 @@ function openCreateModal() {
   feedbackSuccess.value = ''
   modalInfo.value = ''
   modalError.value = ''
+  isFactorySelectOpen.value = false
   editingDroneId.value = null
   initialEditSnapshot.value = null
   form.name = ''
@@ -358,6 +491,7 @@ function openEditModal(drone) {
   feedbackSuccess.value = ''
   modalInfo.value = ''
   modalError.value = ''
+  isFactorySelectOpen.value = false
   editingDroneId.value = drone.id
   form.name = drone.name ?? ''
   form.serial_number = drone.serial_number ?? ''
@@ -372,15 +506,36 @@ function openEditModal(drone) {
 
 function closeModal() {
   isModalOpen.value = false
+  isFactorySelectOpen.value = false
   modalInfo.value = ''
   modalError.value = ''
   editingDroneId.value = null
   initialEditSnapshot.value = null
 }
 
+function selectModalFactory(factoryId) {
+  form.factory_id = Number(factoryId)
+  modalInfo.value = ''
+  isFactorySelectOpen.value = false
+}
+
+function handleClickOutside(event) {
+  if (
+    factorySelectRef.value &&
+    !factorySelectRef.value.contains(event.target)
+  ) {
+    isFactorySelectOpen.value = false
+  }
+}
+
 async function handleSaveDrone() {
   modalInfo.value = ''
   modalError.value = ''
+
+  if (!form.factory_id) {
+    modalError.value = 'Selecione uma fábrica.'
+    return
+  }
 
   if (editingDroneId.value && initialEditSnapshot.value) {
     const snap = initialEditSnapshot.value
@@ -404,14 +559,18 @@ async function handleSaveDrone() {
 
   try {
     if (editingDroneId.value) {
-      await updateDrone(editingDroneId.value, payload)
+      const updatedDrone = await updateDrone(editingDroneId.value, payload)
+      drones.value = drones.value.map((d) =>
+        Number(d.id) === Number(editingDroneId.value) ? updatedDrone : d
+      )
       feedbackSuccess.value = `Drone "${form.name}" atualizado.`
     } else {
-      await createDrone(payload)
+      const createdDrone = await createDrone(payload)
+      drones.value = [...drones.value, createdDrone]
       feedbackSuccess.value = `Drone "${form.name}" criado.`
     }
     closeModal()
-    await loadDrones()
+    await loadDrones({ silent: true })
   } catch (err) {
     modalError.value = err?.message || 'Não foi possível guardar o drone.'
   } finally {
@@ -432,8 +591,9 @@ async function handleDelete(drone) {
   deletingId.value = drone.id
   try {
     await deleteDrone(drone.id)
+    drones.value = drones.value.filter((d) => Number(d.id) !== Number(drone.id))
     feedbackSuccess.value = `Drone "${drone.name}" removido.`
-    await loadDrones()
+    await loadDrones({ silent: true })
   } catch (err) {
     feedbackError.value = err?.message || 'Não foi possível remover o drone.'
   } finally {
@@ -441,19 +601,21 @@ async function handleDelete(drone) {
   }
 }
 
-function openAlerts() {
-  router.push({ name: 'anomalies' })
-}
-
 watch(
   [selectedFactoryId, () => currentEnterprise.value?.id, searchQuery],
   () => {
+    currentPage.value = 1
     feedbackSuccess.value = ''
-    loadDrones()
+    loadDrones({ silent: true })
   }
 )
 
 onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
   loadDrones()
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside)
 })
 </script>
