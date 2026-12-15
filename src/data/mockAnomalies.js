@@ -3,7 +3,6 @@ import {
   MOCK_ANOMALIES,
   MOCK_DRONES,
   MOCK_FACTORIES,
-  MOCK_FACTORY_USERS,
   MOCK_HISTORY,
   MOCK_MACHINES,
   MOCK_USERS,
@@ -12,14 +11,7 @@ import {
 import { resolveActiveUser } from './mockAuth'
 import { getAllowedFactorySet } from './mockMachines'
 
-const ANOMALY_UPDATE_ROLES = new Set(['admin', 'manager', 'technician'])
-
-// Ver por causa do técnico.
-const TECHNICIAN_ALLOWED_TRANSITIONS = {
-  assigned: ['in_progress', 'verified', 'resolved'],
-  in_progress: ['verified', 'resolved'],
-  verified: ['resolved'],
-}
+const ANOMALY_UPDATE_ROLES = new Set(['admin', 'manager', 'operator'])
 
 // Status que as anomalias podem ter.
 export const ANOMALY_STATUSES = [
@@ -74,17 +66,6 @@ function assertAnomalyAllowed(anomaly, allowedSet) {
   }
 }
 
-// Verificar do técnico.
-function getTechniciansList() {
-  return MOCK_USERS
-    .filter((u) => !u.deleted_at && u.role === 'technician')
-    .map((u) => ({
-      id: u.id,
-      name: u.name,
-      email: u.email,
-    }))
-}
-
 // Acrescenta dados da fábrica.
 function enrichAnomaly(anomaly) {
   const { history, machine, factory, drone, technician } = resolveAnomalyRelations(anomaly)
@@ -122,34 +103,26 @@ export async function getAnomalies({
   await delay(140)
 
   const activeUser = resolveActiveUser()
-  const isTechnician = activeUser?.role === 'technician'
   const allowedSet = getAllowedFactorySet(activeUser)
 
   let list = MOCK_ANOMALIES.filter((a) => !a.deleted_at).map(enrichAnomaly)
 
-  if (isTechnician) {
-    list = list.filter(
-      (a) => a.technician_id != null && Number(a.technician_id) === Number(activeUser.id)
-    )
-  } else {
-    if (allowedSet) {
-      list = list.filter((a) => a.factory_id != null && allowedSet.has(Number(a.factory_id)))
-    }
+  if (allowedSet) {
+    list = list.filter((a) => a.factory_id != null && allowedSet.has(Number(a.factory_id)))
+  }
 
-    if (enterpriseId != null && enterpriseId !== 'all') {
-      list = list.filter((a) => Number(a.enterprise_id) === Number(enterpriseId))
-    }
+  if (enterpriseId != null && enterpriseId !== 'all') {
+    list = list.filter((a) => Number(a.enterprise_id) === Number(enterpriseId))
+  }
 
-    if (factoryId !== 'all' && factoryId != null) {
-      const numericFactoryId = Number(factoryId)
-      if (allowedSet && !allowedSet.has(numericFactoryId)) {
-        return {
-          anomalies: [],
-          technicians: getTechniciansList(),
-        }
+  if (factoryId !== 'all' && factoryId != null) {
+    const numericFactoryId = Number(factoryId)
+    if (allowedSet && !allowedSet.has(numericFactoryId)) {
+      return {
+        anomalies: [],
       }
-      list = list.filter((a) => Number(a.factory_id) === numericFactoryId)
     }
+    list = list.filter((a) => Number(a.factory_id) === numericFactoryId)
   }
 
   if (resolutionFilter === 'active') {
@@ -182,11 +155,10 @@ export async function getAnomalies({
 
   return {
     anomalies: list,
-    technicians: getTechniciansList(),
   }
 }
 
-//Atualiza anomalia.
+// Atualiza anomalia.
 export async function updateAnomaly(id, { technicianId, status } = {}) {
   await delay(150)
 
@@ -200,7 +172,6 @@ export async function updateAnomaly(id, { technicianId, status } = {}) {
     throw new Error('Anomalia não encontrada.')
   }
 
-  const isTechnician = activeUser.role === 'technician'
   const current = MOCK_ANOMALIES[index]
 
   const alreadyResolved = current.status === 'resolved' || current.solved_at != null
@@ -213,37 +184,31 @@ export async function updateAnomaly(id, { technicianId, status } = {}) {
     throw new Error('Estado de anomalia inválido.')
   }
 
-  if (isTechnician) {
-    if (Number(current.technician_id) !== Number(activeUser.id)) {
-      throw new Error('Só pode atualizar anomalias que lhe estão atribuídas.')
-    }
+  assertAnomalyAllowed(current, getAllowedFactorySet(activeUser))
 
+  if (activeUser.role === 'operator') {
     if (
       technicianId !== undefined &&
       Number(technicianId || 0) !== Number(current.technician_id || 0)
     ) {
-      throw new Error('Um técnico não pode alterar o técnico atribuído.')
+      throw new Error('Um operador não pode alterar o técnico atribuído.')
     }
 
     if (nextStatus !== current.status) {
-      const allowedNext = TECHNICIAN_ALLOWED_TRANSITIONS[current.status] || []
-      if (!allowedNext.includes(nextStatus)) {
-        throw new Error(
-          'Transição de estado inválida. A partir de Atribuída só pode avançar para Em curso, Verificada ou Resolvida, de Em curso para Verificada ou Resolvida, e de Verificada para Resolvida.'
-        )
+      if (current.status !== 'detected' || nextStatus !== 'assigned') {
+        throw new Error('Um operador só pode alterar o estado de Detetada para Atribuída.')
       }
     }
-  } else {
-    assertAnomalyAllowed(current, getAllowedFactorySet(activeUser))
   }
 
-  const normalizedTechId = isTechnician
-    ? Number(current.technician_id)
-    : technicianId === '' || technicianId === undefined || technicianId === null
-      ? null
-      : Number(technicianId)
+  const normalizedTechId =
+    activeUser.role === 'operator'
+      ? (current.technician_id ?? null)
+      : technicianId === '' || technicianId === undefined || technicianId === null
+        ? null
+        : Number(technicianId)
 
-  if (!isTechnician && normalizedTechId !== null) {
+  if (normalizedTechId !== null) {
     const techExists = MOCK_USERS.some(
       (u) => !u.deleted_at && Number(u.id) === normalizedTechId && u.role === 'technician'
     )

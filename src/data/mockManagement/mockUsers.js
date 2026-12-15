@@ -19,16 +19,30 @@ export const USER_ROLES = [
 ]
 
 // Permissões e âmbito de cada role na gestão de utilizadores.
-const FACTORY_SCOPED_ROLES = new Set(['manager', 'operator', 'technician'])
-const MANAGER_MANAGED_ROLES = new Set(['operator', 'technician'])
-const ADMIN_MANAGED_ROLES = new Set(['manager', 'operator', 'technician'])
-const SUPER_ADMIN_MANAGED_ROLES = new Set(['admin', 'manager', 'operator', 'technician'])
+const FACTORY_SCOPED_ROLES = new Set(['manager', 'operator'])
+const MANAGER_MANAGED_ROLES = new Set(['operator'])
+const ADMIN_MANAGED_ROLES = new Set(['manager', 'operator'])
+const SUPER_ADMIN_MANAGED_ROLES = new Set(['admin'])
 const USER_MANAGEMENT_ROLES = new Set(['super_admin', 'admin', 'manager'])
 const VALID_ROLE_KEYS = new Set(USER_ROLES.map((r) => r.key))
 
 // Id seguinte para adicionar o user.
 let nextUserId =
   MOCK_USERS.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1
+
+// Consulta o perfil de um utilizador ativo pelo email.
+export function getUserRoleByEmail(email) {
+  const cleanEmail = String(email || '').trim().toLowerCase()
+  if (!cleanEmail) return null
+
+  const found = MOCK_USERS.find(
+    (u) =>
+      u.deleted_at == null &&
+      String(u.email || '').trim().toLowerCase() === cleanEmail
+  )
+
+  return found?.role || null
+}
 
 // Verifica se pode gerir utilizadores.
 function assertCanManageUsers(actorUser) {
@@ -53,13 +67,31 @@ function getAllowedFactorySetForActor(actorUser) {
 }
 
 // Verifica se 'actorUser'(quem quer fazer a ação) pode gerir
-// 'targetRole'(quem vain sofrer a ação) segundo a role.
+// 'targetRole'(quem vai sofrer a ação) segundo a role.
 function isRoleAllowedForActor(actorUser, targetRole) {
   if (!actorUser || !targetRole) return false
   if (actorUser.role === 'super_admin') return SUPER_ADMIN_MANAGED_ROLES.has(targetRole)
   if (actorUser.role === 'admin') return ADMIN_MANAGED_ROLES.has(targetRole)
   if (actorUser.role === 'manager') return MANAGER_MANAGED_ROLES.has(targetRole)
   return false
+}
+
+// Verifica se 'actorUser' pode editar um utilizador existente (incluindo técnico livre).
+function canActorEditUser(actorUser, targetUser, actorAllowedFactorySet) {
+  if (!actorUser || !targetUser) return false
+  if (targetUser.role === 'technician') {
+    return ['admin', 'manager'].includes(actorUser.role)
+  }
+  if (!isRoleAllowedForActor(actorUser, targetUser.role)) {
+    return false
+  }
+  if (actorAllowedFactorySet) {
+    const currentFactories = getUserFactoryIds(targetUser.id)
+    if (!currentFactories.some((fid) => actorAllowedFactorySet.has(Number(fid)))) {
+      return false
+    }
+  }
+  return true
 }
 
 // Id's de fábricas normalizados.
@@ -129,8 +161,8 @@ function enrichUser(user, factoriesMap) {
   const ownedEnterprise =
     user.role === 'admin'
       ? MOCK_ENTERPRISES.find(
-        (e) => e.deleted_at == null && Number(e.user_id) === Number(user.id)
-      ) || null
+          (e) => e.deleted_at == null && Number(e.user_id) === Number(user.id)
+        ) || null
       : null
 
   return {
@@ -148,7 +180,7 @@ function enrichUser(user, factoriesMap) {
   }
 }
 
-// Utilizadores visíveis segundo a role do utilizador ativo e filtro de empresa.
+// Utilizadores visíveis na gestão segundo a role do utilizador ativo e filtro de empresa.
 export async function getUsers({ enterpriseId = null, currentUser = null } = {}) {
   await delay(120)
 
@@ -163,14 +195,14 @@ export async function getUsers({ enterpriseId = null, currentUser = null } = {})
 
   const enterpriseFactoryIds = hasEnterpriseFilter
     ? new Set(
-      activeFactories
-        .filter((f) => Number(f.enterprise_id) === Number(enterpriseId))
-        .map((f) => Number(f.id))
-    )
+        activeFactories
+          .filter((f) => Number(f.enterprise_id) === Number(enterpriseId))
+          .map((f) => Number(f.id))
+      )
     : null
 
   return MOCK_USERS
-    .filter((u) => u.deleted_at == null)
+    .filter((u) => u.deleted_at == null && u.role !== 'technician')
     .map((u) => enrichUser(u, factoriesMap))
     .filter((u) => {
       if (activeUser?.role === 'super_admin') {
@@ -223,7 +255,12 @@ export async function createUser(payload, { currentUser = null } = {}) {
     throw new Error('Perfil de utilizador inválido.')
   }
 
-  if (!isRoleAllowedForActor(activeUser, role)) {
+  const canCreateRole =
+    role === 'technician'
+      ? ['admin', 'manager'].includes(activeUser.role)
+      : isRoleAllowedForActor(activeUser, role)
+
+  if (!canCreateRole) {
     throw new Error('Não tem permissão para criar utilizadores com este perfil.')
   }
 
@@ -232,12 +269,16 @@ export async function createUser(payload, { currentUser = null } = {}) {
     assertFactoryIdsAllowed(payload?.factory_ids || [], actorAllowedFactorySet)
   }
 
-  const duplicateEmail = MOCK_USERS.some(
+  const existingUser = MOCK_USERS.find(
     (u) =>
       u.deleted_at == null &&
       String(u.email || '').trim().toLowerCase() === email
   )
-  if (duplicateEmail) {
+
+  if (existingUser) {
+    if (role === 'technician' && existingUser.role === 'technician') {
+      return enrichUser(existingUser, getFactoriesMap())
+    }
     throw new Error(`Já existe um utilizador com o email "${email}".`)
   }
 
@@ -256,7 +297,10 @@ export async function createUser(payload, { currentUser = null } = {}) {
   }
 
   MOCK_USERS.push(user)
-  setUserFactoryIds(user.id, FACTORY_SCOPED_ROLES.has(role) ? payload?.factory_ids || [] : [])
+  setUserFactoryIds(
+    user.id,
+    FACTORY_SCOPED_ROLES.has(role) ? payload?.factory_ids || [] : []
+  )
 
   return enrichUser(user, getFactoriesMap())
 }
@@ -278,24 +322,19 @@ export async function updateUser(id, payload, { currentUser = null } = {}) {
   }
 
   const current = MOCK_USERS[index]
-  if (!isRoleAllowedForActor(activeUser, current.role)) {
+  if (!canActorEditUser(activeUser, current, actorAllowedFactorySet)) {
     throw new Error('Não tem permissão para editar este utilizador.')
-  }
-
-  if (actorAllowedFactorySet) {
-    const currentFactories = getUserFactoryIds(current.id)
-    if (!currentFactories.some((fid) => actorAllowedFactorySet.has(Number(fid)))) {
-      throw new Error('Não tem permissão para editar este utilizador.')
-    }
   }
 
   const name = payload?.name !== undefined ? String(payload.name).trim() : current.name
   const email =
     payload?.email !== undefined ? String(payload.email).trim().toLowerCase() : current.email
   const role =
-    payload?.role !== undefined
-      ? String(payload.role).trim()
-      : current.role
+    current.role === 'technician' && payload?.role === undefined
+      ? 'technician'
+      : payload?.role !== undefined
+        ? String(payload.role).trim()
+        : current.role
 
   if (!name || !email) {
     throw new Error('Preencha o nome e o email do utilizador.')
@@ -305,7 +344,12 @@ export async function updateUser(id, payload, { currentUser = null } = {}) {
     throw new Error('Perfil de utilizador inválido.')
   }
 
-  if (!isRoleAllowedForActor(activeUser, role)) {
+  const canAssignRole =
+    current.role === 'technician' && role === 'technician'
+      ? ['admin', 'manager'].includes(activeUser.role)
+      : isRoleAllowedForActor(activeUser, role)
+
+  if (!canAssignRole) {
     throw new Error('Não tem permissão para atribuir este perfil.')
   }
 
@@ -341,6 +385,10 @@ export async function updateUser(id, payload, { currentUser = null } = {}) {
     }
   }
 
+  const previousEmail = String(current.email || '').trim().toLowerCase()
+  const emailChanged = previousEmail !== email
+  const now = getFormattedNow()
+
   const nextPassword =
     payload?.password && String(payload.password).trim()
       ? String(payload.password).trim()
@@ -357,19 +405,20 @@ export async function updateUser(id, payload, { currentUser = null } = {}) {
     email,
     role,
     password: nextPassword,
+    password_setup_pending: emailChanged ? true : current.password_setup_pending,
+    email_changed_at: emailChanged ? now : (current.email_changed_at ?? null),
     photo_path: nextPhotoPath,
-    updated_at: getFormattedNow(),
+    updated_at: now,
   }
 
   MOCK_USERS[index] = updated
+  setUserFactoryIds(updated.id, FACTORY_SCOPED_ROLES.has(role) ? nextFactoryIds : [])
 
-  if (FACTORY_SCOPED_ROLES.has(role)) {
-    setUserFactoryIds(updated.id, nextFactoryIds)
-  } else {
-    setUserFactoryIds(updated.id, [])
+  return {
+    ...enrichUser(updated, getFactoriesMap()),
+    email_changed: emailChanged,
+    previous_email: emailChanged ? previousEmail : null,
   }
-
-  return enrichUser(updated, getFactoriesMap())
 }
 
 // Marca pedido de reset pendente sem alterar a password atual.
@@ -445,6 +494,7 @@ export async function resetUserPasswordWithToken({
   return {
     reset: true,
     email: MOCK_USERS[index].email,
+    role: MOCK_USERS[index].role,
   }
 }
 
@@ -459,11 +509,11 @@ export async function replaceAndDeleteAdminUser(
   const activeUser = resolveActiveUser(currentUser)
   assertCanManageUsers(activeUser)
 
-  if (activeUser?.role !== 'super_admin') {
+  if (activeUser.role !== 'super_admin') {
     throw new Error('Apenas o Super Admin pode substituir e remover administradores.')
   }
 
-  if (activeUser?.id != null && Number(adminId) === Number(activeUser.id)) {
+  if (activeUser.id != null && Number(adminId) === Number(activeUser.id)) {
     throw new Error('Não pode remover o utilizador com sessão iniciada.')
   }
 
@@ -552,11 +602,11 @@ export async function deleteUser(id, optionsOrUserId = null) {
 
   const activeUser = resolveActiveUser(
     options.currentUser ??
-    (options.currentUserId != null ? { id: options.currentUserId } : null)
+      (options.currentUserId != null ? { id: options.currentUserId } : null)
   )
   assertCanManageUsers(activeUser)
 
-  const actorId = activeUser?.id ?? options.currentUserId
+  const actorId = activeUser.id ?? options.currentUserId
   const actorAllowedFactorySet = getAllowedFactorySetForActor(activeUser)
 
   if (actorId != null && Number(id) === Number(actorId)) {

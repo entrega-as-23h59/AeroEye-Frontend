@@ -76,11 +76,18 @@
               Palavra-passe definida com sucesso!
             </p>
             <p class="mt-1 mb-0 text-[0.83rem] leading-[1.45]">
-              A sua conta (<strong class="font-semibold text-white">{{ email }}</strong>) já está pronta. Pode iniciar sessão agora.
+              A palavra-passe da conta (<strong class="font-semibold text-white">{{ email }}</strong>) foi definida com sucesso.
+              <template v-if="isTechnician">
+                Esta conta não tem acesso ao painel web.
+              </template>
+              <template v-else>
+                A sua conta já está pronta para iniciar sessão.
+              </template>
             </p>
           </div>
 
           <router-link
+            v-if="!isTechnician"
             :to="{ name: 'login' }"
             class="mt-1 flex h-[46px] items-center justify-center rounded-[8px] border-0 bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] text-[0.94rem] font-semibold text-white no-underline shadow-[0_6px_16px_rgba(37,99,235,0.35)] transition-[background,box-shadow] duration-150 hover:from-[#1e40af] hover:to-[#1d4ed8]"
           >
@@ -186,7 +193,10 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Eye, EyeOff } from '@lucide/vue'
 import logoAeroEye from '../assets/aeroeye_logo.png'
-import { resetUserPasswordWithToken } from '../data/mockManagement/mockUsers'
+import {
+  getUserRoleByEmail,
+  resetUserPasswordWithToken,
+} from '../data/mockManagement/mockUsers'
 
 const route = useRoute()
 
@@ -201,18 +211,24 @@ const showConfirmPassword = ref(false)
 const loading = ref(false)
 const submittedSuccess = ref(false)
 const errorMessage = ref('')
+const resetUserRole = ref(null)
+
+const isTechnician = computed(
+  () => (resetUserRole.value ?? getUserRoleByEmail(email.value)) === 'technician'
+)
 
 async function handleSubmit() {
   errorMessage.value = ''
   loading.value = true
 
   try {
-    await resetUserPasswordWithToken({
+    const result = await resetUserPasswordWithToken({
       token: token.value,
       email: email.value,
       password: password.value,
       password_confirmation: passwordConfirmation.value,
     })
+    resetUserRole.value = result?.role ?? null
     submittedSuccess.value = true
   } catch (err) {
     errorMessage.value = err?.message || 'Não foi possível definir a palavra-passe.'

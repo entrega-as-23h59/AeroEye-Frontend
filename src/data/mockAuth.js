@@ -19,6 +19,10 @@ export async function mockLogin(email, password, remember = false) {
     throw new Error('Email ou palavra-passe inválidos.')
   }
 
+  if (matchedByEmail.role === 'technician') {
+    throw new Error('As contas de técnico não têm acesso ao painel web.')
+  }
+
   if (matchedByEmail.password == null || matchedByEmail.password_setup_pending) {
     throw new Error(
       'Esta conta ainda não tem palavra-passe definida. Utilize o link enviado por email para definir a palavra-passe.'
@@ -57,6 +61,10 @@ export function getSession() {
 
     const parsed = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object' || !parsed.user) {
+      return null
+    }
+
+    if (parsed.user.role === 'technician') {
       return null
     }
 

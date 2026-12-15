@@ -149,12 +149,7 @@ async function handleSubmit() {
     resetOperationsContext()
     const session = await mockLogin(email.value, password.value, remember.value)
     const role = session?.user?.role
-    const targetRoute =
-      role === 'technician'
-        ? 'anomalies'
-        : role === 'super_admin'
-          ? 'management'
-          : 'dashboard'
+    const targetRoute = role === 'super_admin' ? 'management' : 'dashboard'
     await router.push({ name: targetRoute })
   } catch (err) {
     errorMessage.value = err?.message || 'Não foi possível iniciar sessão.'

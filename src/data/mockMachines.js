@@ -11,7 +11,7 @@ import { resolveActiveUser } from './mockAuth'
 
 const FACTORY_SCOPED_ROLES = new Set(['manager', 'operator'])
 const MACHINE_WRITE_ROLES = new Set(['admin', 'manager'])
-const NON_MACHINE_ROLES = new Set(['super_admin', 'technician'])
+const NON_MACHINE_ROLES = new Set(['super_admin'])
 
 // Bloqueia se o perfil não puder criar, editar ou remover máquinas.
 function assertCanWriteMachines(user, actionLabel = 'gerir máquinas') {

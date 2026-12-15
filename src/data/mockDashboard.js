@@ -3,16 +3,15 @@ import {
   MOCK_ANOMALIES,
   MOCK_ENTERPRISES,
   MOCK_FACTORIES,
-  MOCK_FACTORY_USERS,
   MOCK_HISTORY,
   MOCK_MACHINES,
 } from './mockDb'
 import { resolveActiveUser } from './mockAuth'
 import { getAllowedFactorySet } from './mockMachines'
 
-const NON_OPERATIONAL_ROLES = new Set(['super_admin', 'technician'])
+const NON_OPERATIONAL_ROLES = new Set(['super_admin'])
 
-//Títulos dos tipos de anomalia.
+// Títulos dos tipos de anomalia.
 const ANOMALY_TYPE_TITLES = {
   noise: 'Padrão acústico anormal',
   smoke: 'Deteção de fumo',
@@ -94,7 +93,7 @@ export async function getUserEnterprise(userId) {
   await delay(100)
   const active = MOCK_ENTERPRISES.filter((e) => e.deleted_at == null)
   const user = resolveActiveUser(userId)
-  if (!user || user.role === 'super_admin' || user.role === 'technician') {
+  if (!user || user.role === 'super_admin') {
     return null
   }
 

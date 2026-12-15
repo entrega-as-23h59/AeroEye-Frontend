@@ -8,7 +8,7 @@ import {
 import { getEnterprises } from '../data/mockManagement/mockEnterprise'
 
 const FACTORY_SCOPED_ROLES = new Set(['manager', 'operator'])
-const NON_OPERATIONAL_ROLES = new Set(['technician', 'super_admin'])
+const NON_OPERATIONAL_ROLES = new Set(['super_admin'])
 
 const enterprises = ref([])
 const selectedEnterpriseId = ref('all')

@@ -173,18 +173,48 @@
           <div class="hidden h-9 w-px bg-[#cbd5e1] sm:block"></div>
 
           <div class="flex flex-col gap-1">
-            <label :for="`tech-${anomaly.id}`" class="text-[11px] font-semibold text-[#475569]">
+            <span class="text-[11px] font-semibold text-[#475569]">
               Técnico
-            </label>
-            <select :id="`tech-${anomaly.id}`" :value="anomaly.technician_id ?? ''"
-              :disabled="!canAssignTechnician || anomaly.is_resolved || updatingId === anomaly.id"
-              class="h-9 min-w-[165px] rounded-[10px] border border-[#cbd5e1] bg-white px-2.5 text-[12px] font-medium text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f1f5f9] disabled:text-[#64748b]"
-              @change="handleTechnicianChange(anomaly, $event.target.value)">
-              <option value="">Por atribuir</option>
-              <option v-for="tech in technicians" :key="tech.id" :value="tech.id">
-                {{ tech.name }}
-              </option>
-            </select>
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                :disabled="!canAssignTechnician || anomaly.is_resolved || updatingId === anomaly.id"
+                class="inline-flex h-9 min-w-[165px] cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-2.5 text-[12px] font-semibold text-[#0f172a] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:bg-[#f1f5f9] disabled:text-[#64748b]"
+                @click="openCreateTechnicianModal(anomaly)"
+              >
+                <span class="truncate">
+                  {{ anomaly.technician_name || 'Atribuir técnico' }}
+                </span>
+                <UserPlus
+                  v-if="canAssignTechnician && !anomaly.is_resolved"
+                  :size="14"
+                  class="shrink-0 text-[#1d4ed8]"
+                />
+              </button>
+
+              <button
+                v-if="canAssignTechnician && !anomaly.is_resolved && anomaly.technician_id"
+                type="button"
+                title="Editar dados do técnico"
+                :disabled="updatingId === anomaly.id"
+                class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-[#cbd5e1] bg-white text-[#1d4ed8] transition hover:bg-[#eff6ff] disabled:cursor-not-allowed disabled:opacity-50"
+                @click="openEditTechnicianModal(anomaly)"
+              >
+                <SquarePen :size="14" />
+              </button>
+
+              <button
+                v-if="canAssignTechnician && !anomaly.is_resolved && anomaly.technician_id"
+                type="button"
+                title="Remover atribuição de técnico"
+                :disabled="updatingId === anomaly.id"
+                class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-[#fca5a5] bg-white text-[#dc2626] transition hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
+                @click="handleRemoveTechnician(anomaly)"
+              >
+                <X :size="14" />
+              </button>
+            </div>
           </div>
 
           <div class="flex flex-col gap-1">
@@ -205,6 +235,116 @@
           </div>
         </div>
       </article>
+    </div>
+
+    <div
+      v-if="technicianModal.open"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
+      @click.self="closeTechnicianModal"
+    >
+      <div
+        class="w-full max-w-[430px] rounded-[16px] border border-[#cbd5e1] bg-white px-[22px] py-5 shadow-[0_18px_36px_rgba(15,23,42,0.18)]"
+      >
+        <div class="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
+              {{ technicianModal.mode === 'edit' ? 'DADOS DO TÉCNICO' : 'ATRIBUIÇÃO DE ANOMALIA' }}
+            </span>
+            <h2 class="m-0 text-[17px] font-bold text-[#0f172a]">
+              {{ technicianModal.mode === 'edit' ? 'Editar técnico' : 'Criar e atribuir técnico' }}
+            </h2>
+            <p v-if="technicianModal.anomaly" class="mt-0.5 mb-0 text-[12px] text-[#475569]">
+              {{ technicianModal.anomaly.machine_location }} · {{ technicianModal.anomaly.machine_code }}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Fechar"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a]"
+            @click="closeTechnicianModal"
+          >
+            <X :size="16" />
+          </button>
+        </div>
+
+        <form class="flex flex-col gap-3" @submit.prevent="handleSubmitTechnicianModal">
+          <div class="flex flex-col gap-1">
+            <label for="tech-modal-name" class="text-[12px] font-semibold text-[#1e293b]">
+              Nome
+            </label>
+            <input
+              id="tech-modal-name"
+              v-model="technicianForm.name"
+              type="text"
+              required
+              placeholder="Ex.: Rui Almeida"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
+              @input="technicianModal.info = ''"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="tech-modal-email" class="text-[12px] font-semibold text-[#1e293b]">
+              Email
+            </label>
+            <input
+              id="tech-modal-email"
+              v-model="technicianForm.email"
+              type="email"
+              required
+              placeholder="tecnico@exemplo.pt"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
+              @input="technicianModal.info = ''"
+            />
+          </div>
+
+          <p class="m-0 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-2 text-[11.5px] text-[#475569]">
+            {{
+              technicianModal.mode === 'edit'
+                ? 'Se alterar o email, será enviado um aviso e o link para definir a palavra-passe para o novo email.'
+                : 'Será enviado um email ao técnico com a atribuição e o link para definir a palavra-passe.'
+            }}
+          </p>
+
+          <p
+            v-if="technicianModal.info"
+            class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af]"
+            role="status"
+          >
+            {{ technicianModal.info }}
+          </p>
+
+          <p
+            v-if="technicianModal.error"
+            class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-2 text-[12px] font-medium text-[#b91c1c]"
+          >
+            {{ technicianModal.error }}
+          </p>
+
+          <div class="mt-1 flex justify-end gap-2">
+            <button
+              type="button"
+              class="h-9 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[12.5px] font-semibold text-[#334155] hover:bg-[#f8fafc]"
+              @click="closeTechnicianModal"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              :disabled="technicianModal.saving"
+              class="h-9 cursor-pointer rounded-[10px] border-0 bg-[#1d4ed8] px-4 text-[12.5px] font-semibold text-white hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {{
+                technicianModal.saving
+                  ? 'A guardar...'
+                  : technicianModal.mode === 'edit'
+                    ? 'Guardar alterações'
+                    : 'Guardar e atribuir'
+              }}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <div v-if="previewAnomaly" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.65)] p-4"
@@ -257,13 +397,16 @@ import {
   Droplets,
   Flame,
   Search,
+  SquarePen,
   Thermometer,
   UserCheck,
+  UserPlus,
   Volume2,
   X,
 } from '@lucide/vue'
 import { useOperationsContext } from '../composables/useOperationsContext'
 import { getAnomalies, updateAnomaly } from '../data/mockAnomalies'
+import { createUser, updateUser } from '../data/mockManagement/mockUsers'
 import { getSession } from '../data/mockAuth'
 import NotificationBell from '../components/NotificationBell.vue'
 
@@ -294,30 +437,39 @@ const MEDIA_ANOMALY_TYPES = new Set(['oil', 'smoke'])
 const previewAnomaly = ref(null)
 const brokenMediaIds = reactive(new Set())
 
+const technicianModal = reactive({
+  open: false,
+  mode: 'create',
+  anomaly: null,
+  saving: false,
+  info: '',
+  error: '',
+})
+
+const technicianForm = reactive({
+  name: '',
+  email: '',
+})
+
 let latestLoadId = 0
 let highlightTimer = null
 
 const activeUser = computed(() => getSession()?.user || null)
 const role = computed(() => activeUser.value?.role || null)
-const isTechnician = computed(() => role.value === 'technician')
+const isOperator = computed(() => role.value === 'operator')
 const canAssignTechnician = computed(() =>
   ['admin', 'manager'].includes(role.value)
 )
 const canChangeStatus = computed(() =>
-  ['admin', 'manager', 'technician'].includes(role.value)
+  ['admin', 'manager', 'operator'].includes(role.value)
 )
 
 const headerEyebrow = computed(() => {
-  if (isTechnician.value) return 'TODAS AS UNIDADES'
   if (currentFactory.value) return currentFactory.value.name.toUpperCase()
   return 'TODAS AS FÁBRICAS'
 })
 
 const headerSubtitle = computed(() => {
-  if (isTechnician.value) {
-    return 'Anomalias atribuídas a si em todas as fábricas.'
-  }
-
   const enterpriseName = currentEnterprise.value?.name || 'empresa ativa'
 
   if (currentFactory.value) {
@@ -337,25 +489,13 @@ const allStatusOptions = [
 ]
 
 function getStatusOptionsForAnomaly(anomaly) {
-  if (!isTechnician.value) {
+  if (!isOperator.value) {
     return allStatusOptions
   }
 
-  if (anomaly.status === 'assigned') {
+  if (anomaly.status === 'detected') {
     return allStatusOptions.filter((o) =>
-      ['assigned', 'in_progress', 'verified', 'resolved'].includes(o.value)
-    )
-  }
-
-  if (anomaly.status === 'in_progress') {
-    return allStatusOptions.filter((o) =>
-      ['in_progress', 'verified', 'resolved'].includes(o.value)
-    )
-  }
-
-  if (anomaly.status === 'verified') {
-    return allStatusOptions.filter((o) =>
-      ['verified', 'resolved'].includes(o.value)
+      ['detected', 'assigned'].includes(o.value)
     )
   }
 
@@ -399,7 +539,7 @@ async function loadAnomalies() {
     })
     if (requestId !== latestLoadId) return
     anomalies.value = data.anomalies
-    technicians.value = data.technicians
+    technicians.value = data.technicians || []
     await focusRequestedAnomaly()
   } catch (err) {
     if (requestId !== latestLoadId) return
@@ -418,33 +558,125 @@ function getAnomalyLabel(anomaly) {
   return `${title} em ${machine}${code}`
 }
 
-async function handleTechnicianChange(anomaly, rawValue) {
-  if (!canAssignTechnician.value) return
+function openCreateTechnicianModal(anomaly) {
+  if (!canAssignTechnician.value || anomaly.is_resolved) return
+  feedbackError.value = ''
+  feedbackSuccess.value = ''
+  technicianModal.info = ''
+  technicianModal.error = ''
+  technicianModal.mode = 'create'
+  technicianModal.anomaly = anomaly
+  technicianForm.name = ''
+  technicianForm.email = ''
+  technicianModal.open = true
+}
+
+function openEditTechnicianModal(anomaly) {
+  if (!canAssignTechnician.value || anomaly.is_resolved || !anomaly.technician_id) return
+  feedbackError.value = ''
+  feedbackSuccess.value = ''
+  technicianModal.info = ''
+  technicianModal.error = ''
+  technicianModal.mode = 'edit'
+  technicianModal.anomaly = anomaly
+
+  const matchedTech = technicians.value.find(
+    (t) => Number(t.id) === Number(anomaly.technician_id)
+  )
+  technicianForm.name = matchedTech?.name || anomaly.technician_name || ''
+  technicianForm.email = matchedTech?.email || ''
+  technicianModal.open = true
+}
+
+function closeTechnicianModal() {
+  technicianModal.open = false
+  technicianModal.mode = 'create'
+  technicianModal.anomaly = null
+  technicianModal.info = ''
+  technicianModal.error = ''
+}
+
+async function handleSubmitTechnicianModal() {
+  const anomaly = technicianModal.anomaly
+  if (!canAssignTechnician.value || !anomaly || technicianModal.saving) return
+
+  technicianModal.info = ''
+  technicianModal.error = ''
+  technicianModal.saving = true
+  updatingId.value = anomaly.id
+
+  const label = getAnomalyLabel(anomaly)
+
+  try {
+    if (technicianModal.mode === 'edit' && anomaly.technician_id) {
+      const matchedTech = technicians.value.find(
+        (t) => Number(t.id) === Number(anomaly.technician_id)
+      )
+      const currentName = String(matchedTech?.name || anomaly.technician_name || '').trim()
+      const currentEmail = String(matchedTech?.email || '').trim().toLowerCase()
+
+      const nextName = String(technicianForm.name || '').trim()
+      const nextEmail = String(technicianForm.email || '').trim().toLowerCase()
+
+      if (nextName === currentName && nextEmail === currentEmail) {
+        technicianModal.info = 'Não foram detetadas alterações nos dados do técnico.'
+        return
+      }
+
+      const updatedTech = await updateUser(anomaly.technician_id, {
+        name: nextName,
+        email: nextEmail,
+      })
+
+      closeTechnicianModal()
+      feedbackSuccess.value = updatedTech.email_changed
+        ? `Dados do técnico "${updatedTech.name}" atualizados. Foi enviada notificação e link de definição de palavra-passe para ${updatedTech.email}.`
+        : `Dados do técnico "${updatedTech.name}" atualizados.`
+      await Promise.all([loadAnomalies(), refreshSummary()])
+      return
+    }
+
+    const createdTech = await createUser({
+      name: technicianForm.name,
+      email: technicianForm.email,
+      role: 'technician',
+    })
+
+    const nextStatus = anomaly.is_resolved ? 'resolved' : 'assigned'
+    await updateAnomaly(anomaly.id, {
+      technicianId: createdTech.id,
+      status: nextStatus,
+    })
+
+    closeTechnicianModal()
+    feedbackSuccess.value = `Técnico "${createdTech.name}" atribuído a "${label}". Estado atualizado para Atribuída.`
+    await Promise.all([loadAnomalies(), refreshSummary()])
+  } catch (err) {
+    technicianModal.error = err?.message || 'Não foi possível guardar os dados do técnico.'
+  } finally {
+    technicianModal.saving = false
+    updatingId.value = null
+  }
+}
+
+async function handleRemoveTechnician(anomaly) {
+  if (!canAssignTechnician.value || anomaly.is_resolved) return
 
   feedbackError.value = ''
   feedbackSuccess.value = ''
   updatingId.value = anomaly.id
 
-  const nextTechId = rawValue === '' ? null : Number(rawValue)
-  const nextStatus =
-    anomaly.is_resolved
-      ? 'resolved'
-      : nextTechId !== null
-        ? 'assigned'
-        : 'detected'
   const label = getAnomalyLabel(anomaly)
 
   try {
     await updateAnomaly(anomaly.id, {
-      technicianId: nextTechId,
-      status: nextStatus,
+      technicianId: null,
+      status: 'detected',
     })
-    feedbackSuccess.value = nextTechId
-      ? `Técnico associado a "${label}". Estado atualizado para Atribuída.`
-      : `Associação de técnico removida de "${label}". Estado atualizado para Detetada.`
+    feedbackSuccess.value = `Associação de técnico removida de "${label}". Estado atualizado para Detetada.`
     await Promise.all([loadAnomalies(), refreshSummary()])
   } catch (err) {
-    feedbackError.value = err?.message || 'Não foi possível atualizar o técnico.'
+    feedbackError.value = err?.message || 'Não foi possível remover o técnico.'
     await Promise.all([loadAnomalies(), refreshSummary()])
   } finally {
     updatingId.value = null

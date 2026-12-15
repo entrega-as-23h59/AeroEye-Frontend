@@ -13,7 +13,7 @@
         </p>
       </div>
 
-      <NotificationBell @click="openAlerts" />
+      <NotificationBell />
     </header>
 
     <p v-if="summaryError"

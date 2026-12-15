@@ -6,7 +6,7 @@
           {{ headerEyebrow }}
         </span>
         <h1 class="m-0 text-[28px] font-bold tracking-[-0.02em] text-[#0f172a]">
-          Gestão
+          {{ pageTitle }}
         </h1>
         <p class="mt-1 mb-0 text-[13.5px] text-[#475569]">
           {{ headerSubtitle }}
@@ -16,20 +16,14 @@
       <NotificationBell @click="openAlerts" />
     </header>
 
-    <div class="flex flex-wrap items-center gap-2 border-b border-[#cbd5e1] pb-3">
-      <button
-        v-for="tab in availableTabs"
-        :key="tab.key"
-        type="button"
-        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] px-3.5 text-[12.5px] font-bold transition"
-        :class="
-          activeTab === tab.key
-            ? 'bg-[#243247] text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
+    <div class="flex flex-wrap items-center gap-3 border-b border-[#cbd5e1] pb-3.5">
+      <button v-for="tab in availableTabs" :key="tab.key" type="button"
+        class="inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-[12px] px-5 text-[14px] font-bold transition"
+        :class="activeTab === tab.key
+            ? 'bg-[#243247] text-white shadow-[0_2px_6px_rgba(15,23,42,0.16)]'
             : 'border border-[#cbd5e1] bg-white text-[#475569] hover:border-[#94a3b8] hover:bg-[#f8fafc] hover:text-[#0f172a]'
-        "
-        @click="activeTab = tab.key"
-      >
-        <component :is="tab.icon" :size="15" />
+          " @click="activeTab = tab.key">
+        <component :is="tab.icon" :size="17" />
         <span>{{ tab.label }}</span>
       </button>
     </div>
@@ -82,6 +76,11 @@ const availableTabs = computed(() => {
 })
 
 const activeTab = ref('enterprises')
+
+const pageTitle = computed(() => {
+  const currentTab = availableTabs.value.find((t) => t.key === activeTab.value)
+  return currentTab ? `Gestão - ${currentTab.label}` : 'Gestão'
+})
 
 watch(
   availableTabs,

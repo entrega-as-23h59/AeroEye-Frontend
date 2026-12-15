@@ -1,37 +1,39 @@
 <template>
   <section class="flex w-full flex-col gap-5">
     <header class="flex flex-wrap items-center justify-between gap-4">
-      <div class="shrink-0">
-        <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
-          {{ headerEyebrow }}
-        </span>
-        <h1 class="m-0 text-[28px] font-bold tracking-[-0.02em] text-[#0f172a]">
-          Máquinas
-        </h1>
-        <p class="mt-1 mb-0 text-[13.5px] text-[#475569]">
-          {{ headerSubtitle }}
-        </p>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="relative inline-flex items-center">
-          <Search :size="15" class="pointer-events-none absolute left-3 text-[#64748b]" />
-          <input v-model="searchQuery" type="search" placeholder="Pesquisar máquina..."
-            class="h-10 w-full min-w-0 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-9 text-[13px] text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-[border-color,box-shadow] duration-150 placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none sm:w-auto sm:min-w-[300px]" />
+      <div class="flex flex-wrap items-center gap-7">
+        <div class="shrink-0">
+          <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
+            {{ headerEyebrow }}
+          </span>
+          <h1 class="m-0 text-[28px] font-bold tracking-[-0.02em] text-[#0f172a]">
+            Máquinas
+          </h1>
+          <p class="mt-1 mb-0 text-[13.5px] text-[#475569]">
+            {{ headerSubtitle }}
+          </p>
         </div>
 
-        <button v-if="canManageMachines" type="button"
-          class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-2 text-[12.5px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc]"
-          @click="openCreateModal">
-          <span
-            class="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8]">
-            <Plus :size="14" />
-          </span>
-          <span>Nova máquina</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative inline-flex items-center">
+            <Search :size="15" class="pointer-events-none absolute left-3 text-[#64748b]" />
+            <input v-model="searchQuery" type="search" placeholder="Pesquisar máquina..."
+              class="h-10 w-full min-w-0 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-9 text-[13px] text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-[border-color,box-shadow] duration-150 placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none sm:w-auto sm:min-w-[260px]" />
+          </div>
 
-        <NotificationBell @click="openAlerts" />
+          <button v-if="canManageMachines" type="button"
+            class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-2 text-[12.5px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc]"
+            @click="openCreateModal">
+            <span
+              class="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8]">
+              <Plus :size="14" />
+            </span>
+            <span>Nova máquina</span>
+          </button>
+        </div>
       </div>
+
+      <NotificationBell />
     </header>
 
     <p v-if="feedbackError"
@@ -190,7 +192,6 @@
       </table>
     </div>
 
-    <!-- Modal de criação/edição -->
     <div v-if="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
       @click.self="closeModal">
       <div
@@ -217,7 +218,8 @@
               Código
             </label>
             <input id="machine-code" v-model="form.code" type="text" required placeholder="Ex.: LEI-M020"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none" />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
+              @input="modalInfo = ''" />
           </div>
 
           <div class="flex flex-1 flex-col gap-[5px]">
@@ -226,7 +228,8 @@
             </label>
             <input id="machine-location" v-model="form.location" type="text" required
               placeholder="Ex.: Compressor Atlas C9"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none" />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
+              @input="modalInfo = ''" />
           </div>
 
           <div class="flex flex-1 flex-col gap-[5px]">
@@ -234,7 +237,8 @@
               Fábrica
             </label>
             <select id="machine-factory" v-model.number="form.factory_id" required
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none">
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none"
+              @change="modalInfo = ''">
               <option value="" disabled>Selecione uma fábrica</option>
               <option v-for="factory in enterpriseFactories" :key="factory.id" :value="factory.id">
                 {{ factory.name }}
@@ -248,7 +252,8 @@
                 Temperatura máx. (°C)
               </label>
               <input id="machine-max-temp" v-model="form.max_temperature" type="number" step="0.1" required
-                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none" />
+                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none"
+                @input="modalInfo = ''" />
             </div>
 
             <div class="flex flex-1 flex-col gap-[5px]">
@@ -256,9 +261,16 @@
                 Ruído máx. (dB)
               </label>
               <input id="machine-max-noise" v-model="form.max_noise" type="number" step="0.1" required
-                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none" />
+                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none"
+                @input="modalInfo = ''" />
             </div>
           </div>
+
+          <p v-if="modalInfo"
+            class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af]"
+            role="status">
+            {{ modalInfo }}
+          </p>
 
           <p v-if="modalError"
             class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]">
@@ -395,7 +407,9 @@ const feedbackSuccess = ref('')
 
 const isModalOpen = ref(false)
 const editingMachineId = ref(null)
+const initialEditSnapshot = ref(null)
 const saving = ref(false)
+const modalInfo = ref('')
 const modalError = ref('')
 
 const router = useRouter()
@@ -601,8 +615,10 @@ function openCreateModal() {
   if (!canManageMachines.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
+  modalInfo.value = ''
   modalError.value = ''
   editingMachineId.value = null
+  initialEditSnapshot.value = null
   form.code = ''
   form.location = ''
   form.factory_id = getDefaultFactoryId()
@@ -615,24 +631,50 @@ function openEditModal(machine) {
   if (!canManageMachines.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
+  modalInfo.value = ''
   modalError.value = ''
   editingMachineId.value = machine.id
-  form.code = machine.code
-  form.location = machine.location
-  form.factory_id = machine.factory_id
+  form.code = machine.code ?? ''
+  form.location = machine.location ?? ''
+  form.factory_id = machine.factory_id ?? ''
   form.max_temperature = String(machine.max_temperature ?? '')
   form.max_noise = String(machine.max_noise ?? '')
+  initialEditSnapshot.value = {
+    code: String(form.code).trim(),
+    location: String(form.location).trim(),
+    factory_id: Number(form.factory_id),
+    max_temperature: String(form.max_temperature).trim(),
+    max_noise: String(form.max_noise).trim(),
+  }
   isModalOpen.value = true
 }
 
 function closeModal() {
   isModalOpen.value = false
+  modalInfo.value = ''
   modalError.value = ''
   editingMachineId.value = null
+  initialEditSnapshot.value = null
 }
 
 async function handleSaveMachine() {
+  modalInfo.value = ''
   modalError.value = ''
+
+  if (editingMachineId.value && initialEditSnapshot.value) {
+    const snap = initialEditSnapshot.value
+    const sameCode = String(form.code ?? '').trim() === snap.code
+    const sameLocation = String(form.location ?? '').trim() === snap.location
+    const sameFactory = Number(form.factory_id) === snap.factory_id
+    const sameMaxTemp = String(form.max_temperature ?? '').trim() === snap.max_temperature
+    const sameMaxNoise = String(form.max_noise ?? '').trim() === snap.max_noise
+
+    if (sameCode && sameLocation && sameFactory && sameMaxTemp && sameMaxNoise) {
+      modalInfo.value = 'Não foram detetadas alterações nos dados da máquina.'
+      return
+    }
+  }
+
   saving.value = true
 
   const payload = {

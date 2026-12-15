@@ -177,7 +177,8 @@
               Nome
             </label>
             <input id="drone-name" v-model="form.name" type="text" required placeholder="Ex.: AeroEye AE-04"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none" />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
+              @input="modalInfo = ''" />
           </div>
 
           <div class="flex flex-col gap-[5px]">
@@ -185,7 +186,8 @@
               Número de série
             </label>
             <input id="drone-serial" v-model="form.serial_number" type="text" required placeholder="Ex.: AE-LEI-004"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none" />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
+              @input="modalInfo = ''" />
           </div>
 
           <div class="flex flex-col gap-[5px]">
@@ -193,13 +195,20 @@
               Fábrica
             </label>
             <select id="drone-factory" v-model.number="form.factory_id" required
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none">
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none"
+              @change="modalInfo = ''">
               <option value="" disabled>Selecione uma fábrica</option>
               <option v-for="factory in enterpriseFactories" :key="factory.id" :value="factory.id">
                 {{ factory.name }}
               </option>
             </select>
           </div>
+
+          <p v-if="modalInfo"
+            class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af]"
+            role="status">
+            {{ modalInfo }}
+          </p>
 
           <p v-if="modalError"
             class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]">
@@ -270,7 +279,9 @@ const feedbackSuccess = ref('')
 
 const isModalOpen = ref(false)
 const editingDroneId = ref(null)
+const initialEditSnapshot = ref(null)
 const saving = ref(false)
+const modalInfo = ref('')
 const modalError = ref('')
 
 let latestLoadId = 0
@@ -331,8 +342,10 @@ function openCreateModal() {
   if (!canManageDrones.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
+  modalInfo.value = ''
   modalError.value = ''
   editingDroneId.value = null
+  initialEditSnapshot.value = null
   form.name = ''
   form.serial_number = ''
   form.factory_id = getDefaultFactoryId()
@@ -343,22 +356,44 @@ function openEditModal(drone) {
   if (!canManageDrones.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
+  modalInfo.value = ''
   modalError.value = ''
   editingDroneId.value = drone.id
-  form.name = drone.name
-  form.serial_number = drone.serial_number
-  form.factory_id = drone.factory_id
+  form.name = drone.name ?? ''
+  form.serial_number = drone.serial_number ?? ''
+  form.factory_id = drone.factory_id ?? ''
+  initialEditSnapshot.value = {
+    name: String(form.name).trim(),
+    serial_number: String(form.serial_number).trim(),
+    factory_id: Number(form.factory_id),
+  }
   isModalOpen.value = true
 }
 
 function closeModal() {
   isModalOpen.value = false
+  modalInfo.value = ''
   modalError.value = ''
   editingDroneId.value = null
+  initialEditSnapshot.value = null
 }
 
 async function handleSaveDrone() {
+  modalInfo.value = ''
   modalError.value = ''
+
+  if (editingDroneId.value && initialEditSnapshot.value) {
+    const snap = initialEditSnapshot.value
+    const sameName = String(form.name ?? '').trim() === snap.name
+    const sameSerial = String(form.serial_number ?? '').trim() === snap.serial_number
+    const sameFactory = Number(form.factory_id) === snap.factory_id
+
+    if (sameName && sameSerial && sameFactory) {
+      modalInfo.value = 'Não foram detetadas alterações nos dados do drone.'
+      return
+    }
+  }
+
   saving.value = true
 
   const payload = {

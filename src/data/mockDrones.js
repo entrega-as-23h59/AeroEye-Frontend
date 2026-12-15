@@ -10,7 +10,7 @@ import { resolveActiveUser } from './mockAuth'
 import { getAllowedFactorySet } from './mockMachines'
 
 const DRONE_WRITE_ROLES = new Set(['admin', 'manager'])
-const NON_DRONE_ROLES = new Set(['super_admin', 'technician'])
+const NON_DRONE_ROLES = new Set(['super_admin'])
 
 // Bloqueia se o perfil não puder criar, editar ou remover drones.
 function assertCanWriteDrones(user, actionLabel = 'gerir drones') {

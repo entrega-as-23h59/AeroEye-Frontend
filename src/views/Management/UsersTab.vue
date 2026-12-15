@@ -178,8 +178,8 @@
       class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
       @click.self="closeUserModal"
     >
-      <div class="w-full max-w-[440px] rounded-[16px] border border-[#cbd5e1] bg-white px-[22px] py-5 shadow-[0_18px_36px_rgba(15,23,42,0.18)]">
-        <div class="mb-4 flex items-start justify-between gap-3">
+      <div class="flex max-h-[90vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[16px] border border-[#cbd5e1] bg-white shadow-[0_18px_36px_rgba(15,23,42,0.18)]">
+        <div class="flex shrink-0 items-start justify-between gap-3 border-b border-[#e2e8f0] px-[22px] pt-5 pb-3.5">
           <div>
             <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
               EQUIPA E ACESSOS
@@ -197,7 +197,7 @@
           </button>
         </div>
 
-        <form class="flex flex-col gap-3" @submit.prevent="saveUserModal">
+        <form class="flex flex-col gap-3 overflow-y-auto px-[22px] py-4" @submit.prevent="saveUserModal">
           <div class="flex flex-col gap-1.5">
             <label for="user-photo-file" class="text-[12px] font-semibold text-[#1e293b]">
               Fotografia (opcional)
@@ -339,32 +339,85 @@
             Será enviado um email ao utilizador para definir a sua palavra-passe.
           </p>
 
-          <div v-if="isFactoryScopedUserRole" class="flex flex-col gap-1.5">
-            <span class="text-[12px] font-semibold text-[#1e293b]">Fábricas associadas</span>
-            <div
-              v-if="selectableFactoriesForUser.length > 0"
-              class="flex max-h-40 flex-col gap-1.5 overflow-y-auto rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] p-2.5"
+          <div v-if="isFactoryScopedUserRole" ref="factoryDropdownRef" class="relative flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[12px] font-semibold text-[#1e293b]">
+                Fábricas associadas
+              </span>
+              <span
+                v-if="selectedFactoriesForUser.length > 0"
+                class="rounded-full bg-[#eff6ff] px-2 py-0.5 text-[10.5px] font-semibold text-[#1d4ed8]"
+              >
+                {{ selectedFactoriesForUser.length }} {{ selectedFactoriesForUser.length === 1 ? 'selecionada' : 'selecionadas' }}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              :disabled="selectableFactoriesForUser.length === 0"
+              class="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-[11px] border bg-white px-3 py-1.5 text-left text-[12.5px] transition disabled:cursor-not-allowed disabled:bg-[#f8fafc] disabled:text-[#94a3b8]"
+              :class="
+                factoryDropdownOpen
+                  ? 'border-[#1d4ed8] ring-3 ring-[#dbeafe]'
+                  : 'border-[#cbd5e1] hover:border-[#94a3b8]'
+              "
+              @click="toggleFactoryDropdown"
             >
-              <label
+              <span class="flex items-center gap-2 truncate">
+                <Factory :size="15" class="shrink-0 text-[#1d4ed8]" />
+                <span
+                  class="truncate font-medium"
+                  :class="selectedFactoriesForUser.length > 0 ? 'text-[#0f172a]' : 'text-[#64748b]'"
+                >
+                  {{ factoryDropdownButtonLabel }}
+                </span>
+              </span>
+
+              <ChevronDown
+                :size="16"
+                class="shrink-0 text-[#64748b] transition-transform duration-150"
+                :class="factoryDropdownOpen ? 'rotate-180 text-[#1d4ed8]' : ''"
+              />
+            </button>
+
+            <div
+              v-if="factoryDropdownOpen"
+              class="z-20 mt-0.5 max-h-48 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1.5 shadow-[0_12px_24px_rgba(15,23,42,0.12)]"
+            >
+              <div
+                v-if="selectableFactoriesForUser.length === 0"
+                class="px-3 py-2.5 text-center text-[12px] text-[#64748b]"
+              >
+                Sem fábricas disponíveis para associar.
+              </div>
+
+              <button
                 v-for="factory in selectableFactoriesForUser"
                 :key="factory.id"
-                class="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-[#334155]"
+                type="button"
+                class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] transition"
+                :class="
+                  isFactorySelected(factory.id)
+                    ? 'bg-[#eff6ff] font-semibold text-[#1e40af]'
+                    : 'font-medium text-[#1e293b] hover:bg-[#f8fafc]'
+                "
+                @click="toggleFactorySelection(factory.id)"
               >
-                <input
-                  v-model="userForm.factory_ids"
-                  type="checkbox"
-                  :value="factory.id"
-                  class="h-4 w-4 accent-[#1d4ed8]"
-                />
-                <span>{{ factory.name }}</span>
-              </label>
+                <span class="flex min-w-0 items-center gap-2">
+                  <span
+                    class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition"
+                    :class="
+                      isFactorySelected(factory.id)
+                        ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white'
+                        : 'border-[#cbd5e1] bg-white text-transparent'
+                    "
+                  >
+                    <Check :size="11" />
+                  </span>
+                  <span class="truncate">{{ factory.name }}</span>
+                </span>
+              </button>
             </div>
-            <p
-              v-else
-              class="m-0 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-2 text-[11.5px] text-[#475569]"
-            >
-              Sem fábricas disponíveis para associar.
-            </p>
           </div>
 
           <p
@@ -551,8 +604,8 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Plus, SquarePen, Trash2, X } from '@lucide/vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { Check, ChevronDown, Factory, Plus, SquarePen, Trash2, X } from '@lucide/vue'
 import { getSession } from '../../data/mockAuth'
 import { useOperationsContext } from '../../composables/useOperationsContext'
 import { getEnterprises } from '../../data/mockManagement/mockEnterprise'
@@ -588,6 +641,8 @@ const factories = ref([])
 const users = ref([])
 const activeRoleTab = ref('all')
 const failedUserPhotoIds = reactive({})
+const factoryDropdownOpen = ref(false)
+const factoryDropdownRef = ref(null)
 
 const loading = ref(false)
 const deletingKey = ref(null)
@@ -660,6 +715,56 @@ const selectableFactoriesForUser = computed(() => {
     loggedManagerFactoryIds.value.has(Number(f.id))
   )
 })
+
+const selectedFactoryIdSet = computed(
+  () => new Set((userForm.factory_ids || []).map(Number))
+)
+
+const selectedFactoriesForUser = computed(() =>
+  selectableFactoriesForUser.value.filter((f) =>
+    selectedFactoryIdSet.value.has(Number(f.id))
+  )
+)
+
+const factoryDropdownButtonLabel = computed(() => {
+  if (selectableFactoriesForUser.value.length === 0) {
+    return 'Sem fábricas disponíveis'
+  }
+  if (selectedFactoriesForUser.value.length === 0) {
+    return 'Escolher fábricas...'
+  }
+  if (selectedFactoriesForUser.value.length === 1) {
+    return selectedFactoriesForUser.value[0].name
+  }
+  return `${selectedFactoriesForUser.value.length} fábricas associadas`
+})
+
+function isFactorySelected(factoryId) {
+  return selectedFactoryIdSet.value.has(Number(factoryId))
+}
+
+function toggleFactoryDropdown() {
+  if (selectableFactoriesForUser.value.length === 0) return
+  factoryDropdownOpen.value = !factoryDropdownOpen.value
+}
+
+function toggleFactorySelection(rawId) {
+  const id = Number(rawId)
+  if (!id) return
+  if (selectedFactoryIdSet.value.has(id)) {
+    userForm.factory_ids = userForm.factory_ids.filter((fid) => Number(fid) !== id)
+  } else {
+    userForm.factory_ids = [...userForm.factory_ids, id]
+  }
+}
+
+function handleOutsideFactoryDropdownClick(event) {
+  if (!factoryDropdownOpen.value) return
+  const target = event?.target
+  if (factoryDropdownRef.value && target && !factoryDropdownRef.value.contains(target)) {
+    factoryDropdownOpen.value = false
+  }
+}
 
 const selectableUserRoles = computed(() => {
   if (isSuperAdmin.value) {
@@ -862,6 +967,7 @@ function openUserModal(user = null) {
   if (user && !canEditUser(user)) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
+  factoryDropdownOpen.value = false
   userModal.error = ''
   userModal.passwordEmailNotice = ''
   userModal.sendingPasswordEmail = false
@@ -884,6 +990,7 @@ function openUserModal(user = null) {
 }
 
 function closeUserModal() {
+  factoryDropdownOpen.value = false
   userModal.open = false
   userModal.editingId = null
   userModal.passwordEmailNotice = ''
@@ -1067,6 +1174,11 @@ watch(
 )
 
 onMounted(() => {
+  document.addEventListener('click', handleOutsideFactoryDropdownClick)
   loadData()
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleOutsideFactoryDropdownClick)
 })
 </script>
