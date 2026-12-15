@@ -19,10 +19,10 @@ export const USER_ROLES = [
 ]
 
 // Permissões e âmbito de cada role na gestão de utilizadores.
+// A criação de 'admin' passa a ocorrer exclusivamente na criação da empresa.
 const FACTORY_SCOPED_ROLES = new Set(['manager', 'operator'])
 const MANAGER_MANAGED_ROLES = new Set(['operator'])
 const ADMIN_MANAGED_ROLES = new Set(['manager', 'operator'])
-const SUPER_ADMIN_MANAGED_ROLES = new Set(['admin'])
 const USER_MANAGEMENT_ROLES = new Set(['super_admin', 'admin', 'manager'])
 const VALID_ROLE_KEYS = new Set(USER_ROLES.map((r) => r.key))
 
@@ -67,10 +67,9 @@ function getAllowedFactorySetForActor(actorUser) {
 }
 
 // Verifica se 'actorUser'(quem quer fazer a ação) pode gerir
-// 'targetRole'(quem vai sofrer a ação) segundo a role.
+// 'targetRole'(quem vai sofrer a ação) segundo a role na criação/remoção.
 function isRoleAllowedForActor(actorUser, targetRole) {
   if (!actorUser || !targetRole) return false
-  if (actorUser.role === 'super_admin') return SUPER_ADMIN_MANAGED_ROLES.has(targetRole)
   if (actorUser.role === 'admin') return ADMIN_MANAGED_ROLES.has(targetRole)
   if (actorUser.role === 'manager') return MANAGER_MANAGED_ROLES.has(targetRole)
   return false
@@ -81,6 +80,9 @@ function canActorEditUser(actorUser, targetUser, actorAllowedFactorySet) {
   if (!actorUser || !targetUser) return false
   if (targetUser.role === 'technician') {
     return ['admin', 'manager'].includes(actorUser.role)
+  }
+  if (targetUser.role === 'admin') {
+    return actorUser.role === 'super_admin'
   }
   if (!isRoleAllowedForActor(actorUser, targetUser.role)) {
     return false
@@ -231,12 +233,19 @@ export async function getUsers({ enterpriseId = null, currentUser = null } = {})
     })
 }
 
-// Criar utilizador.
+// Criar utilizador (administradores são criados na criação da empresa).
 export async function createUser(payload, { currentUser = null } = {}) {
   await delay(140)
 
   const activeUser = resolveActiveUser(currentUser)
   assertCanManageUsers(activeUser)
+
+  if (activeUser.role === 'super_admin') {
+    throw new Error(
+      'Os administradores são criados diretamente ao criar uma empresa.'
+    )
+  }
+
   const actorAllowedFactorySet = getAllowedFactorySetForActor(activeUser)
 
   const name = String(payload?.name || '').trim()
@@ -251,8 +260,8 @@ export async function createUser(payload, { currentUser = null } = {}) {
     throw new Error('Preencha o nome e o email do utilizador.')
   }
 
-  if (!VALID_ROLE_KEYS.has(role)) {
-    throw new Error('Perfil de utilizador inválido.')
+  if (!VALID_ROLE_KEYS.has(role) || role === 'admin' || role === 'super_admin') {
+    throw new Error('Perfil de utilizador inválido para criação direta.')
   }
 
   const canCreateRole =
@@ -332,9 +341,11 @@ export async function updateUser(id, payload, { currentUser = null } = {}) {
   const role =
     current.role === 'technician' && payload?.role === undefined
       ? 'technician'
-      : payload?.role !== undefined
-        ? String(payload.role).trim()
-        : current.role
+      : current.role === 'admin' && payload?.role === undefined
+        ? 'admin'
+        : payload?.role !== undefined
+          ? String(payload.role).trim()
+          : current.role
 
   if (!name || !email) {
     throw new Error('Preencha o nome e o email do utilizador.')
@@ -347,7 +358,9 @@ export async function updateUser(id, payload, { currentUser = null } = {}) {
   const canAssignRole =
     current.role === 'technician' && role === 'technician'
       ? ['admin', 'manager'].includes(activeUser.role)
-      : isRoleAllowedForActor(activeUser, role)
+      : current.role === 'admin' && role === 'admin'
+        ? activeUser.role === 'super_admin'
+        : isRoleAllowedForActor(activeUser, role)
 
   if (!canAssignRole) {
     throw new Error('Não tem permissão para atribuir este perfil.')

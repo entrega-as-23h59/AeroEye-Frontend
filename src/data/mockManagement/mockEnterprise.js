@@ -10,9 +10,12 @@ import { resolveActiveUser } from '../mockAuth'
 
 const FACTORY_SCOPED_ROLES = new Set(['manager', 'operator'])
 
-// Id seguinte para adicionar a empresa.
+// Ids seguintes para adicionar a empresa e o novo administrador.
 let nextEnterpriseId =
   MOCK_ENTERPRISES.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1
+
+let nextAdminUserId =
+  MOCK_USERS.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1
 
 // Id's das empresas do user ativo(se for 'manager' ou 'operator').
 function getScopedEnterpriseIdsForUser(user) {
@@ -49,23 +52,28 @@ function assertIsAdmin(user, actionLabel = 'editar empresas') {
   }
 }
 
-// Vê se existe admin para adicionar à empresa.
+// Vê se existe admin válido associado à empresa.
 function getValidAdminOrThrow(userId, excludeEnterpriseId = null) {
   const adminUser = MOCK_USERS.find(
-    (u) => Number(u.id) === userId && u.deleted_at == null && u.role === 'admin'
+    (u) =>
+      Number(u.id) === Number(userId) &&
+      u.deleted_at == null &&
+      u.role === 'admin'
   )
   if (!adminUser) {
-    throw new Error('Selecione um utilizador válido com perfil de Administrador.')
+    throw new Error('Administrador da empresa inválido.')
   }
 
   const adminAlreadyAssigned = MOCK_ENTERPRISES.some(
     (e) =>
       e.deleted_at == null &&
       Number(e.id) !== Number(excludeEnterpriseId) &&
-      Number(e.user_id) === userId
+      Number(e.user_id) === Number(userId)
   )
   if (adminAlreadyAssigned) {
-    throw new Error(`O administrador "${adminUser.name}" já está associado a outra empresa.`)
+    throw new Error(
+      `O administrador "${adminUser.name}" já está associado a outra empresa.`
+    )
   }
 
   return adminUser
@@ -106,7 +114,7 @@ export async function getEnterprises({ currentUser = null } = {}) {
     .map(enrichEnterprise)
 }
 
-// Criar empresa.
+// Criar empresa e o respetivo utilizador administrador.
 export async function createEnterprise(payload, { currentUser = null } = {}) {
   await delay(140)
 
@@ -115,13 +123,20 @@ export async function createEnterprise(payload, { currentUser = null } = {}) {
 
   const name = String(payload?.name || '').trim()
   const code = String(payload?.code || '').trim()
-  const userId = Number(payload?.user_id)
+  const adminName = String(payload?.admin_name ?? payload?.adminName ?? '').trim()
+  const adminEmail = String(payload?.admin_email ?? payload?.adminEmail ?? '')
+    .trim()
+    .toLowerCase()
+  const adminPhotoPath =
+    payload?.admin_photo_path !== undefined && payload?.admin_photo_path !== null
+      ? String(payload.admin_photo_path).trim() || null
+      : null
 
-  if (!name || !code || !userId) {
-    throw new Error('Preencha o nome, o código e o administrador da empresa.')
+  if (!name || !code || !adminName || !adminEmail) {
+    throw new Error(
+      'Preencha o nome, o código e os dados do administrador da empresa.'
+    )
   }
-
-  getValidAdminOrThrow(userId)
 
   const duplicateCode = MOCK_ENTERPRISES.some(
     (e) =>
@@ -132,20 +147,44 @@ export async function createEnterprise(payload, { currentUser = null } = {}) {
     throw new Error(`Já existe uma empresa com o código "${code}".`)
   }
 
+  const duplicateEmail = MOCK_USERS.some(
+    (u) =>
+      u.deleted_at == null &&
+      String(u.email || '').trim().toLowerCase() === adminEmail
+  )
+  if (duplicateEmail) {
+    throw new Error(`Já existe um utilizador com o email "${adminEmail}".`)
+  }
+
   const now = getFormattedNow()
+
+  const adminUser = {
+    id: nextAdminUserId++,
+    name: adminName,
+    email: adminEmail,
+    role: 'admin',
+    password: null,
+    password_setup_pending: true,
+    photo_path: adminPhotoPath,
+    created_at: now,
+    updated_at: now,
+    deleted_at: null,
+  }
+  MOCK_USERS.push(adminUser)
+
   const enterprise = {
     id: nextEnterpriseId++,
     name,
     code,
     logo_path: null,
     description: String(payload?.description || '').trim() || null,
-    user_id: userId,
+    user_id: adminUser.id,
     created_at: now,
     updated_at: now,
     deleted_at: null,
   }
-
   MOCK_ENTERPRISES.push(enterprise)
+
   return enrichEnterprise(enterprise)
 }
 

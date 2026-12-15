@@ -10,14 +10,14 @@
       {{ feedbackSuccess }}
     </p>
 
-    <div v-if="canManageUsers">
+    <div v-if="canCreateUsers">
       <button type="button"
         class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[11px] border border-[#cbd5e1] bg-white pr-3 pl-1.5 text-[12px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#94a3b8] hover:bg-[#f8fafc]"
         @click="openUserModal()">
         <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8]">
           <Plus :size="13" />
         </span>
-        <span>{{ isSuperAdmin ? 'Novo Administrador' : 'Novo Utilizador' }}</span>
+        <span>Novo Utilizador</span>
       </button>
     </div>
 
@@ -241,11 +241,6 @@
                 <Check v-if="userForm.role === roleItem.key" :size="14" class="shrink-0 text-[#1d4ed8]" />
               </button>
             </div>
-
-            <span v-if="isSuperAdmin && userModal.editingId && userForm.role !== 'admin'"
-              class="text-[11px] font-medium text-[#b45309]">
-              Ao guardar com perfil "{{ getRoleLabel(userForm.role) }}", este utilizador deixa de ser Administrador.
-            </span>
           </div>
 
           <div v-if="userModal.editingId"
@@ -488,6 +483,10 @@ const canManageUsers = computed(() =>
   ['super_admin', 'admin', 'manager'].includes(currentSessionUser.value?.role)
 )
 
+const canCreateUsers = computed(() =>
+  ['admin', 'manager'].includes(currentSessionUser.value?.role)
+)
+
 const enterprises = ref([])
 const factories = ref([])
 const users = ref([])
@@ -599,11 +598,6 @@ const factoryDropdownButtonLabel = computed(() => {
 
 const selectableUserRoles = computed(() => {
   if (isSuperAdmin.value) {
-    if (userModal.editingId) {
-      return USER_ROLES.filter((r) =>
-        ['admin', 'manager', 'operator'].includes(r.key)
-      )
-    }
     return USER_ROLES.filter((r) => r.key === 'admin')
   }
   if (isAdmin.value) {
@@ -613,7 +607,7 @@ const selectableUserRoles = computed(() => {
 })
 
 const isRoleDropdownDisabled = computed(
-  () => (isSuperAdmin.value && !userModal.editingId) || selectableUserRoles.value.length <= 1
+  () => isSuperAdmin.value || selectableUserRoles.value.length <= 1
 )
 
 const selectedUserRoleLabel = computed(() => getRoleLabel(userForm.role))
@@ -817,9 +811,11 @@ async function loadData({ silent = false } = {}) {
       : currentSessionUser.value?.enterprise_id ?? selectedEnterpriseId.value
 
     const [loadedUsers, loadedFactories, loadedEnterprises] = await Promise.all([
-      getUsers({ enterpriseId }),
-      getFactories({ enterpriseId }),
-      isSuperAdmin.value ? getEnterprises() : Promise.resolve([]),
+      getUsers({ enterpriseId, currentUser: currentSessionUser.value }),
+      getFactories({ enterpriseId, currentUser: currentSessionUser.value }),
+      isSuperAdmin.value
+        ? getEnterprises({ currentUser: currentSessionUser.value })
+        : Promise.resolve([]),
     ])
 
     if (requestId !== latestLoadId) return
@@ -843,6 +839,8 @@ async function loadData({ silent = false } = {}) {
 }
 
 function openUserModal(user = null) {
+  if (!user && !canCreateUsers.value) return
+
   feedbackError.value = ''
   feedbackSuccess.value = ''
   roleDropdownOpen.value = false
@@ -857,14 +855,14 @@ function openUserModal(user = null) {
   if (user) {
     userForm.name = user.name ?? ''
     userForm.email = user.email ?? ''
-    userForm.role = user.role ?? (isSuperAdmin.value ? 'admin' : 'operator')
+    userForm.role = user.role ?? 'operator'
     userForm.photo_path = getUserPhotoUrl(user)
     userForm.photo_file = null
     userForm.factory_ids = [...(user.factory_ids || []).map(Number)]
   } else {
     userForm.name = ''
     userForm.email = ''
-    userForm.role = isSuperAdmin.value ? 'admin' : 'operator'
+    userForm.role = 'operator'
     userForm.photo_path = ''
     userForm.photo_file = null
 
@@ -908,6 +906,11 @@ async function sendPasswordResetEmail() {
 async function saveUserModal() {
   userModal.error = ''
 
+  if (!userModal.editingId && !canCreateUsers.value) {
+    userModal.error = 'Os administradores são criados diretamente ao criar uma empresa.'
+    return
+  }
+
   if (isFactoryScopedUserRole.value && userForm.factory_ids.length === 0) {
     userModal.error = 'Selecione pelo menos uma fábrica associada.'
     return
@@ -927,13 +930,17 @@ async function saveUserModal() {
 
   try {
     if (userModal.editingId) {
-      const updated = await updateUser(userModal.editingId, payload)
+      const updated = await updateUser(userModal.editingId, payload, {
+        currentUser: currentSessionUser.value,
+      })
       users.value = users.value.map((u) =>
         Number(u.id) === Number(userModal.editingId) ? { ...u, ...updated } : u
       )
       feedbackSuccess.value = `Utilizador "${userForm.name}" atualizado.`
     } else {
-      const created = await createUser(payload)
+      const created = await createUser(payload, {
+        currentUser: currentSessionUser.value,
+      })
       users.value = [...users.value, created]
       feedbackSuccess.value = `Utilizador "${userForm.name}" criado.`
     }
@@ -983,7 +990,7 @@ async function handleDeleteUser(user) {
 
   deletingKey.value = `user-${user.id}`
   try {
-    await deleteUser(user.id)
+    await deleteUser(user.id, { currentUser: currentSessionUser.value })
     users.value = users.value.filter((u) => Number(u.id) !== Number(user.id))
     feedbackSuccess.value = `Utilizador "${user.name}" removido.`
     await Promise.all([loadData({ silent: true }), refreshSummary()])
@@ -1000,16 +1007,16 @@ async function confirmReplaceAndDeleteAdmin() {
   replaceAdminModal.saving = true
 
   try {
-    await replaceAndDeleteAdminUser({
-      oldUserId: replaceAdminModal.targetUser.id,
-      enterpriseId: replaceAdminModal.enterprise.id,
-      newAdmin: {
+    await replaceAndDeleteAdminUser(
+      replaceAdminModal.targetUser.id,
+      {
         name: replaceAdminForm.name,
         email: replaceAdminForm.email,
         photo_path: replaceAdminForm.photo_path,
         photo_file: replaceAdminForm.photo_file,
       },
-    })
+      { currentUser: currentSessionUser.value }
+    )
     const oldName = replaceAdminModal.targetUser.name
     const newName = replaceAdminForm.name
     closeReplaceAdminModal()
