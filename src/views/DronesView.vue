@@ -323,6 +323,21 @@
         </form>
       </div>
     </div>
+
+    <ConfirmActionModal
+      v-model:open="actionConfirm.open"
+      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO SENSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
+      :title="actionConfirm.mode === 'delete' ? 'Remover drone' : 'Guardar alterações do drone'"
+      :message="actionConfirm.mode === 'delete'
+        ? `Tem a certeza de que pretende remover o drone &quot;${actionConfirm.drone?.name || ''}&quot; (${actionConfirm.drone?.serial_number || ''})?`
+        : `Tem a certeza de que pretende guardar as alterações efetuadas no drone &quot;${form.name}&quot;?`"
+      :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'"
+      cancel-text="Cancelar"
+      :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'"
+      :loading="actionConfirm.loading"
+      :variant="actionConfirm.mode === 'delete' ? 'danger' : 'warning'"
+      @confirm="executeConfirmedAction"
+    />
   </section>
 </template>
 
@@ -352,6 +367,7 @@ import {
   updateDrone,
 } from '../data/mockDrones'
 import NotificationBell from '../components/NotificationBell.vue'
+import ConfirmActionModal from '../components/ConfirmActionModal.vue'
 
 const PAGE_SIZE = 50
 
@@ -382,6 +398,13 @@ const initialEditSnapshot = ref(null)
 const saving = ref(false)
 const modalInfo = ref('')
 const modalError = ref('')
+
+const actionConfirm = reactive({
+  open: false,
+  mode: 'edit', // 'edit' | 'delete'
+  loading: false,
+  drone: null,
+})
 
 let latestLoadId = 0
 
@@ -547,6 +570,11 @@ async function handleSaveDrone() {
       modalInfo.value = 'Não foram detetadas alterações nos dados do drone.'
       return
     }
+
+    actionConfirm.mode = 'edit'
+    actionConfirm.drone = null
+    actionConfirm.open = true
+    return
   }
 
   saving.value = true
@@ -558,17 +586,9 @@ async function handleSaveDrone() {
   }
 
   try {
-    if (editingDroneId.value) {
-      const updatedDrone = await updateDrone(editingDroneId.value, payload)
-      drones.value = drones.value.map((d) =>
-        Number(d.id) === Number(editingDroneId.value) ? updatedDrone : d
-      )
-      feedbackSuccess.value = `Drone "${form.name}" atualizado.`
-    } else {
-      const createdDrone = await createDrone(payload)
-      drones.value = [...drones.value, createdDrone]
-      feedbackSuccess.value = `Drone "${form.name}" criado.`
-    }
+    const createdDrone = await createDrone(payload)
+    drones.value = [...drones.value, createdDrone]
+    feedbackSuccess.value = `Drone "${form.name}" criado.`
     closeModal()
     await loadDrones({ silent: true })
   } catch (err) {
@@ -578,25 +598,67 @@ async function handleSaveDrone() {
   }
 }
 
-async function handleDelete(drone) {
+function handleDelete(drone) {
   if (!canManageDrones.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
 
-  const confirmed = window.confirm(
-    `Tem a certeza de que pretende remover o drone "${drone.name}" (${drone.serial_number})?`
-  )
-  if (!confirmed) return
+  actionConfirm.mode = 'delete'
+  actionConfirm.drone = drone
+  actionConfirm.open = true
+}
+
+async function executeConfirmedAction() {
+  actionConfirm.loading = true
+
+  if (actionConfirm.mode === 'edit') {
+    saving.value = true
+    const payload = {
+      name: form.name,
+      serial_number: form.serial_number,
+      factory_id: form.factory_id,
+    }
+
+    try {
+      const updatedDrone = await updateDrone(editingDroneId.value, payload)
+      drones.value = drones.value.map((d) =>
+        Number(d.id) === Number(editingDroneId.value) ? updatedDrone : d
+      )
+      feedbackSuccess.value = `Drone "${form.name}" atualizado.`
+      actionConfirm.open = false
+      closeModal()
+      await loadDrones({ silent: true })
+    } catch (err) {
+      actionConfirm.open = false
+      modalError.value = err?.message || 'Não foi possível guardar o drone.'
+    } finally {
+      saving.value = false
+      actionConfirm.loading = false
+    }
+    return
+  }
+
+  const drone = actionConfirm.drone
+  if (!canManageDrones.value || !drone) {
+    actionConfirm.loading = false
+    actionConfirm.open = false
+    return
+  }
 
   deletingId.value = drone.id
   try {
     await deleteDrone(drone.id)
     drones.value = drones.value.filter((d) => Number(d.id) !== Number(drone.id))
     feedbackSuccess.value = `Drone "${drone.name}" removido.`
+    actionConfirm.open = false
+    actionConfirm.drone = null
     await loadDrones({ silent: true })
   } catch (err) {
+    actionConfirm.open = false
+    actionConfirm.drone = null
     feedbackError.value = err?.message || 'Não foi possível remover o drone.'
   } finally {
+    actionConfirm.loading = false
     deletingId.value = null
   }
 }

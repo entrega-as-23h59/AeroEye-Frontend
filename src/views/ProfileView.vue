@@ -67,6 +67,7 @@
             type="text"
             required
             class="h-9 w-full rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+            @input="infoMessage = ''"
           />
         </div>
 
@@ -80,6 +81,7 @@
             type="email"
             required
             class="h-9 w-full rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+            @input="infoMessage = ''"
           />
         </div>
 
@@ -113,6 +115,14 @@
         </div>
 
         <p
+          v-if="infoMessage"
+          class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3.5 py-2 text-[12px] font-semibold text-[#1e40af] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
+          role="status"
+        >
+          {{ infoMessage }}
+        </p>
+
+        <p
           v-if="errorMessage"
           class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3.5 py-2 text-[12px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300"
         >
@@ -137,6 +147,19 @@
         </div>
       </form>
     </div>
+
+    <ConfirmActionModal
+      v-model:open="saveConfirmOpen"
+      eyebrow="CONFIRMAR ALTERAÇÕES"
+      title="Guardar alterações do perfil"
+      message="Tem a certeza de que pretende guardar as alterações efetuadas nos seus dados de perfil?"
+      confirm-text="Sim, guardar"
+      cancel-text="Cancelar"
+      loading-text="A guardar..."
+      :loading="isSaving"
+      variant="warning"
+      @confirm="executeSaveProfile"
+    />
   </section>
 </template>
 
@@ -147,14 +170,18 @@ import {
   requestOwnPasswordReset,
   updateOwnProfile,
 } from '../data/mockProfile'
+import ConfirmActionModal from '../components/ConfirmActionModal.vue'
 
 const fileInputRef = ref(null)
 const isSaving = ref(false)
 const isSendingReset = ref(false)
+const infoMessage = ref('')
 const errorMessage = ref('')
 const successMessage = ref('')
 const passwordResetMessage = ref('')
 const photoLoadError = ref(false)
+const saveConfirmOpen = ref(false)
+const initialProfileSnapshot = ref(null)
 
 const form = reactive({
   name: '',
@@ -199,17 +226,24 @@ function handlePhotoSelected(event) {
   const reader = new FileReader()
   reader.onload = () => {
     form.photo_path = String(reader.result || '')
+    infoMessage.value = ''
   }
   reader.readAsDataURL(file)
 }
 
 async function loadProfile() {
   errorMessage.value = ''
+  infoMessage.value = ''
   try {
     const user = await getOwnProfile()
     form.name = user.name || ''
     form.email = user.email || ''
     form.photo_path = user.photo_path ?? null
+    initialProfileSnapshot.value = {
+      name: String(form.name).trim(),
+      email: String(form.email).trim().toLowerCase(),
+      photo_path: form.photo_path ?? null,
+    }
   } catch (err) {
     errorMessage.value = err?.message || 'Não foi possível carregar o perfil.'
   }
@@ -217,6 +251,7 @@ async function loadProfile() {
 
 async function handleSendPasswordReset() {
   errorMessage.value = ''
+  infoMessage.value = ''
   passwordResetMessage.value = ''
   isSendingReset.value = true
 
@@ -231,8 +266,30 @@ async function handleSendPasswordReset() {
   }
 }
 
-async function handleSave() {
+function handleSave() {
   errorMessage.value = ''
+  infoMessage.value = ''
+  successMessage.value = ''
+
+  if (initialProfileSnapshot.value) {
+    const snap = initialProfileSnapshot.value
+    const sameName = String(form.name ?? '').trim() === snap.name
+    const sameEmail = String(form.email ?? '').trim().toLowerCase() === snap.email
+    const samePhoto = (form.photo_path ?? null) === (snap.photo_path ?? null)
+
+    if (sameName && sameEmail && samePhoto) {
+      infoMessage.value = 'Não foram detetadas alterações nos dados do perfil.'
+      return
+    }
+  }
+
+  saveConfirmOpen.value = true
+}
+
+async function executeSaveProfile() {
+  if (isSaving.value) return
+  errorMessage.value = ''
+  infoMessage.value = ''
   successMessage.value = ''
   isSaving.value = true
 
@@ -246,10 +303,17 @@ async function handleSave() {
     form.name = updated.name
     form.email = updated.email
     form.photo_path = updated.photo_path ?? null
+    initialProfileSnapshot.value = {
+      name: String(form.name).trim(),
+      email: String(form.email).trim().toLowerCase(),
+      photo_path: form.photo_path ?? null,
+    }
     successMessage.value = 'Perfil atualizado com sucesso.'
+    saveConfirmOpen.value = false
 
     window.dispatchEvent(new Event('aeroeye:profile-updated'))
   } catch (err) {
+    saveConfirmOpen.value = false
     errorMessage.value = err?.message || 'Não foi possível guardar o perfil.'
   } finally {
     isSaving.value = false

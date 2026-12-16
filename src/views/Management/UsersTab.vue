@@ -108,7 +108,7 @@
                 :disabled="deletingKey === `user-${user.id}`"
                 class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
                 @click="openUserModal(user)">
-                <Pencil :size="13" />
+                <SquarePen :size="13" />
                 Editar
               </button>
               <button v-if="canDeleteUser(user)" type="button" title="Remover utilizador"
@@ -194,7 +194,8 @@
               Nome
             </label>
             <input id="user-name" v-model="userForm.name" type="text" required placeholder="Ex.: Daniel Santana"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="userModal.info = ''" />
           </div>
 
           <div class="flex flex-col gap-1">
@@ -202,7 +203,8 @@
               Email
             </label>
             <input id="user-email" v-model="userForm.email" type="email" required placeholder="utilizador@aeroeye.pt"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="userModal.info = ''" />
           </div>
 
           <div ref="roleDropdownRef" class="relative flex flex-col gap-1">
@@ -327,6 +329,12 @@
             </div>
           </div>
 
+          <p v-if="userModal.info"
+            class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
+            role="status">
+            {{ userModal.info }}
+          </p>
+
           <p v-if="userModal.error"
             class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-2 text-[12px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
             {{ userModal.error }}
@@ -448,6 +456,21 @@
         </form>
       </div>
     </div>
+
+    <ConfirmActionModal
+      v-model:open="actionConfirm.open"
+      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO SENSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
+      :title="actionConfirm.mode === 'delete' ? 'Remover utilizador' : 'Guardar alterações do utilizador'"
+      :message="actionConfirm.mode === 'delete'
+        ? `Tem a certeza de que pretende remover o utilizador &quot;${actionConfirm.user?.name || ''}&quot; (${actionConfirm.user?.email || ''})?`
+        : `Tem a certeza de que pretende guardar as alterações efetuadas no utilizador &quot;${userForm.name}&quot;?`"
+      :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'"
+      cancel-text="Cancelar"
+      :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'"
+      :loading="actionConfirm.loading"
+      :variant="actionConfirm.mode === 'delete' ? 'danger' : 'warning'"
+      @confirm="executeConfirmedAction"
+    />
   </div>
 </template>
 
@@ -467,6 +490,7 @@ import {
   requestUserPasswordResetEmail,
   updateUser,
 } from '../../data/mockManagement/mockUsers'
+import ConfirmActionModal from '../../components/ConfirmActionModal.vue'
 
 const PAGE_SIZE = 50
 
@@ -513,10 +537,19 @@ let latestLoadId = 0
 const userModal = reactive({
   open: false,
   editingId: null,
+  initialSnapshot: null,
   saving: false,
   sendingPasswordEmail: false,
   passwordEmailNotice: '',
+  info: '',
   error: '',
+})
+
+const actionConfirm = reactive({
+  open: false,
+  mode: 'edit', // 'edit' | 'delete'
+  loading: false,
+  user: null,
 })
 
 const userForm = reactive({
@@ -691,6 +724,7 @@ function toggleRoleDropdown() {
 
 function selectUserRole(roleKey) {
   userForm.role = roleKey
+  userModal.info = ''
   roleDropdownOpen.value = false
 }
 
@@ -708,6 +742,7 @@ function toggleFactorySelection(rawId) {
   } else {
     userForm.factory_ids = [...userForm.factory_ids, id]
   }
+  userModal.info = ''
 }
 
 function handleOutsideDropdownClick(event) {
@@ -777,6 +812,7 @@ function triggerUserPhotoPicker() {
 function handleUserPhotoFileChange(event) {
   const file = event?.target?.files?.[0]
   if (!file) return
+  userModal.info = ''
   userForm.photo_file = file
   const reader = new FileReader()
   reader.onload = () => {
@@ -798,6 +834,10 @@ function handleReplaceAdminPhotoFileChange(event) {
     replaceAdminForm.photo_path = String(reader.result || '')
   }
   reader.readAsDataURL(file)
+}
+
+function normalizeFactoryIds(ids) {
+  return [...new Set((ids || []).map(Number).filter(Boolean))].sort((a, b) => a - b)
 }
 
 async function loadData({ silent = false } = {}) {
@@ -852,6 +892,7 @@ function openUserModal(user = null) {
   userModal.saving = false
   userModal.sendingPasswordEmail = false
   userModal.passwordEmailNotice = ''
+  userModal.info = ''
   userModal.error = ''
 
   if (user) {
@@ -861,7 +902,15 @@ function openUserModal(user = null) {
     userForm.photo_path = getUserPhotoUrl(user)
     userForm.photo_file = null
     userForm.factory_ids = [...(user.factory_ids || []).map(Number)]
+    userModal.initialSnapshot = {
+      name: String(userForm.name).trim(),
+      email: String(userForm.email).trim(),
+      role: String(userForm.role),
+      photo_path: String(userForm.photo_path),
+      factory_ids: normalizeFactoryIds(userForm.factory_ids),
+    }
   } else {
+    userModal.initialSnapshot = null
     userForm.name = ''
     userForm.email = ''
     userForm.role = 'operator'
@@ -883,6 +932,8 @@ function openUserModal(user = null) {
 function closeUserModal() {
   userModal.open = false
   userModal.editingId = null
+  userModal.initialSnapshot = null
+  userModal.info = ''
   userModal.error = ''
   userModal.passwordEmailNotice = ''
   roleDropdownOpen.value = false
@@ -906,6 +957,7 @@ async function sendPasswordResetEmail() {
 }
 
 async function saveUserModal() {
+  userModal.info = ''
   userModal.error = ''
 
   if (!userModal.editingId && !canCreateUsers.value) {
@@ -915,6 +967,31 @@ async function saveUserModal() {
 
   if (isFactoryScopedUserRole.value && userForm.factory_ids.length === 0) {
     userModal.error = 'Selecione pelo menos uma fábrica associada.'
+    return
+  }
+
+  if (userModal.editingId) {
+    const snap = userModal.initialSnapshot
+    const nextFactories = isFactoryScopedUserRole.value
+      ? normalizeFactoryIds(userForm.factory_ids)
+      : []
+    const sameName = String(userForm.name ?? '').trim() === (snap?.name ?? '')
+    const sameEmail = String(userForm.email ?? '').trim() === (snap?.email ?? '')
+    const sameRole = String(userForm.role) === (snap?.role ?? '')
+    const samePhoto =
+      !userForm.photo_file &&
+      String(userForm.photo_path ?? '') === (snap?.photo_path ?? '')
+    const sameFactories =
+      JSON.stringify(nextFactories) === JSON.stringify(snap?.factory_ids ?? [])
+
+    if (snap && sameName && sameEmail && sameRole && samePhoto && sameFactories) {
+      userModal.info = 'Não foram detetadas alterações nos dados do utilizador.'
+      return
+    }
+
+    actionConfirm.mode = 'edit'
+    actionConfirm.user = null
+    actionConfirm.open = true
     return
   }
 
@@ -931,21 +1008,11 @@ async function saveUserModal() {
   }
 
   try {
-    if (userModal.editingId) {
-      const updated = await updateUser(userModal.editingId, payload, {
-        currentUser: currentSessionUser.value,
-      })
-      users.value = users.value.map((u) =>
-        Number(u.id) === Number(userModal.editingId) ? { ...u, ...updated } : u
-      )
-      feedbackSuccess.value = `Utilizador "${userForm.name}" atualizado.`
-    } else {
-      const created = await createUser(payload, {
-        currentUser: currentSessionUser.value,
-      })
-      users.value = [...users.value, created]
-      feedbackSuccess.value = `Utilizador "${userForm.name}" criado.`
-    }
+    const created = await createUser(payload, {
+      currentUser: currentSessionUser.value,
+    })
+    users.value = [...users.value, created]
+    feedbackSuccess.value = `Utilizador "${userForm.name}" criado.`
     closeUserModal()
     await Promise.all([loadData({ silent: true }), refreshSummary()])
   } catch (err) {
@@ -985,20 +1052,69 @@ async function handleDeleteUser(user) {
     }
   }
 
-  const confirmed = window.confirm(
-    `Tem a certeza de que pretende remover o utilizador "${user.name}" (${user.email})?`
-  )
-  if (!confirmed) return
+  actionConfirm.mode = 'delete'
+  actionConfirm.user = user
+  actionConfirm.open = true
+}
 
-  deletingKey.value = `user-${user.id}`
+async function executeConfirmedAction() {
+  actionConfirm.loading = true
+
+  if (actionConfirm.mode === 'edit') {
+    userModal.saving = true
+    const payload = {
+      name: userForm.name,
+      email: userForm.email,
+      role: userForm.role,
+      photo_path: userForm.photo_path,
+      photo_file: userForm.photo_file,
+      factory_ids: isFactoryScopedUserRole.value ? userForm.factory_ids : [],
+      enterprise_id: currentSessionUser.value?.enterprise_id ?? selectedEnterpriseId.value,
+    }
+
+    try {
+      const updated = await updateUser(userModal.editingId, payload, {
+        currentUser: currentSessionUser.value,
+      })
+      users.value = users.value.map((u) =>
+        Number(u.id) === Number(userModal.editingId) ? { ...u, ...updated } : u
+      )
+      feedbackSuccess.value = `Utilizador "${userForm.name}" atualizado.`
+      actionConfirm.open = false
+      closeUserModal()
+      await Promise.all([loadData({ silent: true }), refreshSummary()])
+    } catch (err) {
+      actionConfirm.open = false
+      userModal.error = err?.message || 'Não foi possível guardar o utilizador.'
+    } finally {
+      userModal.saving = false
+      actionConfirm.loading = false
+    }
+    return
+  }
+
+  const user = actionConfirm.user
+  if (!canDeleteUser(user)) {
+    actionConfirm.loading = false
+    actionConfirm.open = false
+    return
+  }
+
+  const key = `user-${user.id}`
+  deletingKey.value = key
   try {
     await deleteUser(user.id, { currentUser: currentSessionUser.value })
     users.value = users.value.filter((u) => Number(u.id) !== Number(user.id))
     feedbackSuccess.value = `Utilizador "${user.name}" removido.`
+    actionConfirm.open = false
+    actionConfirm.user = null
     await Promise.all([loadData({ silent: true }), refreshSummary()])
   } catch (err) {
+    actionConfirm.open = false
+    actionConfirm.user = null
     feedbackError.value = err?.message || 'Não foi possível remover o utilizador.'
   } finally {
+    actionConfirm.loading = false
     deletingKey.value = null
   }
 }

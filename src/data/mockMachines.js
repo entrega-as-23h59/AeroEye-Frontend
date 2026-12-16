@@ -86,6 +86,7 @@ function enrichMachine(machine) {
 
   return {
     ...machine,
+    qr_code: machine.qr_code ?? null,
     factory_name: factory ? factory.name : 'Sem fábrica',
     temperature: latest ? latest.registered_temperature : null,
     noise: latest ? latest.registered_noise : null,
@@ -194,6 +195,7 @@ export async function createMachine(payload = {}) {
     location,
     max_temperature: maxTemperature,
     max_noise: maxNoise,
+    qr_code: payload?.qr_code ?? null,
     created_at: now,
     updated_at: now,
     deleted_at: null,

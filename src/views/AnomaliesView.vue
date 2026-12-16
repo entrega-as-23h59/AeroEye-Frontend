@@ -417,6 +417,19 @@
         </div>
       </div>
     </div>
+
+    <ConfirmActionModal
+      v-model:open="actionConfirm.open"
+      :eyebrow="confirmEyebrow"
+      :title="confirmTitle"
+      :message="confirmMessage"
+      :confirm-text="confirmButtonText"
+      cancel-text="Cancelar"
+      :loading-text="confirmLoadingText"
+      :loading="actionConfirm.loading"
+      :variant="confirmVariant"
+      @confirm="executeConfirmedAction"
+    />
   </section>
 </template>
 
@@ -443,6 +456,7 @@ import { getAnomalies, updateAnomaly } from '../data/mockAnomalies'
 import { createUser, updateUser } from '../data/mockManagement/mockUsers'
 import { getSession } from '../data/mockAuth'
 import NotificationBell from '../components/NotificationBell.vue'
+import ConfirmActionModal from '../components/ConfirmActionModal.vue'
 
 const PAGE_SIZE = 50
 const MEDIA_ANOMALY_TYPES = new Set(['oil', 'smoke'])
@@ -513,6 +527,15 @@ const technicianForm = reactive({
   email: '',
 })
 
+const actionConfirm = reactive({
+  open: false,
+  mode: 'edit_tech', // 'edit_tech' | 'remove_tech' | 'change_status'
+  loading: false,
+  anomaly: null,
+  nextStatus: null,
+  techPayload: null,
+})
+
 let latestLoadId = 0
 let highlightTimer = null
 
@@ -572,6 +595,54 @@ const headerSubtitle = computed(() => {
   return `Visão de ${count} ${count === 1 ? 'fábrica' : 'fábricas'} em ${enterpriseName}.`
 })
 
+const confirmEyebrow = computed(() => {
+  if (actionConfirm.mode === 'remove_tech') return 'AÇÃO SENSÍVEL'
+  if (actionConfirm.mode === 'change_status') {
+    return actionConfirm.nextStatus === 'resolved' ? 'RESOLVER ANOMALIA' : 'ALTERAR ESTADO'
+  }
+  return 'CONFIRMAR ALTERAÇÕES'
+})
+
+const confirmTitle = computed(() => {
+  if (actionConfirm.mode === 'remove_tech') return 'Remover técnico atribuído'
+  if (actionConfirm.mode === 'change_status') {
+    return actionConfirm.nextStatus === 'resolved'
+      ? 'Marcar anomalia como resolvida'
+      : 'Alterar estado da anomalia'
+  }
+  return 'Guardar alterações do técnico'
+})
+
+const confirmMessage = computed(() => {
+  const anomalyLabel = actionConfirm.anomaly ? getAnomalyLabel(actionConfirm.anomaly) : 'esta anomalia'
+  if (actionConfirm.mode === 'remove_tech') {
+    return `Tem a certeza de que pretende remover o técnico &quot;${actionConfirm.anomaly?.technician_name || ''}&quot; de ${anomalyLabel}?`
+  }
+  if (actionConfirm.mode === 'change_status') {
+    const statusLabel = formatStatusLabel(actionConfirm.nextStatus)
+    return `Tem a certeza de que pretende alterar o estado de ${anomalyLabel} para &quot;${statusLabel}&quot;?`
+  }
+  return `Tem a certeza de que pretende guardar as alterações nos dados do técnico &quot;${actionConfirm.techPayload?.name || technicianForm.name}&quot;?`
+})
+
+const confirmButtonText = computed(() => {
+  if (actionConfirm.mode === 'remove_tech') return 'Sim, remover'
+  return 'Sim, guardar'
+})
+
+const confirmLoadingText = computed(() => {
+  if (actionConfirm.mode === 'remove_tech') return 'A remover...'
+  return 'A guardar...'
+})
+
+const confirmVariant = computed(() => {
+  if (actionConfirm.mode === 'remove_tech') return 'danger'
+  if (actionConfirm.mode === 'change_status' && actionConfirm.nextStatus === 'resolved') {
+    return 'neutral'
+  }
+  return 'warning'
+})
+
 function setRowStatusDropdownRef(id, el) {
   if (el) {
     rowStatusDropdownRefs.set(Number(id), el)
@@ -596,7 +667,6 @@ function selectTypeFilter(value) {
 
 function getStatusOptionsForAnomaly(anomaly) {
   if (anomaly.status === 'verified') {
-    // Em "verified", só pode voltar para "detected" (passa a "assigned" ao atribuir técnico)
     return allStatusOptions.filter((o) =>
       ['verified', 'detected'].includes(o.value)
     )
@@ -611,14 +681,12 @@ function getStatusOptionsForAnomaly(anomaly) {
     return allStatusOptions.filter((o) => o.value === anomaly.status)
   }
 
-  // Em "detected" (admin / manager): pode passar a "verified" (nunca manualmente para "assigned")
   if (anomaly.status === 'detected') {
     return allStatusOptions.filter((o) =>
       ['detected', 'verified'].includes(o.value)
     )
   }
 
-  // A partir de "assigned" para a frente (admin / manager): pode avançar para "in_progress" ou "resolved"
   return allStatusOptions.filter((o) =>
     [anomaly.status, 'in_progress', 'resolved'].includes(o.value)
   )
@@ -753,51 +821,44 @@ async function handleSubmitTechnicianModal() {
 
   technicianModal.info = ''
   technicianModal.error = ''
+
+  if (technicianModal.mode === 'edit' && anomaly.technician_id) {
+    const currentName = String(anomaly.technician_name || '').trim()
+    const nextName = String(technicianForm.name || '').trim()
+    const nextEmail = String(technicianForm.email || '').trim().toLowerCase()
+
+    if (!nextName) {
+      technicianModal.error = 'Preencha o nome do técnico.'
+      return
+    }
+
+    const nameChanged = nextName !== currentName
+    const emailChanged = Boolean(nextEmail)
+
+    if (!nameChanged && !emailChanged) {
+      technicianModal.info = 'Não foram detetadas alterações nos dados do técnico.'
+      return
+    }
+
+    const payload = { name: nextName }
+    if (emailChanged) {
+      payload.email = nextEmail
+    }
+
+    actionConfirm.mode = 'edit_tech'
+    actionConfirm.anomaly = anomaly
+    actionConfirm.nextStatus = null
+    actionConfirm.techPayload = payload
+    actionConfirm.open = true
+    return
+  }
+
   technicianModal.saving = true
   updatingId.value = anomaly.id
 
   const label = getAnomalyLabel(anomaly)
 
   try {
-    if (technicianModal.mode === 'edit' && anomaly.technician_id) {
-      const currentName = String(anomaly.technician_name || '').trim()
-      const nextName = String(technicianForm.name || '').trim()
-      const nextEmail = String(technicianForm.email || '').trim().toLowerCase()
-
-      if (!nextName) {
-        technicianModal.error = 'Preencha o nome do técnico.'
-        return
-      }
-
-      const nameChanged = nextName !== currentName
-      const emailChanged = Boolean(nextEmail)
-
-      if (!nameChanged && !emailChanged) {
-        technicianModal.info = 'Não foram detetadas alterações nos dados do técnico.'
-        return
-      }
-
-      const payload = { name: nextName }
-      if (emailChanged) {
-        payload.email = nextEmail
-      }
-
-      const updatedTech = await updateUser(anomaly.technician_id, payload)
-
-      anomalies.value = anomalies.value.map((a) =>
-        a.id === anomaly.id
-          ? { ...a, technician_name: updatedTech?.name ?? nextName }
-          : a
-      )
-
-      closeTechnicianModal()
-      feedbackSuccess.value = updatedTech?.email_changed
-        ? `Dados do técnico "${updatedTech.name}" atualizados. Foi enviada notificação e link de definição de palavra-passe para ${updatedTech.email}.`
-        : `Dados do técnico "${updatedTech?.name ?? nextName}" atualizados.`
-      await loadAnomalies({ silent: true })
-      return
-    }
-
     const createdTech = await createUser({
       name: technicianForm.name,
       email: technicianForm.email,
@@ -819,58 +880,101 @@ async function handleSubmitTechnicianModal() {
   }
 }
 
-async function handleRemoveTechnician(anomaly) {
+function handleRemoveTechnician(anomaly) {
   if (!canAssignTechnician.value || anomaly.is_resolved) return
 
   openDropdownKey.value = null
   feedbackError.value = ''
   feedbackSuccess.value = ''
-  updatingId.value = anomaly.id
 
-  const label = getAnomalyLabel(anomaly)
-
-  try {
-    await updateAnomaly(anomaly.id, {
-      technicianId: null,
-    })
-    feedbackSuccess.value = `Associação de técnico removida de "${label}". Estado atualizado para Verificada.`
-    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
-  } catch (err) {
-    feedbackError.value = err?.message || 'Não foi possível remover o técnico.'
-    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
-  } finally {
-    updatingId.value = null
-  }
+  actionConfirm.mode = 'remove_tech'
+  actionConfirm.anomaly = anomaly
+  actionConfirm.nextStatus = null
+  actionConfirm.techPayload = null
+  actionConfirm.open = true
 }
 
-async function handleRowStatusSelect(anomaly, nextStatus) {
+function handleRowStatusSelect(anomaly, nextStatus) {
   openDropdownKey.value = null
   if (nextStatus === anomaly.status) return
-  await handleStatusChange(anomaly, nextStatus)
-}
-
-async function handleStatusChange(anomaly, nextStatus) {
   if (!canChangeStatus.value) return
 
   feedbackError.value = ''
   feedbackSuccess.value = ''
+
+  actionConfirm.mode = 'change_status'
+  actionConfirm.anomaly = anomaly
+  actionConfirm.nextStatus = nextStatus
+  actionConfirm.techPayload = null
+  actionConfirm.open = true
+}
+
+async function executeConfirmedAction() {
+  const anomaly = actionConfirm.anomaly
+  if (!anomaly || actionConfirm.loading) return
+
+  actionConfirm.loading = true
   updatingId.value = anomaly.id
 
   const label = getAnomalyLabel(anomaly)
 
   try {
-    await updateAnomaly(anomaly.id, {
-      status: nextStatus,
-    })
-    feedbackSuccess.value =
-      nextStatus === 'resolved'
-        ? `"${label}" marcada como resolvida.`
-        : `Estado de "${label}" atualizado para ${formatStatusLabel(nextStatus)}.`
-    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
+    if (actionConfirm.mode === 'edit_tech') {
+      technicianModal.saving = true
+      const payload = actionConfirm.techPayload || { name: technicianForm.name.trim() }
+      const updatedTech = await updateUser(anomaly.technician_id, payload)
+
+      anomalies.value = anomalies.value.map((a) =>
+        a.id === anomaly.id
+          ? { ...a, technician_name: updatedTech?.name ?? payload.name }
+          : a
+      )
+
+      actionConfirm.open = false
+      closeTechnicianModal()
+      feedbackSuccess.value = updatedTech?.email_changed
+        ? `Dados do técnico "${updatedTech.name}" atualizados. Foi enviada notificação e link de definição de palavra-passe para ${updatedTech.email}.`
+        : `Dados do técnico "${updatedTech?.name ?? payload.name}" atualizados.`
+      await loadAnomalies({ silent: true })
+      return
+    }
+
+    if (actionConfirm.mode === 'remove_tech') {
+      await updateAnomaly(anomaly.id, {
+        technicianId: null,
+      })
+      actionConfirm.open = false
+      feedbackSuccess.value = `Associação de técnico removida de "${label}". Estado atualizado para Verificada.`
+      await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
+      return
+    }
+
+    if (actionConfirm.mode === 'change_status') {
+      const nextStatus = actionConfirm.nextStatus
+      await updateAnomaly(anomaly.id, {
+        status: nextStatus,
+      })
+      actionConfirm.open = false
+      feedbackSuccess.value =
+        nextStatus === 'resolved'
+          ? `"${label}" marcada como resolvida.`
+          : `Estado de "${label}" atualizado para ${formatStatusLabel(nextStatus)}.`
+      await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
+    }
   } catch (err) {
-    feedbackError.value = err?.message || 'Não foi possível atualizar o estado.'
-    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
+    actionConfirm.open = false
+    if (actionConfirm.mode === 'edit_tech') {
+      technicianModal.error = err?.message || 'Não foi possível guardar os dados do técnico.'
+    } else if (actionConfirm.mode === 'remove_tech') {
+      feedbackError.value = err?.message || 'Não foi possível remover o técnico.'
+      await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
+    } else {
+      feedbackError.value = err?.message || 'Não foi possível atualizar o estado.'
+      await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
+    }
   } finally {
+    technicianModal.saving = false
+    actionConfirm.loading = false
     updatingId.value = null
   }
 }

@@ -200,6 +200,7 @@
               required
               placeholder="Ex.: Fábrica Leiria"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="factoryModal.info = ''"
             />
           </div>
 
@@ -214,6 +215,7 @@
               required
               placeholder="Ex.: LEI-01"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="factoryModal.info = ''"
             />
           </div>
 
@@ -228,8 +230,17 @@
               required
               placeholder="Ex.: Leiria · Instalação principal"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="factoryModal.info = ''"
             />
           </div>
+
+          <p
+            v-if="factoryModal.info"
+            class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
+            role="status"
+          >
+            {{ factoryModal.info }}
+          </p>
 
           <p
             v-if="factoryModal.error"
@@ -257,6 +268,21 @@
         </form>
       </div>
     </div>
+
+    <ConfirmActionModal
+      v-model:open="actionConfirm.open"
+      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO SENSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
+      :title="actionConfirm.mode === 'delete' ? 'Remover fábrica' : 'Guardar alterações da fábrica'"
+      :message="actionConfirm.mode === 'delete'
+        ? `Tem a certeza de que pretende remover a fábrica &quot;${actionConfirm.factory?.name || ''}&quot;? Esta ação pode afetar máquinas e dados associados.`
+        : `Tem a certeza de que pretende guardar as alterações efetuadas na fábrica &quot;${factoryForm.name}&quot;?`"
+      :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'"
+      cancel-text="Cancelar"
+      :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'"
+      :loading="actionConfirm.loading"
+      :variant="actionConfirm.mode === 'delete' ? 'danger' : 'warning'"
+      @confirm="executeConfirmedAction"
+    />
   </div>
 </template>
 
@@ -272,6 +298,7 @@ import {
   getFactories,
   updateFactory,
 } from '../../data/mockManagement/mockFactory'
+import ConfirmActionModal from '../../components/ConfirmActionModal.vue'
 
 const PAGE_SIZE = 50
 
@@ -299,8 +326,17 @@ let latestLoadId = 0
 const factoryModal = reactive({
   open: false,
   editingId: null,
+  initialSnapshot: null,
   saving: false,
+  info: '',
   error: '',
+})
+
+const actionConfirm = reactive({
+  open: false,
+  mode: 'edit', // 'edit' | 'delete'
+  loading: false,
+  factory: null,
 })
 
 const factoryForm = reactive({
@@ -387,6 +423,7 @@ function openFactoryModal(factory = null) {
   if (!canManageFactories.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
+  factoryModal.info = ''
   factoryModal.error = ''
   factoryModal.editingId = factory ? factory.id : null
   factoryForm.name = factory ? factory.name : ''
@@ -398,31 +435,51 @@ function openFactoryModal(factory = null) {
       currentEnterprise.value?.id ||
       enterprises.value[0]?.id ||
       ''
+  factoryModal.initialSnapshot = factory
+    ? {
+        name: String(factoryForm.name).trim(),
+        code: String(factoryForm.code).trim(),
+        location: String(factoryForm.location).trim(),
+      }
+    : null
   factoryModal.open = true
 }
 
 function closeFactoryModal() {
   factoryModal.open = false
   factoryModal.editingId = null
+  factoryModal.initialSnapshot = null
+  factoryModal.info = ''
   factoryModal.error = ''
 }
 
 async function saveFactoryModal() {
+  factoryModal.info = ''
   factoryModal.error = ''
+
+  if (factoryModal.editingId) {
+    const snap = factoryModal.initialSnapshot
+    const sameName = String(factoryForm.name ?? '').trim() === (snap?.name ?? '')
+    const sameCode = String(factoryForm.code ?? '').trim() === (snap?.code ?? '')
+    const sameLocation = String(factoryForm.location ?? '').trim() === (snap?.location ?? '')
+
+    if (snap && sameName && sameCode && sameLocation) {
+      factoryModal.info = 'Não foram detetadas alterações nos dados da fábrica.'
+      return
+    }
+
+    actionConfirm.mode = 'edit'
+    actionConfirm.factory = null
+    actionConfirm.open = true
+    return
+  }
+
   factoryModal.saving = true
 
   try {
-    if (factoryModal.editingId) {
-      const updated = await updateFactory(factoryModal.editingId, { ...factoryForm })
-      factories.value = factories.value.map((f) =>
-        Number(f.id) === Number(factoryModal.editingId) ? { ...f, ...updated } : f
-      )
-      feedbackSuccess.value = `Fábrica "${factoryForm.name}" atualizada.`
-    } else {
-      const created = await createFactory({ ...factoryForm })
-      factories.value = [...factories.value, created]
-      feedbackSuccess.value = `Fábrica "${factoryForm.name}" criada.`
-    }
+    const created = await createFactory({ ...factoryForm })
+    factories.value = [...factories.value, created]
+    feedbackSuccess.value = `Fábrica "${factoryForm.name}" criada.`
     closeFactoryModal()
     await Promise.all([loadData({ silent: true }), refreshSummary()])
   } catch (err) {
@@ -432,11 +489,45 @@ async function saveFactoryModal() {
   }
 }
 
-async function handleDeleteFactory(factory) {
+function handleDeleteFactory(factory) {
   if (!canManageFactories.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
-  if (!window.confirm(`Remover a fábrica "${factory.name}"?`)) return
+  actionConfirm.mode = 'delete'
+  actionConfirm.factory = factory
+  actionConfirm.open = true
+}
+
+async function executeConfirmedAction() {
+  actionConfirm.loading = true
+
+  if (actionConfirm.mode === 'edit') {
+    factoryModal.saving = true
+    try {
+      const updated = await updateFactory(factoryModal.editingId, { ...factoryForm })
+      factories.value = factories.value.map((f) =>
+        Number(f.id) === Number(factoryModal.editingId) ? { ...f, ...updated } : f
+      )
+      feedbackSuccess.value = `Fábrica "${factoryForm.name}" atualizada.`
+      actionConfirm.open = false
+      closeFactoryModal()
+      await Promise.all([loadData({ silent: true }), refreshSummary()])
+    } catch (err) {
+      actionConfirm.open = false
+      factoryModal.error = err?.message || 'Erro ao guardar fábrica.'
+    } finally {
+      factoryModal.saving = false
+      actionConfirm.loading = false
+    }
+    return
+  }
+
+  const factory = actionConfirm.factory
+  if (!canManageFactories.value || !factory) {
+    actionConfirm.loading = false
+    actionConfirm.open = false
+    return
+  }
 
   const key = `factory-${factory.id}`
   deletingKey.value = key
@@ -446,10 +537,15 @@ async function handleDeleteFactory(factory) {
       (f) => Number(f.id) !== Number(factory.id)
     )
     feedbackSuccess.value = `Fábrica "${factory.name}" removida.`
+    actionConfirm.open = false
+    actionConfirm.factory = null
     await Promise.all([loadData({ silent: true }), refreshSummary()])
   } catch (err) {
+    actionConfirm.open = false
+    actionConfirm.factory = null
     feedbackError.value = err?.message || 'Não foi possível remover a fábrica.'
   } finally {
+    actionConfirm.loading = false
     deletingKey.value = null
   }
 }

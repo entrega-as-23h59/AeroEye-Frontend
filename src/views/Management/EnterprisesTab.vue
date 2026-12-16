@@ -169,7 +169,8 @@
             </label>
             <input id="enterprise-name" v-model="enterpriseForm.name" type="text" required
               placeholder="Ex.: AeroEye Industries"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="enterpriseModal.info = ''" />
           </div>
 
           <div class="flex flex-col gap-1">
@@ -178,7 +179,8 @@
             </label>
             <input id="enterprise-code" v-model="enterpriseForm.code" type="text" required
               placeholder="Ex.: aeroeye-industries"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="enterpriseModal.info = ''" />
           </div>
 
           <div class="flex flex-col gap-1">
@@ -186,7 +188,8 @@
               Descrição
             </label>
             <input id="enterprise-description" v-model="enterpriseForm.description" type="text" placeholder="Opcional"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="enterpriseModal.info = ''" />
           </div>
 
           <template v-if="!enterpriseModal.editingId && isSuperAdmin">
@@ -246,6 +249,12 @@
             </div>
           </template>
 
+          <p v-if="enterpriseModal.info"
+            class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
+            role="status">
+            {{ enterpriseModal.info }}
+          </p>
+
           <p v-if="enterpriseModal.error"
             class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-2 text-[12px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
             {{ enterpriseModal.error }}
@@ -265,6 +274,21 @@
         </form>
       </div>
     </div>
+
+    <ConfirmActionModal
+      v-model:open="actionConfirm.open"
+      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO SENSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
+      :title="actionConfirm.mode === 'delete' ? 'Remover empresa' : 'Guardar alterações da empresa'"
+      :message="actionConfirm.mode === 'delete'
+        ? `Tem a certeza de que pretende remover a empresa &quot;${actionConfirm.enterprise?.name || ''}&quot;? Esta ação pode afetar fábricas, máquinas e utilizadores associados.`
+        : `Tem a certeza de que pretende guardar as alterações efetuadas na empresa &quot;${enterpriseForm.name}&quot;?`"
+      :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'"
+      cancel-text="Cancelar"
+      :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'"
+      :loading="actionConfirm.loading"
+      :variant="actionConfirm.mode === 'delete' ? 'danger' : 'warning'"
+      @confirm="executeConfirmedAction"
+    />
   </div>
 </template>
 
@@ -279,6 +303,7 @@ import {
   getEnterprises,
   updateEnterprise,
 } from '../../data/mockManagement/mockEnterprise'
+import ConfirmActionModal from '../../components/ConfirmActionModal.vue'
 
 const PAGE_SIZE = 50
 
@@ -307,8 +332,17 @@ let latestLoadId = 0
 const enterpriseModal = reactive({
   open: false,
   editingId: null,
+  initialSnapshot: null,
   saving: false,
+  info: '',
   error: '',
+})
+
+const actionConfirm = reactive({
+  open: false,
+  mode: 'edit', // 'edit' | 'delete'
+  loading: false,
+  enterprise: null,
 })
 
 const enterpriseForm = reactive({
@@ -419,6 +453,7 @@ function openEnterpriseModal(enterprise = null) {
   if (enterprise && !isAdmin.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
+  enterpriseModal.info = ''
   enterpriseModal.error = ''
   enterpriseModal.editingId = enterprise ? enterprise.id : null
   enterpriseForm.name = enterprise ? enterprise.name : ''
@@ -428,19 +463,47 @@ function openEnterpriseModal(enterprise = null) {
   enterpriseForm.admin_email = ''
   enterpriseForm.admin_photo_path = ''
   enterpriseForm.admin_photo_file = null
+  enterpriseModal.initialSnapshot = enterprise
+    ? {
+        name: String(enterpriseForm.name).trim(),
+        code: String(enterpriseForm.code).trim(),
+        description: String(enterpriseForm.description).trim(),
+      }
+    : null
   enterpriseModal.open = true
 }
 
 function closeEnterpriseModal() {
   enterpriseModal.open = false
   enterpriseModal.editingId = null
+  enterpriseModal.initialSnapshot = null
+  enterpriseModal.info = ''
   enterpriseModal.error = ''
 }
 
 async function saveEnterpriseModal() {
+  enterpriseModal.info = ''
   enterpriseModal.error = ''
 
-  if (!enterpriseModal.editingId && isSuperAdmin.value) {
+  if (enterpriseModal.editingId) {
+    const snap = enterpriseModal.initialSnapshot
+    const sameName = String(enterpriseForm.name ?? '').trim() === (snap?.name ?? '')
+    const sameCode = String(enterpriseForm.code ?? '').trim() === (snap?.code ?? '')
+    const sameDescription =
+      String(enterpriseForm.description ?? '').trim() === (snap?.description ?? '')
+
+    if (snap && sameName && sameCode && sameDescription) {
+      enterpriseModal.info = 'Não foram detetadas alterações nos dados da empresa.'
+      return
+    }
+
+    actionConfirm.mode = 'edit'
+    actionConfirm.enterprise = null
+    actionConfirm.open = true
+    return
+  }
+
+  if (isSuperAdmin.value) {
     if (!enterpriseForm.admin_name.trim() || !enterpriseForm.admin_email.trim()) {
       enterpriseModal.error = 'Preencha o nome e o email do administrador da empresa.'
       return
@@ -450,7 +513,47 @@ async function saveEnterpriseModal() {
   enterpriseModal.saving = true
 
   try {
-    if (enterpriseModal.editingId) {
+    const created = await createEnterprise(
+      {
+        name: enterpriseForm.name,
+        code: enterpriseForm.code,
+        description: enterpriseForm.description,
+        admin_name: enterpriseForm.admin_name,
+        admin_email: enterpriseForm.admin_email,
+        admin_photo_path: enterpriseForm.admin_photo_path || null,
+        admin_photo_file: enterpriseForm.admin_photo_file,
+      },
+      { currentUser: currentSessionUser.value }
+    )
+    enterprises.value = [...enterprises.value, created]
+    if (!isSuperAdmin.value) {
+      setEnterprise?.(created.id)
+    }
+    feedbackSuccess.value = `Empresa "${enterpriseForm.name}" e administrador criados.`
+    closeEnterpriseModal()
+    await Promise.all([loadData({ silent: true }), refreshSummary()])
+  } catch (err) {
+    enterpriseModal.error = err?.message || 'Erro ao guardar empresa.'
+  } finally {
+    enterpriseModal.saving = false
+  }
+}
+
+function handleDeleteEnterprise(enterprise) {
+  if (!isSuperAdmin.value) return
+  feedbackError.value = ''
+  feedbackSuccess.value = ''
+  actionConfirm.mode = 'delete'
+  actionConfirm.enterprise = enterprise
+  actionConfirm.open = true
+}
+
+async function executeConfirmedAction() {
+  actionConfirm.loading = true
+
+  if (actionConfirm.mode === 'edit') {
+    enterpriseModal.saving = true
+    try {
       const updated = await updateEnterprise(
         enterpriseModal.editingId,
         {
@@ -464,39 +567,25 @@ async function saveEnterpriseModal() {
         Number(e.id) === Number(enterpriseModal.editingId) ? { ...e, ...updated } : e
       )
       feedbackSuccess.value = `Empresa "${enterpriseForm.name}" atualizada.`
-    } else {
-      const created = await createEnterprise(
-        {
-          name: enterpriseForm.name,
-          code: enterpriseForm.code,
-          description: enterpriseForm.description,
-          admin_name: enterpriseForm.admin_name,
-          admin_email: enterpriseForm.admin_email,
-          admin_photo_path: enterpriseForm.admin_photo_path || null,
-          admin_photo_file: enterpriseForm.admin_photo_file,
-        },
-        { currentUser: currentSessionUser.value }
-      )
-      enterprises.value = [...enterprises.value, created]
-      if (!isSuperAdmin.value) {
-        setEnterprise?.(created.id)
-      }
-      feedbackSuccess.value = `Empresa "${enterpriseForm.name}" e administrador criados.`
+      actionConfirm.open = false
+      closeEnterpriseModal()
+      await Promise.all([loadData({ silent: true }), refreshSummary()])
+    } catch (err) {
+      actionConfirm.open = false
+      enterpriseModal.error = err?.message || 'Erro ao guardar empresa.'
+    } finally {
+      enterpriseModal.saving = false
+      actionConfirm.loading = false
     }
-    closeEnterpriseModal()
-    await Promise.all([loadData({ silent: true }), refreshSummary()])
-  } catch (err) {
-    enterpriseModal.error = err?.message || 'Erro ao guardar empresa.'
-  } finally {
-    enterpriseModal.saving = false
+    return
   }
-}
 
-async function handleDeleteEnterprise(enterprise) {
-  if (!isSuperAdmin.value) return
-  feedbackError.value = ''
-  feedbackSuccess.value = ''
-  if (!window.confirm(`Remover a empresa "${enterprise.name}"?`)) return
+  const enterprise = actionConfirm.enterprise
+  if (!isSuperAdmin.value || !enterprise) {
+    actionConfirm.loading = false
+    actionConfirm.open = false
+    return
+  }
 
   const key = `enterprise-${enterprise.id}`
   deletingKey.value = key
@@ -506,10 +595,15 @@ async function handleDeleteEnterprise(enterprise) {
       (e) => Number(e.id) !== Number(enterprise.id)
     )
     feedbackSuccess.value = `Empresa "${enterprise.name}" removida.`
+    actionConfirm.open = false
+    actionConfirm.enterprise = null
     await Promise.all([loadData({ silent: true }), refreshSummary()])
   } catch (err) {
+    actionConfirm.open = false
+    actionConfirm.enterprise = null
     feedbackError.value = err?.message || 'Não foi possível remover a empresa.'
   } finally {
+    actionConfirm.loading = false
     deletingKey.value = null
   }
 }

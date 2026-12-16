@@ -235,38 +235,38 @@ export const MOCK_FACTORIES = [
 export const MOCK_MACHINES = [
     // Empresa 1.
     // Fábrica Leiria.
-    { id: 1, factory_id: 1, code: 'LEI-M014', location: 'Compressor Atlas C7', max_temperature: 68.0, max_noise: 85.0, deleted_at: null },
-    { id: 2, factory_id: 1, code: 'LEI-M008', location: 'Bomba hidráulica H2', max_temperature: 75.0, max_noise: 72.0, deleted_at: null },
-    { id: 3, factory_id: 1, code: 'LEI-M003', location: 'Prensa hidráulica P3', max_temperature: 70.0, max_noise: 80.0, deleted_at: null },
-    { id: 4, factory_id: 1, code: 'LEI-M005', location: 'Linha de montagem L1', max_temperature: 65.0, max_noise: 78.0, deleted_at: null },
-    { id: 5, factory_id: 1, code: 'LEI-M009', location: 'Ventilador industrial V9', max_temperature: 60.0, max_noise: 76.0, deleted_at: null },
+    { id: 1, factory_id: 1, code: 'LEI-M014', location: 'Compressor Atlas C7', max_temperature: 68.0, max_noise: 85.0, qr_code: 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEuMSIgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIHZpZXdCb3g9IjAgMCAzMDAgMzAwIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2ZmZmZmZiIvPjxnIHRyYW5zZm9ybT0ic2NhbGUoMTAuMzQ1KSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNCw0KSI+PHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNOSAwTDkgMkw4IDJMOCAzTDkgM0w5IDRMMTAgNEwxMCA1TDExIDVMMTEgNEwxMiA0TDEyIDdMMTEgN0wxMSA2TDEwIDZMMTAgN0w5IDdMOSA2TDggNkw4IDhMNCA4TDQgOUwzIDlMMyA4TDAgOEwwIDEwTDEgMTBMMSAxMUwwIDExTDAgMTNMMSAxM0wxIDEyTDIgMTJMMiAxM0wzIDEzTDMgMTJMMiAxMkwyIDlMMyA5TDMgMTFMNSAxMUw1IDEzTDggMTNMOCAxN0wxMCAxN0wxMCAxNkwxMSAxNkwxMSAxN0wxMiAxN0wxMiAxNkwxMyAxNkwxMyAxN0wxNCAxN0wxNCAxOEwxMCAxOEwxMCAxOUw5IDE5TDkgMThMOCAxOEw4IDIxTDEwIDIxTDEwIDIwTDExIDIwTDExIDE5TDEzIDE5TDEzIDIwTDEyIDIwTDEyIDIxTDE0IDIxTDE0IDE4TDE1IDE4TDE1IDE5TDE3IDE5TDE3IDE4TDE4IDE4TDE4IDE5TDE5IDE5TDE5IDIxTDIxIDIxTDIxIDIwTDIwIDIwTDIwIDE5TDIxIDE5TDIxIDE4TDIwIDE4TDIwIDE2TDE5IDE2TDE5IDE3TDE2IDE3TDE2IDE2TDE3IDE2TDE3IDE1TDE4IDE1TDE4IDEzTDE3IDEzTDE3IDEyTDE1IDEyTDE1IDE0TDE0IDE0TDE0IDEwTDE1IDEwTDE1IDExTDIxIDExTDIxIDlMMTkgOUwxOSA4TDE4IDhMMTggOUwxNyA5TDE3IDEwTDE1IDEwTDE1IDhMMTMgOEwxMyA0TDEyIDRMMTIgM0wxMyAzTDEzIDJMMTIgMkwxMiAxTDEzIDFMMTMgMEwxMSAwTDExIDFMMTAgMUwxMCAwWk0xMCAyTDEwIDRMMTEgNEwxMSAyWk0xMCA3TDEwIDhMMTEgOEwxMSA3Wk0xMiA4TDEyIDEwTDExIDEwTDExIDlMMTAgOUwxMCAxMEwxMSAxMEwxMSAxMkwxMCAxMkwxMCAxMUw4IDExTDggMTBMOSAxMEw5IDlMOCA5TDggMTBMNyAxMEw3IDlMNiA5TDYgMTBMNSAxMEw1IDlMNCA5TDQgMTBMNSAxMEw1IDExTDYgMTFMNiAxMkw4IDEyTDggMTNMOSAxM0w5IDEyTDEwIDEyTDEwIDEzTDExIDEzTDExIDE2TDEyIDE2TDEyIDEzTDExIDEzTDExIDEyTDEyIDEyTDEyIDEwTDE0IDEwTDE0IDlMMTMgOUwxMyA4Wk0xOCA5TDE4IDEwTDE5IDEwTDE5IDlaTTYgMTBMNiAxMUw3IDExTDcgMTBaTTE5IDEyTDE5IDE1TDIxIDE1TDIxIDEzTDIwIDEzTDIwIDEyWk05IDE1TDkgMTZMMTAgMTZMMTAgMTVaTTEzIDE1TDEzIDE2TDE1IDE2TDE1IDE1Wk0xOSAxOEwxOSAxOUwyMCAxOUwyMCAxOFpNMCAwTDAgN0w3IDdMNyAwWk0xIDFMMSA2TDYgNkw2IDFaTTIgMkwyIDVMNSA1TDUgMlpNMjEgMEwxNCAwTDE0IDdMMjEgN1pNMjAgMUwxNSAxTDE1IDZMMjAgNlpNMTkgMkwxNiAyTDE2IDVMMTkgNVpNMCAyMUw3IDIxTDcgMTRMMCAxNFpNMSAyMEw2IDIwTDYgMTVMMSAxNVpNMiAxOUw1IDE5TDUgMTZMMiAxNloiIGZpbGw9IiMwMDAwMDAiLz48L2c+PC9nPjwvc3ZnPgo=', deleted_at: null },
+    { id: 2, factory_id: 1, code: 'LEI-M008', location: 'Bomba hidráulica H2', max_temperature: 75.0, max_noise: 72.0, qr_code: null, deleted_at: null },
+    { id: 3, factory_id: 1, code: 'LEI-M003', location: 'Prensa hidráulica P3', max_temperature: 70.0, max_noise: 80.0, qr_code: null, deleted_at: null },
+    { id: 4, factory_id: 1, code: 'LEI-M005', location: 'Linha de montagem L1', max_temperature: 65.0, max_noise: 78.0, qr_code: null, deleted_at: null },
+    { id: 5, factory_id: 1, code: 'LEI-M009', location: 'Ventilador industrial V9', max_temperature: 60.0, max_noise: 76.0, qr_code: null, deleted_at: null },
 
     // Fábrica Marinha Grande.
-    { id: 6, factory_id: 2, code: 'MG-M011', location: 'Forno de têmpera T4', max_temperature: 85.0, max_noise: 82.0, deleted_at: null },
-    { id: 7, factory_id: 2, code: 'MG-M002', location: 'Extrusora E2', max_temperature: 78.0, max_noise: 80.0, deleted_at: null },
-    { id: 8, factory_id: 2, code: 'MG-M006', location: 'Arrefecedor A6', max_temperature: 55.0, max_noise: 74.0, deleted_at: null },
-    { id: 9, factory_id: 2, code: 'MG-M010', location: 'Torno CNC C10', max_temperature: 68.0, max_noise: 79.0, deleted_at: null },
+    { id: 6, factory_id: 2, code: 'MG-M011', location: 'Forno de têmpera T4', max_temperature: 85.0, max_noise: 82.0, qr_code: null, deleted_at: null },
+    { id: 7, factory_id: 2, code: 'MG-M002', location: 'Extrusora E2', max_temperature: 78.0, max_noise: 80.0, qr_code: null, deleted_at: null },
+    { id: 8, factory_id: 2, code: 'MG-M006', location: 'Arrefecedor A6', max_temperature: 55.0, max_noise: 74.0, qr_code: null, deleted_at: null },
+    { id: 9, factory_id: 2, code: 'MG-M010', location: 'Torno CNC C10', max_temperature: 68.0, max_noise: 79.0, qr_code: null, deleted_at: null },
 
     // Fábrica Pombal.
-    { id: 10, factory_id: 3, code: 'POM-M001', location: 'Transportador logístico TL1', max_temperature: 60.0, max_noise: 75.0, deleted_at: null },
-    { id: 11, factory_id: 3, code: 'POM-M004', location: 'Elevador de carga EC4', max_temperature: 62.0, max_noise: 77.0, deleted_at: null },
-    { id: 12, factory_id: 3, code: 'POM-M007', location: 'Embaladora automática EA7', max_temperature: 64.0, max_noise: 76.0, deleted_at: null },
+    { id: 10, factory_id: 3, code: 'POM-M001', location: 'Transportador logístico TL1', max_temperature: 60.0, max_noise: 75.0, qr_code: null, deleted_at: null },
+    { id: 11, factory_id: 3, code: 'POM-M004', location: 'Elevador de carga EC4', max_temperature: 62.0, max_noise: 77.0, qr_code: null, deleted_at: null },
+    { id: 12, factory_id: 3, code: 'POM-M007', location: 'Embaladora automática EA7', max_temperature: 64.0, max_noise: 76.0, qr_code: null, deleted_at: null },
     // Empresa 2.
     // Fábrica Aveiro.
-    { id: 13, factory_id: 4, code: 'AVE-M001', location: 'Célula robótica R1', max_temperature: 72.0, max_noise: 80.0, deleted_at: null },
-    { id: 14, factory_id: 4, code: 'AVE-M002', location: 'Soldadora automática S2', max_temperature: 80.0, max_noise: 84.0, deleted_at: null },
-    { id: 15, factory_id: 4, code: 'AVE-M003', location: 'Chiller industrial CH3', max_temperature: 52.0, max_noise: 74.0, deleted_at: null },
-    { id: 16, factory_id: 4, code: 'AVE-M004', location: 'Esteira de inspeção EI4', max_temperature: 58.0, max_noise: 70.0, deleted_at: null },
+    { id: 13, factory_id: 4, code: 'AVE-M001', location: 'Célula robótica R1', max_temperature: 72.0, max_noise: 80.0, qr_code: null, deleted_at: null },
+    { id: 14, factory_id: 4, code: 'AVE-M002', location: 'Soldadora automática S2', max_temperature: 80.0, max_noise: 84.0, qr_code: null, deleted_at: null },
+    { id: 15, factory_id: 4, code: 'AVE-M003', location: 'Chiller industrial CH3', max_temperature: 52.0, max_noise: 74.0, qr_code: null, deleted_at: null },
+    { id: 16, factory_id: 4, code: 'AVE-M004', location: 'Esteira de inspeção EI4', max_temperature: 58.0, max_noise: 70.0, qr_code: null, deleted_at: null },
 
     // Fábrica Braga.
-    { id: 17, factory_id: 5, code: 'BRG-M001', location: 'Fresadora de precisão F1', max_temperature: 70.0, max_noise: 81.0, deleted_at: null },
-    { id: 18, factory_id: 5, code: 'BRG-M002', location: 'Bancada de testes BT2', max_temperature: 66.0, max_noise: 75.0, deleted_at: null },
-    { id: 19, factory_id: 5, code: 'BRG-M003', location: 'Compressor de ar CA3', max_temperature: 74.0, max_noise: 85.0, deleted_at: null },
+    { id: 17, factory_id: 5, code: 'BRG-M001', location: 'Fresadora de precisão F1', max_temperature: 70.0, max_noise: 81.0, qr_code: null, deleted_at: null },
+    { id: 18, factory_id: 5, code: 'BRG-M002', location: 'Bancada de testes BT2', max_temperature: 66.0, max_noise: 75.0, qr_code: null, deleted_at: null },
+    { id: 19, factory_id: 5, code: 'BRG-M003', location: 'Compressor de ar CA3', max_temperature: 74.0, max_noise: 85.0, qr_code: null, deleted_at: null },
 
     // Fábrica Coimbra.
-    { id: 20, factory_id: 6, code: 'CBR-M001', location: 'Centro de maquinagem CM1', max_temperature: 71.0, max_noise: 79.0, deleted_at: null },
-    { id: 21, factory_id: 6, code: 'CBR-M002', location: 'Cabina de polimento CP2', max_temperature: 59.0, max_noise: 82.0, deleted_at: null },
-    { id: 22, factory_id: 6, code: 'CBR-M003', location: 'Sistema hidráulico SH3', max_temperature: 73.0, max_noise: 76.0, deleted_at: null },
+    { id: 20, factory_id: 6, code: 'CBR-M001', location: 'Centro de maquinagem CM1', max_temperature: 71.0, max_noise: 79.0, qr_code: null, deleted_at: null },
+    { id: 21, factory_id: 6, code: 'CBR-M002', location: 'Cabina de polimento CP2', max_temperature: 59.0, max_noise: 82.0, qr_code: null, deleted_at: null },
+    { id: 22, factory_id: 6, code: 'CBR-M003', location: 'Sistema hidráulico SH3', max_temperature: 73.0, max_noise: 76.0, qr_code: null, deleted_at: null },
 ]
 
 // Drones.

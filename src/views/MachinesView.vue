@@ -82,8 +82,8 @@
                 class="border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-left text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
                 Fábrica
               </th>
-              <th v-if="canManageMachines"
-                class="w-[240px] border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-center text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
+              <th
+                class="w-[310px] border-b border-[#cbd5e1] bg-[#f8fafc] px-4 py-3 text-center text-[11px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
                 Ação
               </th>
             </tr>
@@ -176,18 +176,30 @@
                 </span>
               </td>
 
-              <td v-if="canManageMachines"
-                class="w-[240px] border-b border-[#cbd5e1] px-4 py-[13px] align-middle text-[13px] whitespace-nowrap text-[#334155] dark:border-slate-800 dark:text-slate-300">
-                <div class="flex w-full items-center justify-center gap-1.5">
-                  <button type="button" title="Editar máquina" :disabled="deletingId === machine.id"
+              <td
+                class="w-[310px] border-b border-[#cbd5e1] px-4 py-[13px] align-middle text-[13px] whitespace-nowrap text-[#334155] dark:border-slate-800 dark:text-slate-300">
+                <div class="flex w-full items-center justify-center gap-1.5" @click.stop>
+                  <button type="button" :disabled="deletingId === machine.id"
+                    :title="machine.qr_code ? 'Ver QR code da máquina' : 'Sem QR code'"
                     class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
-                    @click.stop="openEditModal(machine)">
+                    :class="{ 'opacity-50': !machine.qr_code }"
+                    @click="openMachineQr(machine)">
+                    <QrCode :size="13" class="shrink-0 text-[#1d4ed8] dark:text-blue-400" />
+                    QR
+                  </button>
+
+                  <button v-if="canManageMachines" type="button" title="Editar máquina"
+                    :disabled="deletingId === machine.id"
+                    class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
+                    @click="openEditModal(machine)">
                     <Pencil :size="13" />
                     Editar
                   </button>
-                  <button type="button" title="Remover máquina" :disabled="deletingId === machine.id"
+
+                  <button v-if="canManageMachines" type="button" title="Remover máquina"
+                    :disabled="deletingId === machine.id"
                     class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800/70 dark:bg-slate-800 dark:text-red-400 dark:hover:bg-red-950/50"
-                    @click.stop="handleDelete(machine)">
+                    @click="handleDelete(machine)">
                     <Trash2 :size="13" />
                     Remover
                   </button>
@@ -221,6 +233,54 @@
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             @click="goToPage(currentPage + 1)">
             Seguinte
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="qrModal.machine"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.55)] p-4 dark:bg-slate-950/75"
+      @click.self="closeQrModal">
+      <div
+        class="w-full max-w-[360px] rounded-[18px] border border-[#cbd5e1] bg-white p-5 shadow-[0_20px_40px_rgba(15,23,42,0.22)] dark:border-slate-800 dark:bg-slate-900">
+        <div class="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <span
+              class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
+              CÓDIGO QR DA MÁQUINA
+            </span>
+            <h2 class="m-0 text-[16px] font-bold text-[#0f172a] dark:text-slate-100">
+              {{ qrModal.machine.location }}
+            </h2>
+            <p class="mt-0.5 mb-0 text-[12px] text-[#475569] dark:text-slate-400">
+              {{ qrModal.machine.code }} · {{ qrModal.machine.factory_name }}
+            </p>
+          </div>
+
+          <button type="button" aria-label="Fechar"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+            @click="closeQrModal">
+            <X :size="16" />
+          </button>
+        </div>
+
+        <div
+          class="flex items-center justify-center rounded-[14px] border border-[#cbd5e1] bg-white p-4 dark:border-slate-700">
+          <img :src="qrModal.machine.qr_code" :alt="`QR Code ${qrModal.machine.code}`"
+            class="h-[220px] w-[220px] object-contain" />
+        </div>
+
+        <div class="mt-4 flex justify-end gap-2">
+          <a :href="qrModal.machine.qr_code" :download="`qr-${qrModal.machine.code || 'maquina'}.svg`"
+            class="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[12.5px] font-semibold text-[#0f172a] no-underline transition hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
+            <Download :size="14" />
+            Descarregar SVG
+          </a>
+
+          <button type="button"
+            class="h-9 cursor-pointer rounded-[10px] border-0 bg-[#1d4ed8] px-4 text-[12.5px] font-semibold text-white transition hover:bg-[#1e40af] dark:bg-blue-600 dark:hover:bg-blue-500"
+            @click="closeQrModal">
+            Fechar
           </button>
         </div>
       </div>
@@ -424,12 +484,27 @@
         </div>
       </div>
     </div>
+
+    <ConfirmActionModal
+      v-model:open="actionConfirm.open"
+      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO SENSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
+      :title="actionConfirm.mode === 'delete' ? 'Remover máquina' : 'Guardar alterações da máquina'"
+      :message="actionConfirm.mode === 'delete'
+        ? `Tem a certeza de que pretende remover a máquina &quot;${actionConfirm.machine?.location || ''}&quot; (${actionConfirm.machine?.code || ''})?`
+        : `Tem a certeza de que pretende guardar as alterações efetuadas na máquina &quot;${form.location}&quot;?`"
+      :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'"
+      cancel-text="Cancelar"
+      :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'"
+      :loading="actionConfirm.loading"
+      :variant="actionConfirm.mode === 'delete' ? 'danger' : 'warning'"
+      @confirm="executeConfirmedAction"
+    />
   </section>
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { Check, ChevronDown, Factory, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
+import { Check, ChevronDown, Download, Factory, Pencil, Plus, QrCode, Search, Trash2, X } from '@lucide/vue'
 import {
   CategoryScale,
   Chart,
@@ -452,6 +527,7 @@ import {
   updateMachine,
 } from '../data/mockMachines'
 import NotificationBell from '../components/NotificationBell.vue'
+import ConfirmActionModal from '../components/ConfirmActionModal.vue'
 
 Chart.register(
   CategoryScale,
@@ -496,6 +572,17 @@ const initialEditSnapshot = ref(null)
 const saving = ref(false)
 const modalInfo = ref('')
 const modalError = ref('')
+
+const actionConfirm = reactive({
+  open: false,
+  mode: 'edit', // 'edit' | 'delete'
+  loading: false,
+  machine: null,
+})
+
+const qrModal = reactive({
+  machine: null,
+})
 
 const metricsModal = reactive({
   machine: null,
@@ -561,6 +648,16 @@ const headerSubtitle = computed(() => {
 
 function goToPage(page) {
   currentPage.value = Math.min(Math.max(1, page), totalPages.value)
+}
+
+function closeQrModal() {
+  qrModal.machine = null
+}
+
+function openMachineQr(machine) {
+  if (!machine?.qr_code) return
+  feedbackError.value = ''
+  qrModal.machine = machine
 }
 
 function formatAnomalyCause(type) {
@@ -842,6 +939,11 @@ function handleKeyDown(event) {
     return
   }
 
+  if (qrModal.machine) {
+    closeQrModal()
+    return
+  }
+
   if (isModalOpen.value) {
     closeModal()
     return
@@ -873,6 +975,11 @@ async function handleSaveMachine() {
       modalInfo.value = 'Não foram detetadas alterações nos dados da máquina.'
       return
     }
+
+    actionConfirm.mode = 'edit'
+    actionConfirm.machine = null
+    actionConfirm.open = true
+    return
   }
 
   saving.value = true
@@ -886,21 +993,11 @@ async function handleSaveMachine() {
   }
 
   try {
-    if (editingMachineId.value) {
-      const updatedMachine = await updateMachine(editingMachineId.value, payload)
-      machines.value = machines.value.map((m) =>
-        Number(m.id) === Number(editingMachineId.value) ? updatedMachine : m
-      )
-      feedbackSuccess.value = `Máquina "${form.location}" atualizada.`
-      closeModal()
-      await Promise.all([loadMachines({ silent: true }), refreshSummary()])
-    } else {
-      const createdMachine = await createMachine(payload)
-      machines.value = [...machines.value, createdMachine]
-      feedbackSuccess.value = `Máquina "${form.location}" criada.`
-      closeModal()
-      await Promise.all([loadMachines({ silent: true }), refreshSummary()])
-    }
+    const createdMachine = await createMachine(payload)
+    machines.value = [...machines.value, createdMachine]
+    feedbackSuccess.value = `Máquina "${form.location}" criada.`
+    closeModal()
+    await Promise.all([loadMachines({ silent: true }), refreshSummary()])
   } catch (err) {
     modalError.value = err?.message || 'Não foi possível guardar a máquina.'
   } finally {
@@ -908,25 +1005,69 @@ async function handleSaveMachine() {
   }
 }
 
-async function handleDelete(machine) {
+function handleDelete(machine) {
   if (!canManageMachines.value) return
   feedbackError.value = ''
   feedbackSuccess.value = ''
 
-  const confirmed = window.confirm(
-    `Tem a certeza de que pretende remover a máquina "${machine.location}" (${machine.code})?`
-  )
-  if (!confirmed) return
+  actionConfirm.mode = 'delete'
+  actionConfirm.machine = machine
+  actionConfirm.open = true
+}
+
+async function executeConfirmedAction() {
+  actionConfirm.loading = true
+
+  if (actionConfirm.mode === 'edit') {
+    saving.value = true
+    const payload = {
+      code: form.code,
+      location: form.location,
+      factory_id: form.factory_id,
+      max_temperature: form.max_temperature,
+      max_noise: form.max_noise,
+    }
+
+    try {
+      const updatedMachine = await updateMachine(editingMachineId.value, payload)
+      machines.value = machines.value.map((m) =>
+        Number(m.id) === Number(editingMachineId.value) ? updatedMachine : m
+      )
+      feedbackSuccess.value = `Máquina "${form.location}" atualizada.`
+      actionConfirm.open = false
+      closeModal()
+      await Promise.all([loadMachines({ silent: true }), refreshSummary()])
+    } catch (err) {
+      actionConfirm.open = false
+      modalError.value = err?.message || 'Não foi possível guardar a máquina.'
+    } finally {
+      saving.value = false
+      actionConfirm.loading = false
+    }
+    return
+  }
+
+  const machine = actionConfirm.machine
+  if (!canManageMachines.value || !machine) {
+    actionConfirm.loading = false
+    actionConfirm.open = false
+    return
+  }
 
   deletingId.value = machine.id
   try {
     await deleteMachine(machine.id)
     machines.value = machines.value.filter((m) => Number(m.id) !== Number(machine.id))
     feedbackSuccess.value = `Máquina "${machine.location}" removida.`
+    actionConfirm.open = false
+    actionConfirm.machine = null
     await Promise.all([loadMachines({ silent: true }), refreshSummary()])
   } catch (err) {
+    actionConfirm.open = false
+    actionConfirm.machine = null
     feedbackError.value = err?.message || 'Não foi possível remover a máquina.'
   } finally {
+    actionConfirm.loading = false
     deletingId.value = null
   }
 }
