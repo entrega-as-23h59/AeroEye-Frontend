@@ -3,29 +3,29 @@
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex flex-wrap items-center gap-7">
         <div class="shrink-0">
-          <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
+          <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
             {{ headerEyebrow }}
           </span>
-          <h1 class="m-0 text-[28px] font-bold tracking-[-0.02em] text-[#0f172a]">
+          <h1 class="m-0 text-[28px] font-bold tracking-[-0.02em] text-[#0f172a] dark:text-slate-100">
             Drones
           </h1>
-          <p class="mt-1 mb-0 text-[13.5px] text-[#475569]">
+          <p class="mt-1 mb-0 text-[13.5px] text-[#475569] dark:text-slate-400">
             {{ headerSubtitle }}
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
           <div class="relative inline-flex items-center">
-            <Search :size="15" class="pointer-events-none absolute left-3 text-[#64748b]" />
+            <Search :size="15" class="pointer-events-none absolute left-3 text-[#64748b] dark:text-slate-400" />
             <input v-model="searchQuery" type="search" placeholder="Pesquisar drone ou série..."
-              class="h-10 w-full min-w-0 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-9 text-[13px] text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-[border-color,box-shadow] duration-150 placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none sm:w-auto sm:min-w-[260px]" />
+              class="h-10 w-full min-w-0 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-9 text-[13px] text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-[border-color,box-shadow] duration-150 placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none sm:w-auto sm:min-w-[260px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:shadow-[0_0_0_3px_rgba(59,130,246,0.2)]" />
           </div>
 
           <button v-if="canManageDrones" type="button"
-            class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-2 text-[12.5px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc]"
+            class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-[#cbd5e1] bg-white pr-[14px] pl-2 text-[12.5px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-800"
             @click="openCreateModal">
             <span
-              class="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8]">
+              class="inline-flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
               <Plus :size="14" />
             </span>
             <span>Novo drone</span>
@@ -37,38 +37,38 @@
     </header>
 
     <p v-if="feedbackError"
-      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]">
+      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
       {{ feedbackError }}
     </p>
 
     <p v-if="feedbackSuccess"
-      class="m-0 rounded-[12px] border border-[#86efac] bg-[#f0fdf4] px-[14px] py-[10px] text-[12.5px] font-medium text-[#166534]">
+      class="m-0 rounded-[12px] border border-[#86efac] bg-[#f0fdf4] px-[14px] py-[10px] text-[12.5px] font-medium text-[#166534] dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300">
       {{ feedbackSuccess }}
     </p>
 
     <div v-if="loading"
-      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
       A carregar drones...
     </div>
 
     <div v-else-if="drones.length === 0"
-      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+      class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
       Não existem drones para o filtro atual.
     </div>
 
     <div v-else class="flex flex-col gap-5">
       <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <article v-for="drone in paginatedDrones" :key="drone.id"
-          class="relative flex flex-col gap-5 rounded-[18px] border border-[#cbd5e1] bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+          class="relative flex flex-col gap-5 rounded-[18px] border border-[#cbd5e1] bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900">
           <div v-if="canManageDrones" class="absolute top-4 right-5 flex items-center gap-1.5">
             <button type="button" title="Editar drone" :disabled="deletingId === drone.id"
-              class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+              class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
               @click="openEditModal(drone)">
               <Pencil :size="13" />
               Editar
             </button>
             <button type="button" title="Remover drone" :disabled="deletingId === drone.id"
-              class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
+              class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800/70 dark:bg-slate-800 dark:text-red-400 dark:hover:bg-red-950/50"
               @click="handleDelete(drone)">
               <Trash2 :size="13" />
               Remover
@@ -77,74 +77,74 @@
 
           <div class="flex items-center gap-5">
             <div
-              class="inline-flex h-[100px] w-[100px] shrink-0 items-center justify-center rounded-[16px] bg-[#dbeafe] text-[#1d4ed8]">
+              class="inline-flex h-[100px] w-[100px] shrink-0 items-center justify-center rounded-[16px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
               <Drone :size="50" :stroke-width="2.1" />
             </div>
 
             <div class="flex min-w-0 flex-col items-start gap-1.5">
               <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold" :class="drone.is_active
-                ? 'bg-[#dcfce7] text-[#15803d]'
-                : 'bg-[#fee2e2] text-[#b91c1c]'
+                ? 'bg-[#dcfce7] text-[#15803d] dark:bg-emerald-500/20 dark:text-emerald-400'
+                : 'bg-[#fee2e2] text-[#b91c1c] dark:bg-red-500/20 dark:text-red-400'
                 ">
                 <span class="inline-block h-1.5 w-1.5 rounded-full"
-                  :class="drone.is_active ? 'bg-[#16a34a]' : 'bg-[#dc2626]'"></span>
+                  :class="drone.is_active ? 'bg-[#16a34a] dark:bg-emerald-400' : 'bg-[#dc2626] dark:bg-red-400'"></span>
                 {{ drone.is_active ? 'Ativo' : 'Inativo' }}
               </span>
 
-              <h2 class="m-0 text-[20px] font-bold tracking-[-0.015em] text-[#0f172a]">
+              <h2 class="m-0 text-[20px] font-bold tracking-[-0.015em] text-[#0f172a] dark:text-slate-100">
                 {{ drone.name }}
               </h2>
 
-              <span class="text-[12.5px] font-medium text-[#475569]">
+              <span class="text-[12.5px] font-medium text-[#475569] dark:text-slate-400">
                 {{ drone.serial_number }} · {{ drone.factory_name }}
               </span>
             </div>
           </div>
 
-          <div class="h-px bg-[#cbd5e1]"></div>
+          <div class="h-px bg-[#cbd5e1] dark:bg-slate-800"></div>
 
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div
-              class="flex flex-col justify-between gap-2 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
-              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
-                <BatteryMedium :size="15" class="text-[#1d4ed8]" />
+              class="flex flex-col justify-between gap-2 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3 dark:border-slate-800 dark:bg-slate-950/60">
+              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569] dark:text-slate-400">
+                <BatteryMedium :size="15" class="text-[#1d4ed8] dark:text-blue-400" />
                 <span>Nível de bateria</span>
               </div>
               <strong class="text-[15px] font-bold"
-                :class="drone.battery_level <= 20 ? 'text-[#dc2626]' : 'text-[#0f172a]'">
+                :class="drone.battery_level <= 20 ? 'text-[#dc2626] dark:text-red-400' : 'text-[#0f172a] dark:text-slate-100'">
                 {{ drone.battery_level }}%
               </strong>
             </div>
 
             <div
-              class="flex flex-col justify-between gap-2 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
-              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
-                <AlertTriangle :size="15" class="text-[#1d4ed8]" />
+              class="flex flex-col justify-between gap-2 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3 dark:border-slate-800 dark:bg-slate-950/60">
+              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569] dark:text-slate-400">
+                <AlertTriangle :size="15" class="text-[#1d4ed8] dark:text-blue-400" />
                 <span>Anomalias detetadas</span>
               </div>
-              <strong class="text-[15px] font-bold text-[#0f172a]">
+              <strong class="text-[15px] font-bold text-[#0f172a] dark:text-slate-100">
                 {{ drone.anomalies_count }}
               </strong>
             </div>
 
             <div
-              class="flex flex-col justify-between gap-1.5 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
-              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
-                <Clock :size="15" class="text-[#1d4ed8]" />
+              class="flex flex-col justify-between gap-1.5 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3 dark:border-slate-800 dark:bg-slate-950/60">
+              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569] dark:text-slate-400">
+                <Clock :size="15" class="text-[#1d4ed8] dark:text-blue-400" />
                 <span>Ativo desde</span>
               </div>
-              <span class="text-[12.5px] font-bold text-[#0f172a]">
+              <span class="text-[12.5px] font-bold text-[#0f172a] dark:text-slate-100">
                 {{ drone.active_since || '—' }}
               </span>
             </div>
 
             <div
-              class="flex flex-col justify-between gap-1.5 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3">
-              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569]">
-                <Radio :size="15" class="text-[#1d4ed8]" />
+              class="flex flex-col justify-between gap-1.5 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-3 dark:border-slate-800 dark:bg-slate-950/60">
+              <div class="flex items-center gap-2 text-[11.5px] font-semibold text-[#475569] dark:text-slate-400">
+                <Radio :size="15" class="text-[#1d4ed8] dark:text-blue-400" />
                 <span>Último ping</span>
               </div>
-              <span class="text-[12.5px] font-bold text-[#0f172a]">
+              <span class="text-[12.5px] font-bold text-[#0f172a] dark:text-slate-100">
                 {{ drone.last_ping || '—' }}
               </span>
             </div>
@@ -154,31 +154,31 @@
 
       <div
         v-if="totalPages > 1"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569]"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
       >
         <span>
-          A mostrar <strong class="text-[#0f172a]">{{ paginationStart }}–{{ paginationEnd }}</strong> de
-          <strong class="text-[#0f172a]">{{ drones.length }}</strong> drones
+          A mostrar <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd }}</strong> de
+          <strong class="text-[#0f172a] dark:text-slate-100">{{ drones.length }}</strong> drones
         </span>
 
         <div class="flex items-center gap-2">
           <button
             type="button"
             :disabled="currentPage <= 1"
-            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             @click="goToPage(currentPage - 1)"
           >
             Anterior
           </button>
 
-          <span class="px-2 font-semibold text-[#0f172a]">
+          <span class="px-2 font-semibold text-[#0f172a] dark:text-slate-200">
             Página {{ currentPage }} de {{ totalPages }}
           </span>
 
           <button
             type="button"
             :disabled="currentPage >= totalPages"
-            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+            class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             @click="goToPage(currentPage + 1)"
           >
             Seguinte
@@ -187,21 +187,21 @@
       </div>
     </div>
 
-    <div v-if="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
+    <div v-if="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4 dark:bg-slate-950/75"
       @click.self="closeModal">
       <div
-        class="w-full max-w-[440px] rounded-[16px] border border-[#cbd5e1] bg-white px-[22px] py-5 shadow-[0_18px_36px_rgba(15,23,42,0.18)]">
+        class="w-full max-w-[440px] rounded-[16px] border border-[#cbd5e1] bg-white px-[22px] py-5 shadow-[0_18px_36px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-slate-900">
         <div class="mb-4 flex items-start justify-between gap-3">
           <div>
-            <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
+            <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
               GESTÃO DE EQUIPAMENTOS
             </span>
-            <h2 class="m-0 text-[17px] font-bold text-[#0f172a]">
+            <h2 class="m-0 text-[17px] font-bold text-[#0f172a] dark:text-slate-100">
               {{ editingDroneId ? 'Editar drone' : 'Novo drone' }}
             </h2>
           </div>
           <button type="button" aria-label="Fechar"
-            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a]"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
             @click="closeModal">
             <X :size="16" />
           </button>
@@ -209,59 +209,59 @@
 
         <form class="flex flex-col gap-3" @submit.prevent="handleSaveDrone">
           <div class="flex flex-col gap-[5px]">
-            <label for="drone-name" class="text-[12px] font-semibold text-[#1e293b]">
+            <label for="drone-name" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Nome
             </label>
             <input id="drone-name" v-model="form.name" type="text" required placeholder="Ex.: AeroEye AE-04"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
               @input="modalInfo = ''" />
           </div>
 
           <div class="flex flex-col gap-[5px]">
-            <label for="drone-serial" class="text-[12px] font-semibold text-[#1e293b]">
+            <label for="drone-serial" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Número de série
             </label>
             <input id="drone-serial" v-model="form.serial_number" type="text" required placeholder="Ex.: AE-LEI-004"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
               @input="modalInfo = ''" />
           </div>
 
           <div ref="factorySelectRef" class="relative flex flex-col gap-[5px]">
-            <span class="text-[12px] font-semibold text-[#1e293b]">
+            <span class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Fábrica
             </span>
 
             <button
               type="button"
               :aria-expanded="isFactorySelectOpen"
-              class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left transition-[border-color,box-shadow,background] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none"
+              class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left transition-[border-color,box-shadow,background] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:hover:border-slate-600 dark:hover:bg-slate-800/70 dark:focus:border-blue-500"
               @click="isFactorySelectOpen = !isFactorySelectOpen"
             >
               <span class="flex min-w-0 items-center gap-2.5">
-                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8]">
+                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
                   <Factory :size="13" />
                 </span>
                 <span
                   class="truncate text-[12.5px] font-semibold"
-                  :class="selectedFormFactory ? 'text-[#0f172a]' : 'text-[#64748b]'"
+                  :class="selectedFormFactory ? 'text-[#0f172a] dark:text-slate-100' : 'text-[#64748b] dark:text-slate-400'"
                 >
                   {{ selectedFormFactory ? selectedFormFactory.name : 'Selecione uma fábrica' }}
                 </span>
               </span>
               <ChevronDown
                 :size="15"
-                class="shrink-0 text-[#64748b] transition-transform duration-150"
+                class="shrink-0 text-[#64748b] transition-transform duration-150 dark:text-slate-400"
                 :class="{ 'rotate-180': isFactorySelectOpen }"
               />
             </button>
 
             <div
               v-if="isFactorySelectOpen"
-              class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex max-h-[210px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)]"
+              class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex max-h-[210px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)] dark:border-slate-700 dark:bg-slate-800"
             >
               <div
                 v-if="enterpriseFactories.length === 0"
-                class="px-3 py-2 text-[12px] text-[#64748b]"
+                class="px-3 py-2 text-[12px] text-[#64748b] dark:text-slate-400"
               >
                 Sem fábricas disponíveis
               </div>
@@ -273,8 +273,8 @@
                 class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left transition-colors duration-100"
                 :class="
                   Number(form.factory_id) === Number(factory.id)
-                    ? 'bg-[#eff6ff] text-[#1d4ed8]'
-                    : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc]'
+                    ? 'bg-[#eff6ff] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300'
+                    : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc] dark:text-slate-200 dark:hover:bg-slate-700/70'
                 "
                 @click="selectModalFactory(factory.id)"
               >
@@ -284,7 +284,7 @@
                   </span>
                   <span
                     v-if="factory.location || factory.code"
-                    class="truncate text-[11px] text-[#64748b]"
+                    class="truncate text-[11px] text-[#64748b] dark:text-slate-400"
                   >
                     {{ [factory.location, factory.code].filter(Boolean).join(' · ') }}
                   </span>
@@ -292,31 +292,31 @@
                 <Check
                   v-if="Number(form.factory_id) === Number(factory.id)"
                   :size="15"
-                  class="shrink-0 text-[#1d4ed8]"
+                  class="shrink-0 text-[#1d4ed8] dark:text-blue-400"
                 />
               </button>
             </div>
           </div>
 
           <p v-if="modalInfo"
-            class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af]"
+            class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
             role="status">
             {{ modalInfo }}
           </p>
 
           <p v-if="modalError"
-            class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]">
+            class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
             {{ modalError }}
           </p>
 
           <div class="mt-1.5 flex justify-end gap-2">
             <button type="button"
-              class="h-9 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-[13px] text-[12.5px] font-semibold text-[#334155] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc]"
+              class="h-9 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-[13px] text-[12.5px] font-semibold text-[#334155] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
               @click="closeModal">
               Cancelar
             </button>
             <button type="submit" :disabled="saving"
-              class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-[#1d4ed8] px-[14px] text-[12.5px] font-semibold text-white transition-[background] duration-150 hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60">
+              class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-[#1d4ed8] px-[14px] text-[12.5px] font-semibold text-white transition-[background] duration-150 hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500">
               {{ saving ? 'A guardar...' : 'Guardar' }}
             </button>
           </div>

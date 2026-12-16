@@ -1,20 +1,20 @@
 <template>
   <div class="flex w-full flex-col gap-3">
     <p v-if="feedbackError"
-      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c]">
+      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
       {{ feedbackError }}
     </p>
 
     <p v-if="feedbackSuccess"
-      class="m-0 rounded-[12px] border border-[#86efac] bg-[#f0fdf4] px-[14px] py-[10px] text-[12.5px] font-medium text-[#166534]">
+      class="m-0 rounded-[12px] border border-[#86efac] bg-[#f0fdf4] px-[14px] py-[10px] text-[12.5px] font-medium text-[#166534] dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300">
       {{ feedbackSuccess }}
     </p>
 
     <div v-if="canCreateUsers">
       <button type="button"
-        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[11px] border border-[#cbd5e1] bg-white pr-3 pl-1.5 text-[12px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#94a3b8] hover:bg-[#f8fafc]"
+        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[11px] border border-[#cbd5e1] bg-white pr-3 pl-1.5 text-[12px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-800"
         @click="openUserModal()">
-        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8]">
+        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
           <Plus :size="13" />
         </span>
         <span>Novo Utilizador</span>
@@ -22,82 +22,82 @@
     </div>
 
     <div v-if="loading"
-      class="rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-5 text-center text-[12.5px] font-medium text-[#475569]">
+      class="rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-5 text-center text-[12.5px] font-medium text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
       A carregar utilizadores...
     </div>
 
     <section v-else
-      class="flex flex-col gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+      class="flex flex-col gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span class="mb-0.5 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
+          <span class="mb-0.5 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
             EQUIPA
           </span>
-          <h2 class="m-0 text-[17px] font-bold text-[#0f172a]">
+          <h2 class="m-0 text-[17px] font-bold text-[#0f172a] dark:text-slate-100">
             Utilizadores
           </h2>
         </div>
 
-        <span class="text-[12px] font-medium text-[#475569]">
+        <span class="text-[12px] font-medium text-[#475569] dark:text-slate-400">
           {{ filteredUsers.length }} {{ filteredUsers.length === 1 ? 'conta' : 'contas' }}
         </span>
       </div>
 
-      <div v-if="!isSuperAdmin" class="flex flex-wrap items-center gap-1.5 border-b border-[#cbd5e1] pb-2.5">
+      <div v-if="!isSuperAdmin" class="flex flex-wrap items-center gap-1.5 border-b border-[#cbd5e1] pb-2.5 dark:border-slate-800">
         <button type="button" class="cursor-pointer rounded-[8px] px-3 py-1 text-[12px] font-semibold transition"
           :class="activeRoleTab === 'all'
-              ? 'bg-[#243247] text-white'
-              : 'bg-[#f1f5f9] text-[#475569] hover:bg-[#e2e8f0] hover:text-[#0f172a]'
+              ? 'bg-[#243247] text-white dark:bg-blue-600'
+              : 'bg-[#f1f5f9] text-[#475569] hover:bg-[#e2e8f0] hover:text-[#0f172a] dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100'
             " @click="activeRoleTab = 'all'">
           Todos ({{ factoryScopedUsers.length }})
         </button>
 
         <button v-for="roleItem in visibleRoleTabs" :key="roleItem.key" type="button"
           class="cursor-pointer rounded-[8px] px-3 py-1 text-[12px] font-semibold transition" :class="activeRoleTab === roleItem.key
-              ? 'bg-[#243247] text-white'
-              : 'bg-[#f1f5f9] text-[#475569] hover:bg-[#e2e8f0] hover:text-[#0f172a]'
+              ? 'bg-[#243247] text-white dark:bg-blue-600'
+              : 'bg-[#f1f5f9] text-[#475569] hover:bg-[#e2e8f0] hover:text-[#0f172a] dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100'
             " @click="activeRoleTab = roleItem.key">
           {{ roleItem.plural }} ({{ countByRole(roleItem.key) }})
         </button>
       </div>
 
       <div v-if="filteredUsers.length === 0"
-        class="rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-4 py-5 text-center text-[12.5px] font-medium text-[#475569]">
+        class="rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-4 py-5 text-center text-[12.5px] font-medium text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
         Sem utilizadores neste perfil.
       </div>
 
       <template v-else>
         <div class="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           <article v-for="user in paginatedUsers" :key="user.id"
-            class="flex items-start justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            class="flex items-start justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-slate-800 dark:bg-slate-950/50">
             <div class="flex min-w-0 items-start gap-3">
               <img v-if="getUserPhotoUrl(user) && !failedUserPhotoIds[user.id]" :src="getUserPhotoUrl(user)"
-                :alt="user.name" class="h-10 w-10 shrink-0 rounded-full border border-[#cbd5e1] object-cover"
+                :alt="user.name" class="h-10 w-10 shrink-0 rounded-full border border-[#cbd5e1] object-cover dark:border-slate-700"
                 @error="handleUserPhotoError(user.id)" />
               <div v-else
-                class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#243247] text-[12.5px] font-bold text-white">
+                class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#243247] text-[12.5px] font-bold text-white dark:bg-slate-700">
                 {{ getInitials(user.name) }}
               </div>
 
               <div class="flex min-w-0 flex-col gap-0.5">
                 <div class="flex flex-wrap items-center gap-2">
-                  <strong class="truncate text-[13.5px] font-bold text-[#0f172a]">
+                  <strong class="truncate text-[13.5px] font-bold text-[#0f172a] dark:text-slate-100">
                     {{ user.name }}
                   </strong>
-                  <span class="rounded-[6px] bg-[#dbeafe] px-2 py-0.5 text-[10.5px] font-semibold text-[#1d4ed8]">
+                  <span class="rounded-[6px] bg-[#dbeafe] px-2 py-0.5 text-[10.5px] font-semibold text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300">
                     {{ getRoleLabel(user.role) }}
                   </span>
                 </div>
 
-                <span class="truncate text-[12px] text-[#475569]">
+                <span class="truncate text-[12px] text-[#475569] dark:text-slate-400">
                   {{ user.email }}
                 </span>
 
-                <span v-if="user.role === 'admin'" class="mt-0.5 text-[11px] font-medium text-[#475569]">
+                <span v-if="user.role === 'admin'" class="mt-0.5 text-[11px] font-medium text-[#475569] dark:text-slate-400">
                   {{ user.enterprise_name ? `Empresa: ${user.enterprise_name}` : 'Sem empresa atribuída' }}
                 </span>
 
-                <span v-else-if="user.factory_names?.length" class="mt-0.5 text-[11px] font-medium text-[#475569]">
+                <span v-else-if="user.factory_names?.length" class="mt-0.5 text-[11px] font-medium text-[#475569] dark:text-slate-400">
                   {{ user.factory_names.join(', ') }}
                 </span>
               </div>
@@ -106,40 +106,42 @@
             <div v-if="canEditUser(user) || canDeleteUser(user)" class="flex shrink-0 items-center gap-1.5">
               <button v-if="canEditUser(user)" type="button" title="Editar utilizador"
                 :disabled="deletingKey === `user-${user.id}`"
-                class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] border border-[#cbd5e1] bg-white text-[#1d4ed8] transition hover:bg-[#eff6ff] disabled:cursor-not-allowed disabled:opacity-50"
+                class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
                 @click="openUserModal(user)">
-                <SquarePen :size="14" />
+                <Pencil :size="13" />
+                Editar
               </button>
               <button v-if="canDeleteUser(user)" type="button" title="Remover utilizador"
                 :disabled="deletingKey === `user-${user.id}`"
-                class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] border border-[#fca5a5] bg-white text-[#dc2626] transition hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
+                class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800/70 dark:bg-slate-800 dark:text-red-400 dark:hover:bg-red-950/50"
                 @click="handleDeleteUser(user)">
-                <Trash2 :size="14" />
+                <Trash2 :size="13" />
+                Remover
               </button>
             </div>
           </article>
         </div>
 
         <div v-if="totalPages > 1"
-          class="flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e8f0] pt-3 text-[12px] text-[#475569]">
+          class="flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e8f0] pt-3 text-[12px] text-[#475569] dark:border-slate-800 dark:text-slate-400">
           <span>
-            A mostrar <strong class="text-[#0f172a]">{{ paginationStart }}–{{ paginationEnd }}</strong> de
-            <strong class="text-[#0f172a]">{{ filteredUsers.length }}</strong> contas
+            A mostrar <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd }}</strong> de
+            <strong class="text-[#0f172a] dark:text-slate-100">{{ filteredUsers.length }}</strong> contas
           </span>
 
           <div class="flex items-center gap-2">
             <button type="button" :disabled="currentPage <= 1"
-              class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+              class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               @click="goToPage(currentPage - 1)">
               Anterior
             </button>
 
-            <span class="px-2 font-semibold text-[#0f172a]">
+            <span class="px-2 font-semibold text-[#0f172a] dark:text-slate-200">
               Página {{ currentPage }} de {{ totalPages }}
             </span>
 
             <button type="button" :disabled="currentPage >= totalPages"
-              class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50"
+              class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               @click="goToPage(currentPage + 1)">
               Seguinte
             </button>
@@ -148,21 +150,21 @@
       </template>
     </section>
 
-    <div v-if="userModal.open" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4"
+    <div v-if="userModal.open" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4 dark:bg-slate-950/75"
       @click.self="closeUserModal">
       <div
-        class="flex max-h-[90vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[16px] border border-[#cbd5e1] bg-white shadow-[0_18px_36px_rgba(15,23,42,0.18)]">
-        <div class="flex shrink-0 items-start justify-between gap-3 border-b border-[#e2e8f0] px-[22px] pt-5 pb-3.5">
+        class="flex max-h-[90vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[16px] border border-[#cbd5e1] bg-white shadow-[0_18px_36px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex shrink-0 items-start justify-between gap-3 border-b border-[#e2e8f0] px-[22px] pt-5 pb-3.5 dark:border-slate-800">
           <div>
-            <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
+            <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
               EQUIPA E ACESSOS
             </span>
-            <h2 class="m-0 text-[17px] font-bold text-[#0f172a]">
+            <h2 class="m-0 text-[17px] font-bold text-[#0f172a] dark:text-slate-100">
               {{ userModal.editingId ? 'Editar utilizador' : 'Novo utilizador' }}
             </h2>
           </div>
           <button type="button"
-            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc]"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
             @click="closeUserModal">
             <X :size="16" />
           </button>
@@ -171,7 +173,7 @@
         <form class="flex flex-col gap-3 overflow-y-auto px-[22px] py-4" @submit.prevent="saveUserModal">
           <div class="flex flex-col items-center gap-2">
             <img v-if="userForm.photo_path" :src="userForm.photo_path" :alt="userForm.name || 'Utilizador'"
-              class="h-24 w-24 rounded-full border border-[#cbd5e1] object-cover shadow-xs" />
+              class="h-24 w-24 rounded-full border border-[#cbd5e1] object-cover shadow-xs dark:border-slate-700" />
             <div v-else
               class="inline-flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-b from-[#1d4ed8] to-[#2563eb] text-[26px] font-bold text-white shadow-xs">
               {{ getInitials(userForm.name || 'AD') }}
@@ -181,141 +183,141 @@
               @change="handleUserPhotoFileChange" />
 
             <button type="button"
-              class="cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-[#f1f5f9] px-4 py-1.5 text-[12px] font-semibold text-[#1e293b] transition hover:bg-[#e2e8f0]"
+              class="cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-[#f1f5f9] px-4 py-1.5 text-[12px] font-semibold text-[#1e293b] transition hover:bg-[#e2e8f0] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               @click="triggerUserPhotoPicker">
               Alterar
             </button>
           </div>
 
           <div class="flex flex-col gap-1">
-            <label for="user-name" class="text-[12px] font-semibold text-[#1e293b]">
+            <label for="user-name" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Nome
             </label>
             <input id="user-name" v-model="userForm.name" type="text" required placeholder="Ex.: Daniel Santana"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] px-3 text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none" />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
           </div>
 
           <div class="flex flex-col gap-1">
-            <label for="user-email" class="text-[12px] font-semibold text-[#1e293b]">
+            <label for="user-email" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Email
             </label>
             <input id="user-email" v-model="userForm.email" type="email" required placeholder="utilizador@aeroeye.pt"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] px-3 text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none" />
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
           </div>
 
           <div ref="roleDropdownRef" class="relative flex flex-col gap-1">
-            <span class="text-[12px] font-semibold text-[#1e293b]">
+            <span class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Perfil
             </span>
 
             <button type="button" :disabled="isRoleDropdownDisabled" :aria-expanded="roleDropdownOpen"
-              class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[11px] border bg-white px-3 text-left text-[12.5px] transition disabled:cursor-not-allowed disabled:bg-[#f8fafc] disabled:text-[#64748b]"
+              class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[11px] border bg-white px-3 text-left text-[12.5px] transition disabled:cursor-not-allowed disabled:bg-[#f8fafc] disabled:text-[#64748b] dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-900 dark:disabled:text-slate-500"
               :class="roleDropdownOpen
-                  ? 'border-[#1d4ed8] ring-3 ring-[#dbeafe]'
-                  : 'border-[#cbd5e1] hover:border-[#94a3b8]'
+                  ? 'border-[#1d4ed8] ring-3 ring-[#dbeafe] dark:border-blue-500 dark:ring-blue-500/20'
+                  : 'border-[#cbd5e1] hover:border-[#94a3b8] dark:border-slate-700 dark:hover:border-slate-600'
                 " @click="toggleRoleDropdown">
               <span class="flex min-w-0 items-center gap-2.5">
                 <span
-                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8]">
+                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
                   <Shield :size="13" />
                 </span>
-                <span class="truncate font-semibold text-[#0f172a]">
+                <span class="truncate font-semibold text-[#0f172a] dark:text-slate-100">
                   {{ selectedUserRoleLabel }}
                 </span>
               </span>
 
               <ChevronDown v-if="!isRoleDropdownDisabled" :size="15"
-                class="shrink-0 text-[#64748b] transition-transform duration-150"
-                :class="{ 'rotate-180 text-[#1d4ed8]': roleDropdownOpen }" />
+                class="shrink-0 text-[#64748b] transition-transform duration-150 dark:text-slate-400"
+                :class="{ 'rotate-180 text-[#1d4ed8] dark:text-blue-400': roleDropdownOpen }" />
             </button>
 
             <div v-if="roleDropdownOpen && !isRoleDropdownDisabled"
-              class="z-20 mt-0.5 flex flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1.5 shadow-[0_12px_24px_rgba(15,23,42,0.12)]">
+              class="z-20 mt-0.5 flex flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1.5 shadow-[0_12px_24px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-800">
               <button v-for="roleItem in selectableUserRoles" :key="roleItem.key" type="button"
                 class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left text-[12.5px] transition"
                 :class="userForm.role === roleItem.key
-                    ? 'bg-[#eff6ff] font-semibold text-[#1e40af]'
-                    : 'bg-transparent font-medium text-[#1e293b] hover:bg-[#f8fafc]'
+                    ? 'bg-[#eff6ff] font-semibold text-[#1e40af] dark:bg-blue-500/20 dark:text-blue-300'
+                    : 'bg-transparent font-medium text-[#1e293b] hover:bg-[#f8fafc] dark:text-slate-200 dark:hover:bg-slate-700/70'
                   " @click="selectUserRole(roleItem.key)">
                 <span>{{ roleItem.label }}</span>
-                <Check v-if="userForm.role === roleItem.key" :size="14" class="shrink-0 text-[#1d4ed8]" />
+                <Check v-if="userForm.role === roleItem.key" :size="14" class="shrink-0 text-[#1d4ed8] dark:text-blue-400" />
               </button>
             </div>
           </div>
 
           <div v-if="userModal.editingId"
-            class="flex flex-col gap-1.5 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] p-3">
-            <span class="text-[12px] font-semibold text-[#1e293b]">
+            class="flex flex-col gap-1.5 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <span class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Palavra-passe
             </span>
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-[11.5px] text-[#475569]">
+              <span class="text-[11.5px] text-[#475569] dark:text-slate-400">
                 Enviar email para o utilizador alterar a palavra-passe.
               </span>
               <button type="button" :disabled="userModal.sendingPasswordEmail || userModal.saving"
-                class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[11.5px] font-semibold text-[#1d4ed8] transition hover:bg-[#eff6ff] disabled:cursor-not-allowed disabled:opacity-60"
+                class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[11.5px] font-semibold text-[#1d4ed8] transition hover:bg-[#eff6ff] disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400 dark:hover:bg-slate-700"
                 @click="sendPasswordResetEmail">
                 {{ userModal.sendingPasswordEmail ? 'A enviar...' : 'Enviar email' }}
               </button>
             </div>
-            <span v-if="userModal.passwordEmailNotice" class="text-[11px] font-medium text-[#166534]">
+            <span v-if="userModal.passwordEmailNotice" class="text-[11px] font-medium text-[#166534] dark:text-emerald-400">
               {{ userModal.passwordEmailNotice }}
             </span>
           </div>
 
           <p v-else
-            class="m-0 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-2 text-[11.5px] text-[#475569]">
+            class="m-0 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-2 text-[11.5px] text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
             Será enviado um email ao utilizador para definir a sua palavra-passe.
           </p>
 
           <div v-if="isFactoryScopedUserRole" ref="factoryDropdownRef" class="relative flex flex-col gap-1.5">
             <div class="flex items-center justify-between">
-              <span class="text-[12px] font-semibold text-[#1e293b]">
+              <span class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
                 Fábricas associadas
               </span>
               <span v-if="selectedFactoriesForUser.length > 0"
-                class="rounded-full bg-[#eff6ff] px-2 py-0.5 text-[10.5px] font-semibold text-[#1d4ed8]">
+                class="rounded-full bg-[#eff6ff] px-2 py-0.5 text-[10.5px] font-semibold text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300">
                 {{ selectedFactoriesForUser.length }} {{ selectedFactoriesForUser.length === 1 ? 'selecionada' :
                 'selecionadas' }}
               </span>
             </div>
 
             <button type="button" :disabled="selectableFactoriesForUser.length === 0"
-              class="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-[11px] border bg-white px-3 py-1.5 text-left text-[12.5px] transition disabled:cursor-not-allowed disabled:bg-[#f8fafc] disabled:text-[#94a3b8]"
+              class="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-[11px] border bg-white px-3 py-1.5 text-left text-[12.5px] transition disabled:cursor-not-allowed disabled:bg-[#f8fafc] disabled:text-[#94a3b8] dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-900 dark:disabled:text-slate-600"
               :class="factoryDropdownOpen
-                  ? 'border-[#1d4ed8] ring-3 ring-[#dbeafe]'
-                  : 'border-[#cbd5e1] hover:border-[#94a3b8]'
+                  ? 'border-[#1d4ed8] ring-3 ring-[#dbeafe] dark:border-blue-500 dark:ring-blue-500/20'
+                  : 'border-[#cbd5e1] hover:border-[#94a3b8] dark:border-slate-700 dark:hover:border-slate-600'
                 " @click="toggleFactoryDropdown">
               <span class="flex items-center gap-2 truncate">
-                <Factory :size="15" class="shrink-0 text-[#1d4ed8]" />
+                <Factory :size="15" class="shrink-0 text-[#1d4ed8] dark:text-blue-400" />
                 <span class="truncate font-medium"
-                  :class="selectedFactoriesForUser.length > 0 ? 'text-[#0f172a]' : 'text-[#64748b]'">
+                  :class="selectedFactoriesForUser.length > 0 ? 'text-[#0f172a] dark:text-slate-100' : 'text-[#64748b] dark:text-slate-500'">
                   {{ factoryDropdownButtonLabel }}
                 </span>
               </span>
 
-              <ChevronDown :size="16" class="shrink-0 text-[#64748b] transition-transform duration-150"
-                :class="factoryDropdownOpen ? 'rotate-180 text-[#1d4ed8]' : ''" />
+              <ChevronDown :size="16" class="shrink-0 text-[#64748b] transition-transform duration-150 dark:text-slate-400"
+                :class="factoryDropdownOpen ? 'rotate-180 text-[#1d4ed8] dark:text-blue-400' : ''" />
             </button>
 
             <div v-if="factoryDropdownOpen"
-              class="z-20 mt-0.5 max-h-48 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1.5 shadow-[0_12px_24px_rgba(15,23,42,0.12)]">
+              class="z-20 mt-0.5 max-h-48 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1.5 shadow-[0_12px_24px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-800">
               <div v-if="selectableFactoriesForUser.length === 0"
-                class="px-3 py-2.5 text-center text-[12px] text-[#64748b]">
+                class="px-3 py-2.5 text-center text-[12px] text-[#64748b] dark:text-slate-400">
                 Sem fábricas disponíveis para associar.
               </div>
 
               <button v-for="factory in selectableFactoriesForUser" :key="factory.id" type="button"
                 class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] transition"
                 :class="isFactorySelected(factory.id)
-                    ? 'bg-[#eff6ff] font-semibold text-[#1e40af]'
-                    : 'font-medium text-[#1e293b] hover:bg-[#f8fafc]'
+                    ? 'bg-[#eff6ff] font-semibold text-[#1e40af] dark:bg-blue-500/20 dark:text-blue-300'
+                    : 'font-medium text-[#1e293b] hover:bg-[#f8fafc] dark:text-slate-200 dark:hover:bg-slate-700/70'
                   " @click="toggleFactorySelection(factory.id)">
                 <span class="flex min-w-0 items-center gap-2">
                   <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition"
                     :class="isFactorySelected(factory.id)
-                        ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white'
-                        : 'border-[#cbd5e1] bg-white text-transparent'
+                        ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white dark:border-blue-500 dark:bg-blue-500'
+                        : 'border-[#cbd5e1] bg-white text-transparent dark:border-slate-600 dark:bg-slate-900'
                       ">
                     <Check :size="11" />
                   </span>
@@ -326,18 +328,18 @@
           </div>
 
           <p v-if="userModal.error"
-            class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-2 text-[12px] font-medium text-[#b91c1c]">
+            class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-2 text-[12px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
             {{ userModal.error }}
           </p>
 
           <div class="mt-1 flex justify-end gap-2">
             <button type="button"
-              class="h-9 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[12.5px] font-semibold text-[#334155] hover:bg-[#f8fafc]"
+              class="h-9 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[12.5px] font-semibold text-[#334155] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               @click="closeUserModal">
               Cancelar
             </button>
             <button type="submit" :disabled="userModal.saving || userModal.sendingPasswordEmail"
-              class="h-9 cursor-pointer rounded-[10px] border-0 bg-[#1d4ed8] px-4 text-[12.5px] font-semibold text-white hover:bg-[#1e40af] disabled:opacity-60">
+              class="h-9 cursor-pointer rounded-[10px] border-0 bg-[#1d4ed8] px-4 text-[12.5px] font-semibold text-white hover:bg-[#1e40af] disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500">
               {{ userModal.saving ? 'A guardar...' : 'Guardar' }}
             </button>
           </div>
@@ -346,30 +348,30 @@
     </div>
 
     <div v-if="replaceAdminModal.open"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-3"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-3 dark:bg-slate-950/75"
       @click.self="closeReplaceAdminModal">
       <div
-        class="w-full max-w-[440px] rounded-[16px] border border-[#cbd5e1] bg-white px-[20px] py-4 shadow-[0_18px_36px_rgba(15,23,42,0.18)]">
+        class="w-full max-w-[440px] rounded-[16px] border border-[#cbd5e1] bg-white px-[20px] py-4 shadow-[0_18px_36px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-slate-900">
         <div class="mb-2.5 flex items-start justify-between gap-3">
           <div>
-            <span class="mb-0.5 block text-[10.5px] font-bold tracking-[0.08em] text-[#dc2626] uppercase">
+            <span class="mb-0.5 block text-[10.5px] font-bold tracking-[0.08em] text-[#dc2626] uppercase dark:text-red-400">
               SUBSTITUIÇÃO OBRIGATÓRIA
             </span>
-            <h2 class="m-0 text-[16.5px] font-bold text-[#0f172a]">
+            <h2 class="m-0 text-[16.5px] font-bold text-[#0f172a] dark:text-slate-100">
               Remover administrador
             </h2>
           </div>
           <button type="button"
-            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc]"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
             @click="closeReplaceAdminModal">
             <X :size="16" />
           </button>
         </div>
 
         <p
-          class="mt-0 mb-2.5 rounded-[10px] border border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-[11.5px] text-[#92400e]">
-          O administrador <strong>{{ replaceAdminModal.targetUser?.name }}</strong> está associado à empresa
-          <strong>{{ replaceAdminModal.enterprise?.name }}</strong>. Crie um novo administrador para assumir a empresa
+          class="mt-0 mb-2.5 rounded-[10px] border border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-[11.5px] text-[#92400e] dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200">
+          O administrador <strong class="dark:text-amber-100">{{ replaceAdminModal.targetUser?.name }}</strong> está associado à empresa
+          <strong class="dark:text-amber-100">{{ replaceAdminModal.enterprise?.name }}</strong>. Crie um novo administrador para assumir a empresa
           antes
           de concluir a remoção.
         </p>
@@ -378,7 +380,7 @@
           <div class="flex flex-col items-center gap-1.5">
             <img v-if="replaceAdminForm.photo_path" :src="replaceAdminForm.photo_path"
               :alt="replaceAdminForm.name || 'Administrador'"
-              class="h-20 w-20 rounded-full border border-[#cbd5e1] object-cover shadow-xs" />
+              class="h-20 w-20 rounded-full border border-[#cbd5e1] object-cover shadow-xs dark:border-slate-700" />
             <div v-else
               class="inline-flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-b from-[#1d4ed8] to-[#2563eb] text-[22px] font-bold text-white shadow-xs">
               {{ getInitials(replaceAdminForm.name || 'AD') }}
@@ -388,58 +390,58 @@
               @change="handleReplaceAdminPhotoFileChange" />
 
             <button type="button"
-              class="cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-[#f1f5f9] px-4 py-1.5 text-[12px] font-semibold text-[#1e293b] transition hover:bg-[#e2e8f0]"
+              class="cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-[#f1f5f9] px-4 py-1.5 text-[12px] font-semibold text-[#1e293b] transition hover:bg-[#e2e8f0] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               @click="triggerReplaceAdminPhotoPicker">
               Alterar
             </button>
           </div>
 
           <div class="flex flex-col gap-1">
-            <label for="replace-admin-name" class="text-[11.5px] font-semibold text-[#1e293b]">
+            <label for="replace-admin-name" class="text-[11.5px] font-semibold text-[#1e293b] dark:text-slate-300">
               Nome
             </label>
             <input id="replace-admin-name" v-model="replaceAdminForm.name" type="text" required
               placeholder="Ex.: Daniel Santana"
-              class="h-8 rounded-[10px] border border-[#cbd5e1] px-3 text-[12px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none" />
+              class="h-8 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
           </div>
 
           <div class="flex flex-col gap-1">
-            <label for="replace-admin-email" class="text-[11.5px] font-semibold text-[#1e293b]">
+            <label for="replace-admin-email" class="text-[11.5px] font-semibold text-[#1e293b] dark:text-slate-300">
               Email
             </label>
             <input id="replace-admin-email" v-model="replaceAdminForm.email" type="email" required
               placeholder="utilizador@aeroeye.pt"
-              class="h-8 rounded-[10px] border border-[#cbd5e1] px-3 text-[12px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none" />
+              class="h-8 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
           </div>
 
           <div class="flex flex-col gap-1">
-            <span class="text-[11.5px] font-semibold text-[#1e293b]">
+            <span class="text-[11.5px] font-semibold text-[#1e293b] dark:text-slate-300">
               Perfil
             </span>
             <div
-              class="flex h-8 items-center gap-2 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 text-[12px] font-semibold text-[#475569]">
-              <Shield :size="13" class="text-[#1d4ed8]" />
+              class="flex h-8 items-center gap-2 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 text-[12px] font-semibold text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+              <Shield :size="13" class="text-[#1d4ed8] dark:text-blue-400" />
               <span>Administrador</span>
             </div>
           </div>
 
-          <p class="m-0 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-1.5 text-[11px] text-[#475569]">
+          <p class="m-0 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-1.5 text-[11px] text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
             Será enviado um email ao utilizador para definir a sua palavra-passe.
           </p>
 
           <p v-if="replaceAdminModal.error"
-            class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-1.5 text-[11.5px] font-medium text-[#b91c1c]">
+            class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-1.5 text-[11.5px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
             {{ replaceAdminModal.error }}
           </p>
 
           <div class="mt-0.5 flex justify-end gap-2">
             <button type="button"
-              class="h-8 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#334155] hover:bg-[#f8fafc]"
+              class="h-8 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#334155] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               @click="closeReplaceAdminModal">
               Cancelar
             </button>
             <button type="submit" :disabled="replaceAdminModal.saving"
-              class="h-8 cursor-pointer rounded-[10px] border-0 bg-[#dc2626] px-3.5 text-[12px] font-semibold text-white hover:bg-[#b91c1c] disabled:opacity-60">
+              class="h-8 cursor-pointer rounded-[10px] border-0 bg-[#dc2626] px-3.5 text-[12px] font-semibold text-white hover:bg-[#b91c1c] disabled:opacity-60 dark:bg-red-600 dark:hover:bg-red-500">
               {{ replaceAdminModal.saving ? 'A substituir...' : 'Guardar e remover anterior' }}
             </button>
           </div>

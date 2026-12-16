@@ -28,6 +28,7 @@ export const ANOMALY_TYPES = [
   'oil',
 ]
 
+// Resolve as relações das anomalias.
 function resolveAnomalyRelations(anomaly) {
   const history = anomaly.history_id
     ? MOCK_HISTORY.find((h) => Number(h.id) === Number(anomaly.history_id) && !h.deleted_at) || null
@@ -48,6 +49,7 @@ function resolveAnomalyRelations(anomaly) {
   return { history, machine, factory, drone, technician }
 }
 
+// Id da fábrica que a anomalia pertence.
 function getAnomalyFactoryId(anomaly) {
   const { factory } = resolveAnomalyRelations(anomaly)
   return factory ? Number(factory.id) : null
@@ -61,6 +63,7 @@ function assertAnomalyAllowed(anomaly, allowedSet) {
   }
 }
 
+// Acrescenta dados da anomalia.
 function enrichAnomaly(anomaly) {
   const { history, machine, factory, drone, technician } = resolveAnomalyRelations(anomaly)
   const isResolved = anomaly.status === 'resolved' || anomaly.solved_at != null
@@ -85,6 +88,7 @@ function enrichAnomaly(anomaly) {
   }
 }
 
+// Todas as anomalias, filtradas, do utilizador ativo.
 export async function getAnomalies({
   factoryId = 'all',
   resolutionFilter = 'all',
@@ -146,6 +150,7 @@ export async function getAnomalies({
   }
 }
 
+// Atualiza anomalia.
 export async function updateAnomaly(id, { technicianId, status } = {}) {
   await delay(150)
 
@@ -166,12 +171,16 @@ export async function updateAnomaly(id, { technicianId, status } = {}) {
     throw new Error('Anomalias resolvidas não podem ser alteradas nem reabertas.')
   }
 
-  const nextStatus = status !== undefined ? status : current.status
-  if (!ANOMALY_STATUSES.includes(nextStatus)) {
-    throw new Error('Estado de anomalia inválido.')
+  assertAnomalyAllowed(current, getAllowedFactorySet(activeUser))
+
+  if (status === 'assigned' && current.status !== 'assigned') {
+    throw new Error('O estado Atribuída é definido automaticamente ao atribuir um técnico.')
   }
 
-  assertAnomalyAllowed(current, getAllowedFactorySet(activeUser))
+  const requestedStatus = status !== undefined ? status : current.status
+  if (!ANOMALY_STATUSES.includes(requestedStatus)) {
+    throw new Error('Estado de anomalia inválido.')
+  }
 
   if (activeUser.role === 'operator') {
     if (
@@ -181,26 +190,77 @@ export async function updateAnomaly(id, { technicianId, status } = {}) {
       throw new Error('Um operador não pode alterar o técnico atribuído.')
     }
 
-    if (nextStatus !== current.status) {
-      if (current.status !== 'detected' || nextStatus !== 'verified') {
-        throw new Error('Um operador só pode alterar o estado de Detetada para Verificada.')
+    if (requestedStatus !== current.status) {
+      const allowedOperatorTransition =
+        (current.status === 'detected' && requestedStatus === 'verified') ||
+        (current.status === 'verified' && requestedStatus === 'detected')
+
+      if (!allowedOperatorTransition) {
+        throw new Error('Um operador só pode alternar entre Detetada e Verificada.')
       }
     }
   }
 
+  const hasTechnicianInput = technicianId !== undefined
   const normalizedTechId =
     activeUser.role === 'operator'
       ? (current.technician_id ?? null)
-      : technicianId === '' || technicianId === undefined || technicianId === null
-        ? null
-        : Number(technicianId)
+      : hasTechnicianInput
+        ? technicianId === '' || technicianId === null
+          ? null
+          : Number(technicianId)
+        : (current.technician_id ?? null)
 
   if (normalizedTechId !== null) {
+    if (
+      current.technician_id != null &&
+      Number(current.technician_id) !== normalizedTechId
+    ) {
+      throw new Error(
+        'Já existe um técnico atribuído. Edite os dados do técnico atual ou remova-o antes de atribuir outro.'
+      )
+    }
+
     const techExists = MOCK_USERS.some(
       (u) => !u.deleted_at && Number(u.id) === normalizedTechId && u.role === 'technician'
     )
     if (!techExists) {
       throw new Error('O técnico selecionado não é válido.')
+    }
+
+    const isAssigningNewOrChanging =
+      Number(current.technician_id || 0) !== normalizedTechId || current.status === 'verified'
+    if (isAssigningNewOrChanging && !['verified', 'assigned'].includes(current.status)) {
+      throw new Error('Só pode atribuir um técnico a uma anomalia no estado Verificada.')
+    }
+  }
+
+  let nextStatus = requestedStatus
+
+  if (
+    activeUser.role !== 'operator' &&
+    normalizedTechId !== null &&
+    current.status === 'verified' &&
+    status === undefined
+  ) {
+    nextStatus = 'assigned'
+  }
+
+  if (
+    activeUser.role !== 'operator' &&
+    hasTechnicianInput &&
+    normalizedTechId === null &&
+    current.status === 'assigned' &&
+    status === undefined
+  ) {
+    nextStatus = 'verified'
+  }
+
+  if (nextStatus !== current.status) {
+    if (current.status === 'verified' && nextStatus !== 'detected') {
+      throw new Error(
+        'Uma anomalia Verificada só pode regressar a Detetada ou passar a Atribuída ao atribuir um técnico.'
+      )
     }
   }
 

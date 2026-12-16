@@ -1,33 +1,41 @@
 <template>
-  <div class="min-h-screen bg-[#f8fafc] px-8 py-6 text-[#0f172a]">
-    <header class="mb-6">
-      <h1 class="m-0 text-[22px] font-bold tracking-[-0.02em] text-[#0f172a]">
-        Perfil
-      </h1>
-    </header>
-
-    <div class="mx-auto w-full max-w-[560px] rounded-[18px] border-2 border-[#cbd5e1] bg-white px-8 py-7 shadow-[0_10px_28px_rgba(15,23,42,0.08)]">
-      <div class="border-b border-[#cbd5e1] pb-4">
-        <span class="block text-[10.5px] font-bold tracking-[0.08em] text-[#2563eb] uppercase">
+  <section class="flex w-full flex-col gap-6">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
           A SUA CONTA
         </span>
-        <h2 class="mt-1 mb-0 text-[16px] font-bold text-[#0f172a]">
+        <h1 class="m-0 text-[28px] font-bold tracking-[-0.02em] text-[#0f172a] dark:text-slate-100">
+          Perfil
+        </h1>
+        <p class="mt-1 mb-0 text-[13.5px] text-[#475569] dark:text-slate-400">
+          Gerir os seus dados pessoais, fotografia e palavra-passe.
+        </p>
+      </div>
+    </header>
+
+    <div class="mx-auto w-full max-w-[680px] rounded-[16px] border border-[#cbd5e1] bg-white px-6 py-6 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900">
+      <div class="border-b border-[#e2e8f0] pb-3.5 dark:border-slate-800">
+        <span class="block text-[10.5px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
+          DETALHES DA CONTA
+        </span>
+        <h2 class="mt-0.5 mb-0 text-[16px] font-bold text-[#0f172a] dark:text-slate-100">
           Informação pessoal
         </h2>
       </div>
 
-      <form class="mt-7 flex flex-col gap-5" @submit.prevent="handleSave">
-        <div class="flex flex-col items-center gap-3">
+      <form class="mt-6 flex flex-col gap-4" @submit.prevent="handleSave">
+        <div class="flex flex-col items-center gap-2.5 pb-1">
           <img
             v-if="photoPreviewUrl && !photoLoadError"
             :src="photoPreviewUrl"
             :alt="form.name || 'Utilizador'"
-            class="h-[136px] w-[136px] rounded-full border border-[#cbd5e1] object-cover shadow-sm"
+            class="h-28 w-28 rounded-full border border-[#cbd5e1] object-cover shadow-xs dark:border-slate-700"
             @error="photoLoadError = true"
           />
           <div
             v-else
-            class="inline-flex h-[136px] w-[136px] items-center justify-center rounded-full bg-gradient-to-b from-[#1d4ed8] to-[#2563eb] text-[40px] font-bold tracking-wide text-white shadow-sm"
+            class="inline-flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-b from-[#1d4ed8] to-[#2563eb] text-[34px] font-bold tracking-wide text-white shadow-xs"
           >
             {{ initials }}
           </div>
@@ -42,15 +50,15 @@
 
           <button
             type="button"
-            class="cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-[#f1f5f9] px-4 py-1.5 text-[12.5px] font-semibold text-[#1e293b] transition hover:bg-[#e2e8f0]"
+            class="inline-flex h-[30px] cursor-pointer items-center rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#1e293b] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
             @click="triggerPhotoPicker"
           >
             Alterar
           </button>
         </div>
 
-        <div class="flex flex-col gap-1.5">
-          <label for="profile-name" class="text-[12px] font-medium text-[#475569]">
+        <div class="flex flex-col gap-1">
+          <label for="profile-name" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
             Nome completo
           </label>
           <input
@@ -58,12 +66,12 @@
             v-model="form.name"
             type="text"
             required
-            class="h-[42px] w-full rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[13.5px] font-medium text-[#0f172a] outline-none transition focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15"
+            class="h-9 w-full rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
           />
         </div>
 
-        <div class="flex flex-col gap-1.5">
-          <label for="profile-email" class="text-[12px] font-medium text-[#475569]">
+        <div class="flex flex-col gap-1">
+          <label for="profile-email" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
             Email
           </label>
           <input
@@ -71,17 +79,17 @@
             v-model="form.email"
             type="email"
             required
-            class="h-[42px] w-full rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[13.5px] font-medium text-[#0f172a] outline-none transition focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15"
+            class="h-9 w-full rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
           />
         </div>
 
-        <div class="mt-1 rounded-[12px] border border-[#e2e8f0] bg-[#f8fafc] p-4">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+          <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h3 class="m-0 text-[14px] font-bold text-[#0f172a]">
+              <h3 class="m-0 text-[13px] font-bold text-[#0f172a] dark:text-slate-100">
                 Palavra-passe
               </h3>
-              <p class="mt-0.5 mb-0 text-[12px] text-[#475569]">
+              <p class="mt-0.5 mb-0 text-[11.5px] text-[#475569] dark:text-slate-400">
                 Enviaremos um email com o link para definir uma nova palavra-passe.
               </p>
             </div>
@@ -89,7 +97,7 @@
             <button
               type="button"
               :disabled="isSendingReset || isSaving"
-              class="h-[38px] shrink-0 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3.5 text-[12.5px] font-semibold text-[#1e293b] transition hover:bg-[#f1f5f9] disabled:cursor-not-allowed disabled:opacity-60"
+              class="h-8 shrink-0 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#1d4ed8] transition hover:bg-[#eff6ff] disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400 dark:hover:bg-slate-700"
               @click="handleSendPasswordReset"
             >
               {{ isSendingReset ? 'A enviar...' : 'Enviar email' }}
@@ -98,7 +106,7 @@
 
           <p
             v-if="passwordResetMessage"
-            class="mt-3 mb-0 rounded-[8px] border border-[#bbf7d0] bg-[#f0fdf4] px-3 py-2 text-[12px] font-medium text-[#15803d]"
+            class="mt-2.5 mb-0 rounded-[8px] border border-[#86efac] bg-[#f0fdf4] px-3 py-2 text-[12px] font-medium text-[#166534] dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300"
           >
             {{ passwordResetMessage }}
           </p>
@@ -106,28 +114,30 @@
 
         <p
           v-if="errorMessage"
-          class="m-0 rounded-[10px] border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[12.5px] font-medium text-[#dc2626]"
+          class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3.5 py-2 text-[12px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300"
         >
           {{ errorMessage }}
         </p>
 
         <p
           v-if="successMessage"
-          class="m-0 rounded-[10px] border border-[#bbf7d0] bg-[#f0fdf4] px-3.5 py-2.5 text-[12.5px] font-medium text-[#15803d]"
+          class="m-0 rounded-[10px] border border-[#86efac] bg-[#f0fdf4] px-3.5 py-2 text-[12px] font-medium text-[#166534] dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300"
         >
           {{ successMessage }}
         </p>
 
-        <button
-          type="submit"
-          :disabled="isSaving || isSendingReset"
-          class="mt-2 h-[44px] w-full cursor-pointer rounded-[10px] border-0 bg-[#1d63dc] text-[13.5px] font-semibold text-white shadow-[0_6px_16px_rgba(29,99,220,0.28)] transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {{ isSaving ? 'A guardar...' : 'Guardar perfil' }}
-        </button>
+        <div class="mt-1 flex justify-end">
+          <button
+            type="submit"
+            :disabled="isSaving || isSendingReset"
+            class="h-9 cursor-pointer rounded-[10px] border-0 bg-[#1d4ed8] px-4 text-[12.5px] font-semibold text-white transition hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+          >
+            {{ isSaving ? 'A guardar...' : 'Guardar perfil' }}
+          </button>
+        </div>
       </form>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>

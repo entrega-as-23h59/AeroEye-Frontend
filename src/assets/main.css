@@ -1,6 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
+/* Faz com que as classes `dark:` do Tailwind funcionem com `html.dark` */
+@custom-variant dark (&:where(.dark, .dark *, .dark-theme, .dark-theme *));
+
 :root {
   --app-bg: #eef2f7;
   --surface-bg: #ffffff;
@@ -14,6 +17,21 @@
   --sidebar-bg: #243247;
   --sidebar-text: #e2e8f0;
   --sidebar-active: #2563eb;
+}
+
+html.dark {
+  --app-bg: #0b1120;
+  --surface-bg: #111827;
+  --subtle-bg: #1e293b;
+  --card-border: #334155;
+  --strong-border: #475569;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --brand-primary: #3b82f6;
+  --brand-primary-hover: #2563eb;
+  --sidebar-bg: #0f172a;
+  --sidebar-text: #e2e8f0;
+  --sidebar-active: #3b82f6;
 }
 
 @layer base {
@@ -34,5 +52,6 @@
     background-color: var(--app-bg);
     color: var(--text-main);
     -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 }

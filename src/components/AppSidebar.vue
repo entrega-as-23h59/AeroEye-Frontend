@@ -1,8 +1,19 @@
 <template>
   <aside
-    class="sticky top-0 box-border flex h-screen w-[260px] min-w-[260px] flex-col justify-between border-r border-[#3b4d68] px-4 pt-5 pb-4 text-[#f8fafc]"
+    class="relative sticky top-0 box-border flex h-screen w-[260px] min-w-[260px] flex-col justify-between border-r border-[#3b4d68] px-4 pt-5 pb-4 text-[#f8fafc] transition-colors duration-200 dark:border-slate-800"
     :style="{ backgroundColor: 'var(--sidebar-bg, #243247)' }"
   >
+    <button
+      type="button"
+      :title="isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'"
+      :aria-label="isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'"
+      class="absolute top-3 right-3 z-10 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[8px] border border-[rgba(226,232,240,0.14)] bg-[rgba(255,255,255,0.04)] text-[#cbd5e1] transition hover:border-[rgba(226,232,240,0.28)] hover:bg-[rgba(255,255,255,0.1)] hover:text-white dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+      @click="toggleTheme"
+    >
+      <Sun v-if="isDark" :size="14" class="text-amber-300" />
+      <Moon v-else :size="14" />
+    </button>
+
     <div class="flex flex-col gap-5">
       <div class="flex items-center justify-center px-1 py-1">
         <img
@@ -14,7 +25,7 @@
 
       <div
         v-if="!isSuperAdmin"
-        class="flex flex-col gap-[10px] rounded-[14px] border border-[rgba(226,232,240,0.16)] bg-[#2f4059] p-3"
+        class="flex flex-col gap-[10px] rounded-[14px] border border-[rgba(226,232,240,0.16)] bg-[#2f4059] p-3 transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900/85"
       >
         <div class="relative flex flex-col gap-1.5">
           <span class="pl-0.5 text-[10px] font-bold tracking-[0.08em] text-[#cbd5e1]">
@@ -38,7 +49,7 @@
           </div>
         </div>
 
-        <div class="h-px bg-[rgba(226,232,240,0.14)]"></div>
+        <div class="h-px bg-[rgba(226,232,240,0.14)] dark:bg-slate-800"></div>
 
         <div ref="factoryDropdownRef" class="relative flex flex-col gap-1.5">
           <span class="pl-0.5 text-[10px] font-bold tracking-[0.08em] text-[#cbd5e1]">
@@ -73,7 +84,7 @@
 
           <div
             v-if="isFactoryOpen"
-            class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex flex-col gap-0.5 rounded-[10px] border border-[rgba(226,232,240,0.22)] bg-[#354863] p-1 shadow-[0_12px_24px_rgba(15,23,42,0.32)]"
+            class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex flex-col gap-0.5 rounded-[10px] border border-[rgba(226,232,240,0.22)] bg-[#354863] p-1 shadow-[0_12px_24px_rgba(15,23,42,0.32)] dark:border-slate-700 dark:bg-slate-800"
           >
             <button
               type="button"
@@ -132,7 +143,7 @@
       </div>
     </div>
 
-    <div class="flex items-center justify-between gap-[10px] border-t border-[rgba(226,232,240,0.16)] pt-[14px]">
+    <div class="flex items-center justify-between gap-[10px] border-t border-[rgba(226,232,240,0.16)] pt-[12px] dark:border-slate-800">
       <router-link
         :to="{ name: 'profile' }"
         class="flex min-w-0 flex-1 items-center gap-[10px] rounded-[10px] p-1 text-white no-underline transition-[background] duration-150 hover:bg-[rgba(255,255,255,0.08)]"
@@ -182,6 +193,8 @@ import {
   Factory,
   LayoutGrid,
   LogOut,
+  Moon,
+  Sun,
 } from '@lucide/vue'
 import { getSession, logout } from '../data/mockAuth'
 import { MOCK_USERS } from '../data/mockDb'
@@ -191,9 +204,11 @@ import {
 } from '../composables/useOperationsContext'
 import logoAeroEye from '../assets/aeroeye_logo.png'
 import { resetNotificationsState } from '../composables/useNotifications'
+import { useTheme } from '../composables/useTheme'
 
 const route = useRoute()
 const router = useRouter()
+const { isDark, toggleTheme } = useTheme()
 
 const {
   currentEnterprise,

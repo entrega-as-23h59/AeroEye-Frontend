@@ -9,6 +9,9 @@
 
 <script setup>
 import AppSidebar from '../components/AppSidebar.vue'
+import { useTheme } from '../composables/useTheme'
+
+useTheme()
 </script>
 
 <style scoped>
@@ -16,8 +19,9 @@ import AppSidebar from '../components/AppSidebar.vue'
   display: flex;
   min-height: 100vh;
   width: 100%;
-  background: #f5f7fb;
-  color: #0f172a;
+  background: var(--app-bg);
+  color: var(--text-main);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .app-main {

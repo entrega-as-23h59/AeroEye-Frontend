@@ -2,13 +2,13 @@
   <section class="flex w-full flex-col gap-6">
     <header class="flex items-start justify-between gap-4">
       <div>
-        <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
+        <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
           {{ headerEyebrow }}
         </span>
-        <h1 class="m-0 text-[28px] font-bold tracking-[-0.02em] text-[#0f172a]">
+        <h1 class="m-0 text-[28px] font-bold tracking-[-0.02em] text-[#0f172a] dark:text-slate-100">
           {{ pageTitle }}
         </h1>
-        <p class="mt-1 mb-0 text-[13.5px] text-[#475569]">
+        <p class="mt-1 mb-0 text-[13.5px] text-[#475569] dark:text-slate-400">
           {{ headerSubtitle }}
         </p>
       </div>
@@ -16,12 +16,12 @@
       <NotificationBell @click="openAlerts" />
     </header>
 
-    <div class="flex flex-wrap items-center gap-3 border-b border-[#cbd5e1] pb-3.5">
+    <div class="flex flex-wrap items-center gap-3 border-b border-[#cbd5e1] pb-3.5 dark:border-slate-800">
       <button v-for="tab in availableTabs" :key="tab.key" type="button"
         class="inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-[12px] px-5 text-[14px] font-bold transition"
         :class="activeTab === tab.key
-            ? 'bg-[#243247] text-white shadow-[0_2px_6px_rgba(15,23,42,0.16)]'
-            : 'border border-[#cbd5e1] bg-white text-[#475569] hover:border-[#94a3b8] hover:bg-[#f8fafc] hover:text-[#0f172a]'
+            ? 'bg-[#243247] text-white shadow-[0_2px_6px_rgba(15,23,42,0.16)] dark:bg-blue-600 dark:shadow-[0_2px_8px_rgba(37,99,235,0.28)]'
+            : 'border border-[#cbd5e1] bg-white text-[#475569] hover:border-[#94a3b8] hover:bg-[#f8fafc] hover:text-[#0f172a] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-100'
           " @click="activeTab = tab.key">
         <component :is="tab.icon" :size="17" />
         <span>{{ tab.label }}</span>
