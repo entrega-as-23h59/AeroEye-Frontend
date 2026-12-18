@@ -10,11 +10,18 @@
       {{ feedbackSuccess }}
     </p>
 
-    <div v-if="canCreateUsers">
-      <button type="button"
+    <div v-if="canCreateUsers || !isSuperAdmin" class="flex flex-wrap items-center gap-2.5">
+      <div class="relative inline-flex items-center">
+        <Search :size="15" class="pointer-events-none absolute left-3 text-[#64748b] dark:text-slate-400" />
+        <input v-model="userSearchQuery" type="search" placeholder="Pesquisar nome, email ou fábrica..."
+          class="h-9 w-full min-w-0 rounded-[10px] border border-[#cbd5e1] bg-white pr-3 pl-9 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none sm:w-[250px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
+      </div>
+
+      <button v-if="canCreateUsers" type="button"
         class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[11px] border border-[#cbd5e1] bg-white pr-3 pl-1.5 text-[12px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-800"
         @click="openUserModal()">
-        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
+        <span
+          class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
           <Plus :size="13" />
         </span>
         <span>Novo Utilizador</span>
@@ -30,7 +37,8 @@
       class="flex flex-col gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span class="mb-0.5 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
+          <span
+            class="mb-0.5 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
             EQUIPA
           </span>
           <h2 class="m-0 text-[17px] font-bold text-[#0f172a] dark:text-slate-100">
@@ -43,19 +51,20 @@
         </span>
       </div>
 
-      <div v-if="!isSuperAdmin" class="flex flex-wrap items-center gap-1.5 border-b border-[#cbd5e1] pb-2.5 dark:border-slate-800">
+      <div v-if="!isSuperAdmin"
+        class="flex flex-wrap items-center gap-1.5 border-b border-[#cbd5e1] pb-2.5 dark:border-slate-800">
         <button type="button" class="cursor-pointer rounded-[8px] px-3 py-1 text-[12px] font-semibold transition"
           :class="activeRoleTab === 'all'
-              ? 'bg-[#243247] text-white dark:bg-blue-600'
-              : 'bg-[#f1f5f9] text-[#475569] hover:bg-[#e2e8f0] hover:text-[#0f172a] dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100'
+            ? 'bg-[#243247] text-white dark:bg-blue-600'
+            : 'bg-[#f1f5f9] text-[#475569] hover:bg-[#e2e8f0] hover:text-[#0f172a] dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100'
             " @click="activeRoleTab = 'all'">
           Todos ({{ factoryScopedUsers.length }})
         </button>
 
         <button v-for="roleItem in visibleRoleTabs" :key="roleItem.key" type="button"
           class="cursor-pointer rounded-[8px] px-3 py-1 text-[12px] font-semibold transition" :class="activeRoleTab === roleItem.key
-              ? 'bg-[#243247] text-white dark:bg-blue-600'
-              : 'bg-[#f1f5f9] text-[#475569] hover:bg-[#e2e8f0] hover:text-[#0f172a] dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100'
+            ? 'bg-[#243247] text-white dark:bg-blue-600'
+            : 'bg-[#f1f5f9] text-[#475569] hover:bg-[#e2e8f0] hover:text-[#0f172a] dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100'
             " @click="activeRoleTab = roleItem.key">
           {{ roleItem.plural }} ({{ countByRole(roleItem.key) }})
         </button>
@@ -63,7 +72,7 @@
 
       <div v-if="filteredUsers.length === 0"
         class="rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-4 py-5 text-center text-[12.5px] font-medium text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
-        Sem utilizadores neste perfil.
+        {{ userSearchQuery.trim() ? 'Sem utilizadores para a pesquisa indicada.' : 'Sem utilizadores neste perfil.' }}
       </div>
 
       <template v-else>
@@ -72,7 +81,8 @@
             class="flex items-start justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-slate-800 dark:bg-slate-950/50">
             <div class="flex min-w-0 items-start gap-3">
               <img v-if="getUserPhotoUrl(user) && !failedUserPhotoIds[user.id]" :src="getUserPhotoUrl(user)"
-                :alt="user.name" class="h-10 w-10 shrink-0 rounded-full border border-[#cbd5e1] object-cover dark:border-slate-700"
+                :alt="user.name"
+                class="h-10 w-10 shrink-0 rounded-full border border-[#cbd5e1] object-cover dark:border-slate-700"
                 @error="handleUserPhotoError(user.id)" />
               <div v-else
                 class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#243247] text-[12.5px] font-bold text-white dark:bg-slate-700">
@@ -84,7 +94,8 @@
                   <strong class="truncate text-[13.5px] font-bold text-[#0f172a] dark:text-slate-100">
                     {{ user.name }}
                   </strong>
-                  <span class="rounded-[6px] bg-[#dbeafe] px-2 py-0.5 text-[10.5px] font-semibold text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300">
+                  <span
+                    class="rounded-[6px] bg-[#dbeafe] px-2 py-0.5 text-[10.5px] font-semibold text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300">
                     {{ getRoleLabel(user.role) }}
                   </span>
                 </div>
@@ -93,11 +104,13 @@
                   {{ user.email }}
                 </span>
 
-                <span v-if="user.role === 'admin'" class="mt-0.5 text-[11px] font-medium text-[#475569] dark:text-slate-400">
+                <span v-if="user.role === 'admin'"
+                  class="mt-0.5 text-[11px] font-medium text-[#475569] dark:text-slate-400">
                   {{ user.enterprise_name ? `Empresa: ${user.enterprise_name}` : 'Sem empresa atribuída' }}
                 </span>
 
-                <span v-else-if="user.factory_names?.length" class="mt-0.5 text-[11px] font-medium text-[#475569] dark:text-slate-400">
+                <span v-else-if="user.factory_names?.length"
+                  class="mt-0.5 text-[11px] font-medium text-[#475569] dark:text-slate-400">
                   {{ user.factory_names.join(', ') }}
                 </span>
               </div>
@@ -125,7 +138,8 @@
         <div v-if="totalPages > 1"
           class="flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e8f0] pt-3 text-[12px] text-[#475569] dark:border-slate-800 dark:text-slate-400">
           <span>
-            A mostrar <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd }}</strong> de
+            A mostrar <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd
+            }}</strong> de
             <strong class="text-[#0f172a] dark:text-slate-100">{{ filteredUsers.length }}</strong> contas
           </span>
 
@@ -150,13 +164,16 @@
       </template>
     </section>
 
-    <div v-if="userModal.open" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4 dark:bg-slate-950/75"
+    <div v-if="userModal.open"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4 dark:bg-slate-950/75"
       @click.self="closeUserModal">
       <div
         class="flex max-h-[90vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[16px] border border-[#cbd5e1] bg-white shadow-[0_18px_36px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-slate-900">
-        <div class="flex shrink-0 items-start justify-between gap-3 border-b border-[#e2e8f0] px-[22px] pt-5 pb-3.5 dark:border-slate-800">
+        <div
+          class="flex shrink-0 items-start justify-between gap-3 border-b border-[#e2e8f0] px-[22px] pt-5 pb-3.5 dark:border-slate-800">
           <div>
-            <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
+            <span
+              class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
               EQUIPA E ACESSOS
             </span>
             <h2 class="m-0 text-[17px] font-bold text-[#0f172a] dark:text-slate-100">
@@ -193,7 +210,7 @@
             <label for="user-name" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Nome
             </label>
-            <input id="user-name" v-model="userForm.name" type="text" required placeholder="Ex.: Daniel Santana"
+            <input id="user-name" v-model="userForm.name" type="text" required placeholder="Ex.: João Marques"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
               @input="userModal.info = ''" />
           </div>
@@ -202,47 +219,125 @@
             <label for="user-email" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Email
             </label>
-            <input id="user-email" v-model="userForm.email" type="email" required placeholder="utilizador@aeroeye.pt"
+            <input id="user-email" v-model="userForm.email" type="email" required placeholder="Ex.: utilizador@mail.pt"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
               @input="userModal.info = ''" />
           </div>
 
           <div ref="roleDropdownRef" class="relative flex flex-col gap-1">
             <span class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
-              Perfil
+              Cargo
             </span>
 
             <button type="button" :disabled="isRoleDropdownDisabled" :aria-expanded="roleDropdownOpen"
-              class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[11px] border bg-white px-3 text-left text-[12.5px] transition disabled:cursor-not-allowed disabled:bg-[#f8fafc] disabled:text-[#64748b] dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-900 dark:disabled:text-slate-500"
-              :class="roleDropdownOpen
-                  ? 'border-[#1d4ed8] ring-3 ring-[#dbeafe] dark:border-blue-500 dark:ring-blue-500/20'
-                  : 'border-[#cbd5e1] hover:border-[#94a3b8] dark:border-slate-700 dark:hover:border-slate-600'
-                " @click="toggleRoleDropdown">
+              class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left transition-[border-color,box-shadow,background] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f8fafc] disabled:text-[#64748b] dark:border-slate-700 dark:bg-slate-950 dark:hover:border-slate-600 dark:hover:bg-slate-800/70 dark:focus:border-blue-500 dark:disabled:bg-slate-900 dark:disabled:text-slate-500"
+              @click="toggleRoleDropdown">
               <span class="flex min-w-0 items-center gap-2.5">
                 <span
                   class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
                   <Shield :size="13" />
                 </span>
-                <span class="truncate font-semibold text-[#0f172a] dark:text-slate-100">
+                <span class="truncate text-[12.5px] font-semibold text-[#0f172a] dark:text-slate-100">
                   {{ selectedUserRoleLabel }}
                 </span>
               </span>
 
               <ChevronDown v-if="!isRoleDropdownDisabled" :size="15"
                 class="shrink-0 text-[#64748b] transition-transform duration-150 dark:text-slate-400"
-                :class="{ 'rotate-180 text-[#1d4ed8] dark:text-blue-400': roleDropdownOpen }" />
+                :class="{ 'rotate-180': roleDropdownOpen }" />
             </button>
 
             <div v-if="roleDropdownOpen && !isRoleDropdownDisabled"
-              class="z-20 mt-0.5 flex flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1.5 shadow-[0_12px_24px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-800">
+              class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)] dark:border-slate-700 dark:bg-slate-800">
               <button v-for="roleItem in selectableUserRoles" :key="roleItem.key" type="button"
-                class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left text-[12.5px] transition"
+                class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left text-[12.5px] transition-colors duration-100"
                 :class="userForm.role === roleItem.key
-                    ? 'bg-[#eff6ff] font-semibold text-[#1e40af] dark:bg-blue-500/20 dark:text-blue-300'
-                    : 'bg-transparent font-medium text-[#1e293b] hover:bg-[#f8fafc] dark:text-slate-200 dark:hover:bg-slate-700/70'
+                  ? 'bg-[#eff6ff] font-semibold text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300'
+                  : 'bg-transparent font-medium text-[#0f172a] hover:bg-[#f8fafc] dark:text-slate-200 dark:hover:bg-slate-700/70'
                   " @click="selectUserRole(roleItem.key)">
                 <span>{{ roleItem.label }}</span>
-                <Check v-if="userForm.role === roleItem.key" :size="14" class="shrink-0 text-[#1d4ed8] dark:text-blue-400" />
+                <Check v-if="userForm.role === roleItem.key" :size="15"
+                  class="shrink-0 text-[#1d4ed8] dark:text-blue-400" />
+              </button>
+            </div>
+          </div>
+
+          <div v-if="isFactoryScopedUserRole" ref="factoryDropdownRef" class="relative flex flex-col gap-[5px]">
+            <div class="flex items-center justify-between">
+              <span class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+                Fábricas associadas
+              </span>
+              <span v-if="selectedFactoriesForUser.length > 0"
+                class="rounded-full bg-[#eff6ff] px-2 py-0.5 text-[10.5px] font-semibold text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300">
+                {{ selectedFactoriesForUser.length }} {{ selectedFactoriesForUser.length === 1 ? 'selecionada' :
+                  'selecionadas' }}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              :disabled="selectableFactoriesForUser.length === 0"
+              :aria-expanded="factoryDropdownOpen"
+              class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left transition-[border-color,box-shadow,background] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f8fafc] disabled:text-[#94a3b8] dark:border-slate-700 dark:bg-slate-950 dark:hover:border-slate-600 dark:hover:bg-slate-800/70 dark:focus:border-blue-500 dark:disabled:bg-slate-900 dark:disabled:text-slate-600"
+              @click="toggleFactoryDropdown"
+            >
+              <span class="flex min-w-0 items-center gap-2.5">
+                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
+                  <Factory :size="13" />
+                </span>
+                <span
+                  class="truncate text-[12.5px] font-semibold"
+                  :class="selectedFactoriesForUser.length > 0 ? 'text-[#0f172a] dark:text-slate-100' : 'text-[#64748b] dark:text-slate-400'"
+                >
+                  {{ factoryDropdownButtonLabel }}
+                </span>
+              </span>
+              <ChevronDown
+                :size="15"
+                class="shrink-0 text-[#64748b] transition-transform duration-150 dark:text-slate-400"
+                :class="{ 'rotate-180': factoryDropdownOpen }"
+              />
+            </button>
+
+            <div
+              v-if="factoryDropdownOpen"
+              class="absolute right-0 bottom-[calc(100%+4px)] left-0 z-30 flex max-h-[210px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)] dark:border-slate-700 dark:bg-slate-800"
+            >
+              <div
+                v-if="selectableFactoriesForUser.length === 0"
+                class="px-3 py-2 text-[12px] text-[#64748b] dark:text-slate-400"
+              >
+                Sem fábricas disponíveis
+              </div>
+
+              <button
+                v-for="factory in selectableFactoriesForUser"
+                :key="factory.id"
+                type="button"
+                class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left transition-colors duration-100"
+                :class="
+                  isFactorySelected(factory.id)
+                    ? 'bg-[#eff6ff] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300'
+                    : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc] dark:text-slate-200 dark:hover:bg-slate-700/70'
+                "
+                @click="toggleFactorySelection(factory.id)"
+              >
+                <span class="flex min-w-0 flex-col">
+                  <span class="truncate text-[12.5px] font-semibold">
+                    {{ factory.name }}
+                  </span>
+                  <span
+                    v-if="factory.location || factory.code"
+                    class="truncate text-[11px] text-[#64748b] dark:text-slate-400"
+                  >
+                    {{ [factory.location, factory.code].filter(Boolean).join(' · ') }}
+                  </span>
+                </span>
+                <Check
+                  v-if="isFactorySelected(factory.id)"
+                  :size="15"
+                  class="shrink-0 text-[#1d4ed8] dark:text-blue-400"
+                />
               </button>
             </div>
           </div>
@@ -262,7 +357,8 @@
                 {{ userModal.sendingPasswordEmail ? 'A enviar...' : 'Enviar email' }}
               </button>
             </div>
-            <span v-if="userModal.passwordEmailNotice" class="text-[11px] font-medium text-[#166534] dark:text-emerald-400">
+            <span v-if="userModal.passwordEmailNotice"
+              class="text-[11px] font-medium text-[#166534] dark:text-emerald-400">
               {{ userModal.passwordEmailNotice }}
             </span>
           </div>
@@ -271,63 +367,6 @@
             class="m-0 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-2 text-[11.5px] text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
             Será enviado um email ao utilizador para definir a sua palavra-passe.
           </p>
-
-          <div v-if="isFactoryScopedUserRole" ref="factoryDropdownRef" class="relative flex flex-col gap-1.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
-                Fábricas associadas
-              </span>
-              <span v-if="selectedFactoriesForUser.length > 0"
-                class="rounded-full bg-[#eff6ff] px-2 py-0.5 text-[10.5px] font-semibold text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300">
-                {{ selectedFactoriesForUser.length }} {{ selectedFactoriesForUser.length === 1 ? 'selecionada' :
-                'selecionadas' }}
-              </span>
-            </div>
-
-            <button type="button" :disabled="selectableFactoriesForUser.length === 0"
-              class="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-[11px] border bg-white px-3 py-1.5 text-left text-[12.5px] transition disabled:cursor-not-allowed disabled:bg-[#f8fafc] disabled:text-[#94a3b8] dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-900 dark:disabled:text-slate-600"
-              :class="factoryDropdownOpen
-                  ? 'border-[#1d4ed8] ring-3 ring-[#dbeafe] dark:border-blue-500 dark:ring-blue-500/20'
-                  : 'border-[#cbd5e1] hover:border-[#94a3b8] dark:border-slate-700 dark:hover:border-slate-600'
-                " @click="toggleFactoryDropdown">
-              <span class="flex items-center gap-2 truncate">
-                <Factory :size="15" class="shrink-0 text-[#1d4ed8] dark:text-blue-400" />
-                <span class="truncate font-medium"
-                  :class="selectedFactoriesForUser.length > 0 ? 'text-[#0f172a] dark:text-slate-100' : 'text-[#64748b] dark:text-slate-500'">
-                  {{ factoryDropdownButtonLabel }}
-                </span>
-              </span>
-
-              <ChevronDown :size="16" class="shrink-0 text-[#64748b] transition-transform duration-150 dark:text-slate-400"
-                :class="factoryDropdownOpen ? 'rotate-180 text-[#1d4ed8] dark:text-blue-400' : ''" />
-            </button>
-
-            <div v-if="factoryDropdownOpen"
-              class="z-20 mt-0.5 max-h-48 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1.5 shadow-[0_12px_24px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-800">
-              <div v-if="selectableFactoriesForUser.length === 0"
-                class="px-3 py-2.5 text-center text-[12px] text-[#64748b] dark:text-slate-400">
-                Sem fábricas disponíveis para associar.
-              </div>
-
-              <button v-for="factory in selectableFactoriesForUser" :key="factory.id" type="button"
-                class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left text-[12.5px] transition"
-                :class="isFactorySelected(factory.id)
-                    ? 'bg-[#eff6ff] font-semibold text-[#1e40af] dark:bg-blue-500/20 dark:text-blue-300'
-                    : 'font-medium text-[#1e293b] hover:bg-[#f8fafc] dark:text-slate-200 dark:hover:bg-slate-700/70'
-                  " @click="toggleFactorySelection(factory.id)">
-                <span class="flex min-w-0 items-center gap-2">
-                  <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition"
-                    :class="isFactorySelected(factory.id)
-                        ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white dark:border-blue-500 dark:bg-blue-500'
-                        : 'border-[#cbd5e1] bg-white text-transparent dark:border-slate-600 dark:bg-slate-900'
-                      ">
-                    <Check :size="11" />
-                  </span>
-                  <span class="truncate">{{ factory.name }}</span>
-                </span>
-              </button>
-            </div>
-          </div>
 
           <p v-if="userModal.info"
             class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
@@ -362,7 +401,8 @@
         class="w-full max-w-[440px] rounded-[16px] border border-[#cbd5e1] bg-white px-[20px] py-4 shadow-[0_18px_36px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-slate-900">
         <div class="mb-2.5 flex items-start justify-between gap-3">
           <div>
-            <span class="mb-0.5 block text-[10.5px] font-bold tracking-[0.08em] text-[#dc2626] uppercase dark:text-red-400">
+            <span
+              class="mb-0.5 block text-[10.5px] font-bold tracking-[0.08em] text-[#dc2626] uppercase dark:text-red-400">
               SUBSTITUIÇÃO OBRIGATÓRIA
             </span>
             <h2 class="m-0 text-[16.5px] font-bold text-[#0f172a] dark:text-slate-100">
@@ -378,8 +418,11 @@
 
         <p
           class="mt-0 mb-2.5 rounded-[10px] border border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-[11.5px] text-[#92400e] dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200">
-          O administrador <strong class="dark:text-amber-100">{{ replaceAdminModal.targetUser?.name }}</strong> está associado à empresa
-          <strong class="dark:text-amber-100">{{ replaceAdminModal.enterprise?.name }}</strong>. Crie um novo administrador para assumir a empresa
+          O administrador <strong class="dark:text-amber-100">{{ replaceAdminModal.targetUser?.name }}</strong> está
+          associado à empresa
+          <strong class="dark:text-amber-100">{{ replaceAdminModal.enterprise?.name }}</strong>. Crie um novo
+          administrador
+          para assumir a empresa
           antes
           de concluir a remoção.
         </p>
@@ -409,7 +452,7 @@
               Nome
             </label>
             <input id="replace-admin-name" v-model="replaceAdminForm.name" type="text" required
-              placeholder="Ex.: Daniel Santana"
+              placeholder="Ex.: João Marques"
               class="h-8 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
           </div>
 
@@ -424,7 +467,7 @@
 
           <div class="flex flex-col gap-1">
             <span class="text-[11.5px] font-semibold text-[#1e293b] dark:text-slate-300">
-              Perfil
+              Cargo
             </span>
             <div
               class="flex h-8 items-center gap-2 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 text-[12px] font-semibold text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
@@ -433,7 +476,8 @@
             </div>
           </div>
 
-          <p class="m-0 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-1.5 text-[11px] text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+          <p
+            class="m-0 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-1.5 text-[11px] text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
             Será enviado um email ao utilizador para definir a sua palavra-passe.
           </p>
 
@@ -457,26 +501,34 @@
       </div>
     </div>
 
-    <ConfirmActionModal
-      v-model:open="actionConfirm.open"
-      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO SENSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
-      :title="actionConfirm.mode === 'delete' ? 'Remover utilizador' : 'Guardar alterações do utilizador'"
-      :message="actionConfirm.mode === 'delete'
-        ? `Tem a certeza de que pretende remover o utilizador &quot;${actionConfirm.user?.name || ''}&quot; (${actionConfirm.user?.email || ''})?`
-        : `Tem a certeza de que pretende guardar as alterações efetuadas no utilizador &quot;${userForm.name}&quot;?`"
-      :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'"
-      cancel-text="Cancelar"
-      :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'"
-      :loading="actionConfirm.loading"
-      :variant="actionConfirm.mode === 'delete' ? 'danger' : 'warning'"
-      @confirm="executeConfirmedAction"
-    />
+    <ConfirmActionModal v-model:open="actionConfirm.open"
+      :eyebrow="actionConfirm.mode === 'edit' ? 'CONFIRMAR ALTERAÇÕES' : 'AÇÃO IRREVERSÍVEL'"
+      :title="actionConfirm.mode === 'edit' ? 'Guardar alterações do utilizador' : 'Remover utilizador'"
+      :message="actionConfirm.mode === 'replace_admin'
+        ? `Tem a certeza de que pretende remover o administrador &quot;${replaceAdminModal.targetUser?.name || ''}&quot; da empresa &quot;${replaceAdminModal.enterprise?.name || ''}&quot; e atribuir ao novo administrador &quot;${replaceAdminForm.name}&quot;?`
+        : actionConfirm.mode === 'delete'
+          ? `Tem a certeza de que pretende remover o utilizador &quot;${actionConfirm.user?.name || ''}&quot; (${actionConfirm.user?.email || ''})?`
+          : `Tem a certeza de que pretende guardar as alterações efetuadas no utilizador &quot;${userModal.initialSnapshot?.name || userForm.name}&quot;?`"
+      :confirm-text="actionConfirm.mode === 'edit' ? 'Sim, guardar' : 'Sim, remover'" cancel-text="Cancelar"
+      :loading-text="actionConfirm.mode === 'edit' ? 'A guardar...' : 'A remover...'" :loading="actionConfirm.loading"
+      :variant="actionConfirm.mode === 'edit' ? 'warning' : 'danger'" :irreversible="actionConfirm.mode !== 'edit'"
+      @confirm="executeConfirmedAction" />
   </div>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { Check, ChevronDown, Factory, Plus, Shield, SquarePen, Trash2, X } from '@lucide/vue'
+import {
+  Check,
+  ChevronDown,
+  Factory,
+  Plus,
+  Search,
+  Shield,
+  SquarePen,
+  Trash2,
+  X,
+} from '@lucide/vue'
 import { getSession } from '../../data/mockAuth'
 import { useOperationsContext } from '../../composables/useOperationsContext'
 import { getEnterprises } from '../../data/mockManagement/mockEnterprise'
@@ -517,6 +569,7 @@ const enterprises = ref([])
 const factories = ref([])
 const users = ref([])
 const activeRoleTab = ref('all')
+const userSearchQuery = ref('')
 const currentPage = ref(1)
 const failedUserPhotoIds = reactive({})
 
@@ -547,7 +600,7 @@ const userModal = reactive({
 
 const actionConfirm = reactive({
   open: false,
-  mode: 'edit', // 'edit' | 'delete'
+  mode: 'edit', // 'edit' | 'delete' | 'replace_admin'
   loading: false,
   user: null,
 })
@@ -575,6 +628,14 @@ const replaceAdminForm = reactive({
   photo_path: '',
   photo_file: null,
 })
+
+function normalizeSearchText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+}
 
 const visibleFactories = computed(() => {
   if (selectedFactoryId.value === 'all' || !selectedFactoryId.value) {
@@ -684,10 +745,28 @@ const factoryScopedUsers = computed(() => {
 })
 
 const filteredUsers = computed(() => {
-  if (isSuperAdmin.value || activeRoleTab.value === 'all') {
-    return factoryScopedUsers.value
+  let list = factoryScopedUsers.value
+
+  if (!isSuperAdmin.value && activeRoleTab.value !== 'all') {
+    list = list.filter((u) => u.role === activeRoleTab.value)
   }
-  return factoryScopedUsers.value.filter((u) => u.role === activeRoleTab.value)
+
+  const term = normalizeSearchText(userSearchQuery.value)
+  if (!term) return list
+
+  return list.filter((u) => {
+    const roleLabel = normalizeSearchText(getRoleLabel(u.role))
+    const factoryNames = normalizeSearchText((u.factory_names || []).join(' '))
+    const enterpriseName = normalizeSearchText(u.enterprise_name)
+
+    return (
+      normalizeSearchText(u.name).includes(term) ||
+      normalizeSearchText(u.email).includes(term) ||
+      roleLabel.includes(term) ||
+      factoryNames.includes(term) ||
+      enterpriseName.includes(term)
+    )
+  })
 })
 
 const totalPages = computed(() =>
@@ -1057,8 +1136,60 @@ async function handleDeleteUser(user) {
   actionConfirm.open = true
 }
 
+function confirmReplaceAndDeleteAdmin() {
+  if (!replaceAdminModal.targetUser || !replaceAdminModal.enterprise) return
+  replaceAdminModal.error = ''
+
+  const trimmedName = String(replaceAdminForm.name || '').trim()
+  const trimmedEmail = String(replaceAdminForm.email || '').trim()
+
+  if (!trimmedName || !trimmedEmail) {
+    replaceAdminModal.error = 'Preencha o nome e o email do novo administrador.'
+    return
+  }
+
+  actionConfirm.mode = 'replace_admin'
+  actionConfirm.user = replaceAdminModal.targetUser
+  actionConfirm.open = true
+}
+
 async function executeConfirmedAction() {
   actionConfirm.loading = true
+
+  if (actionConfirm.mode === 'replace_admin') {
+    if (!replaceAdminModal.targetUser || !replaceAdminModal.enterprise) {
+      actionConfirm.loading = false
+      actionConfirm.open = false
+      return
+    }
+
+    replaceAdminModal.saving = true
+    try {
+      await replaceAndDeleteAdminUser(
+        replaceAdminModal.targetUser.id,
+        {
+          name: String(replaceAdminForm.name || '').trim(),
+          email: String(replaceAdminForm.email || '').trim(),
+          photo_path: replaceAdminForm.photo_path,
+          photo_file: replaceAdminForm.photo_file,
+        },
+        { currentUser: currentSessionUser.value }
+      )
+      const oldName = replaceAdminModal.targetUser.name
+      const newName = String(replaceAdminForm.name || '').trim()
+      actionConfirm.open = false
+      closeReplaceAdminModal()
+      feedbackSuccess.value = `Administrador "${oldName}" substituído por "${newName}".`
+      await Promise.all([loadData({ silent: true }), refreshSummary()])
+    } catch (err) {
+      actionConfirm.open = false
+      replaceAdminModal.error = err?.message || 'Não foi possível substituir o administrador.'
+    } finally {
+      replaceAdminModal.saving = false
+      actionConfirm.loading = false
+    }
+    return
+  }
 
   if (actionConfirm.mode === 'edit') {
     userModal.saving = true
@@ -1119,34 +1250,6 @@ async function executeConfirmedAction() {
   }
 }
 
-async function confirmReplaceAndDeleteAdmin() {
-  if (!replaceAdminModal.targetUser || !replaceAdminModal.enterprise) return
-  replaceAdminModal.error = ''
-  replaceAdminModal.saving = true
-
-  try {
-    await replaceAndDeleteAdminUser(
-      replaceAdminModal.targetUser.id,
-      {
-        name: replaceAdminForm.name,
-        email: replaceAdminForm.email,
-        photo_path: replaceAdminForm.photo_path,
-        photo_file: replaceAdminForm.photo_file,
-      },
-      { currentUser: currentSessionUser.value }
-    )
-    const oldName = replaceAdminModal.targetUser.name
-    const newName = replaceAdminForm.name
-    closeReplaceAdminModal()
-    feedbackSuccess.value = `Administrador "${oldName}" substituído por "${newName}".`
-    await Promise.all([loadData({ silent: true }), refreshSummary()])
-  } catch (err) {
-    replaceAdminModal.error = err?.message || 'Não foi possível substituir o administrador.'
-  } finally {
-    replaceAdminModal.saving = false
-  }
-}
-
 watch(
   [selectedEnterpriseId, selectedFactoryId],
   () => {
@@ -1156,7 +1259,7 @@ watch(
   }
 )
 
-watch(activeRoleTab, () => {
+watch([activeRoleTab, userSearchQuery], () => {
   currentPage.value = 1
 })
 

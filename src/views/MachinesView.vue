@@ -310,20 +310,20 @@
 
         <form class="flex flex-col gap-3" @submit.prevent="handleSaveMachine">
           <div class="flex flex-1 flex-col gap-[5px]">
-            <label for="machine-code" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
-              Código
-            </label>
-            <input id="machine-code" v-model="form.code" type="text" required placeholder="Ex.: LEI-M020"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
-              @input="modalInfo = ''" />
-          </div>
-
-          <div class="flex flex-1 flex-col gap-[5px]">
             <label for="machine-location" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Nome / Localização
             </label>
             <input id="machine-location" v-model="form.location" type="text" required
               placeholder="Ex.: Compressor Atlas C9"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="modalInfo = ''" />
+          </div>
+
+          <div class="flex flex-1 flex-col gap-[5px]">
+            <label for="machine-code" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+              Código
+            </label>
+            <input id="machine-code" v-model="form.code" type="text" required placeholder="Ex.: LEI-M020"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
               @input="modalInfo = ''" />
           </div>
@@ -343,7 +343,7 @@
                 </span>
                 <span class="truncate text-[12.5px] font-semibold"
                   :class="selectedFormFactory ? 'text-[#0f172a] dark:text-slate-100' : 'text-[#64748b] dark:text-slate-400'">
-                  {{ selectedFormFactory ? selectedFormFactory.name : 'Selecione uma fábrica' }}
+                  {{ selectedFormFactory ? selectedFormFactory.name : 'Escolher fábricas...' }}
                 </span>
               </span>
               <ChevronDown :size="15"
@@ -385,7 +385,8 @@
                 Temperatura máx. (°C)
               </label>
               <input id="machine-max-temp" v-model="form.max_temperature" type="number" step="0.1" required
-                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-blue-500"
+                placeholder="Ex.: 75"
+                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
                 @input="modalInfo = ''" />
             </div>
 
@@ -394,7 +395,8 @@
                 Ruído máx. (dB)
               </label>
               <input id="machine-max-noise" v-model="form.max_noise" type="number" step="0.1" required
-                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-blue-500"
+                placeholder="Ex.: 80"
+                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
                 @input="modalInfo = ''" />
             </div>
           </div>
@@ -487,16 +489,17 @@
 
     <ConfirmActionModal
       v-model:open="actionConfirm.open"
-      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO SENSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
+      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO IRREVERSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
       :title="actionConfirm.mode === 'delete' ? 'Remover máquina' : 'Guardar alterações da máquina'"
       :message="actionConfirm.mode === 'delete'
         ? `Tem a certeza de que pretende remover a máquina &quot;${actionConfirm.machine?.location || ''}&quot; (${actionConfirm.machine?.code || ''})?`
-        : `Tem a certeza de que pretende guardar as alterações efetuadas na máquina &quot;${form.location}&quot;?`"
+        : `Tem a certeza de que pretende guardar as alterações efetuadas na máquina &quot;${initialEditSnapshot?.location || form.location}&quot;?`"
       :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'"
       cancel-text="Cancelar"
       :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'"
       :loading="actionConfirm.loading"
       :variant="actionConfirm.mode === 'delete' ? 'danger' : 'warning'"
+      :irreversible="actionConfirm.mode === 'delete'"
       @confirm="executeConfirmedAction"
     />
   </section>
@@ -602,8 +605,8 @@ const form = reactive({
   code: '',
   location: '',
   factory_id: '',
-  max_temperature: '75',
-  max_noise: '80',
+  max_temperature: '',
+  max_noise: '',
 })
 
 const selectedFormFactory = computed(() =>
@@ -860,13 +863,6 @@ async function loadMachines({ silent = false } = {}) {
   }
 }
 
-function getDefaultFactoryId() {
-  if (selectedFactoryId.value !== 'all' && selectedFactoryId.value != null) {
-    return Number(selectedFactoryId.value)
-  }
-  return enterpriseFactories.value?.[0]?.id ?? ''
-}
-
 function openCreateModal() {
   if (!canManageMachines.value) return
   feedbackError.value = ''
@@ -878,9 +874,9 @@ function openCreateModal() {
   initialEditSnapshot.value = null
   form.code = ''
   form.location = ''
-  form.factory_id = getDefaultFactoryId()
-  form.max_temperature = '75'
-  form.max_noise = '80'
+  form.factory_id = ''
+  form.max_temperature = ''
+  form.max_noise = ''
   isModalOpen.value = true
 }
 

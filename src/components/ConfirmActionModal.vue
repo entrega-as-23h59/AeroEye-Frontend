@@ -55,26 +55,26 @@
 
         <slot />
 
-        <!-- Cancelar bem maior e em destaque máximo; Confirmar mais pequeno e discreto -->
         <div class="mt-6 flex flex-col-reverse items-stretch gap-2.5 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
-          <button
-            type="button"
-            :disabled="loading"
-            class="h-8 cursor-pointer rounded-[8px] border px-3 text-[11.5px] font-medium opacity-80 transition hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
-            :class="confirmButtonClass"
-            @click="handleConfirm"
-          >
-            {{ loading ? loadingText : confirmText }}
-          </button>
-
           <button
             ref="cancelButtonRef"
             type="button"
             :disabled="loading"
-            class="h-11 cursor-pointer rounded-[12px] border-2 border-[#0f172a] bg-[#0f172a] px-5 text-[13.5px] font-extrabold text-white shadow-[0_6px_16px_rgba(15,23,42,0.28)] ring-2 ring-[#0f172a]/15 transition hover:bg-[#1e293b] disabled:cursor-not-allowed disabled:opacity-50 dark:border-blue-400 dark:bg-blue-600 dark:text-white dark:shadow-[0_6px_18px_rgba(37,99,235,0.35)] dark:ring-blue-400/25 dark:hover:bg-blue-500 sm:min-w-[140px]"
+            class="cursor-pointer transition disabled:cursor-not-allowed disabled:opacity-50"
+            :class="cancelButtonClass"
             @click="handleCancel"
           >
             {{ cancelText }}
+          </button>
+
+          <button
+            type="button"
+            :disabled="loading"
+            class="cursor-pointer rounded-[10px] border transition disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            :class="[confirmButtonClass, confirmSizeClass]"
+            @click="handleConfirm"
+          >
+            {{ loading ? loadingText : confirmText }}
           </button>
         </div>
       </div>
@@ -119,10 +119,13 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-  /** 'danger' | 'warning' | 'neutral' */
   variant: {
     type: String,
     default: 'danger',
+  },
+  irreversible: {
+    type: Boolean,
+    default: undefined,
   },
 })
 
@@ -131,13 +134,18 @@ const emit = defineEmits(['confirm', 'cancel', 'update:open'])
 const titleId = `confirm-modal-title-${Math.random().toString(36).slice(2, 8)}`
 const cancelButtonRef = ref(null)
 
+const isIrreversibleAction = computed(() =>
+  props.irreversible !== undefined ? props.irreversible : props.variant === 'danger'
+)
+
 const formattedMessage = computed(() =>
   String(props.message || '')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
 )
 
 const iconBadgeClass = computed(() => {
@@ -160,6 +168,13 @@ const eyebrowClass = computed(() => {
   return 'text-[#dc2626] dark:text-red-400'
 })
 
+const confirmSizeClass = computed(() => {
+  if (isIrreversibleAction.value) {
+    return 'h-8 rounded-[8px] px-3 text-[11.5px] font-medium opacity-80 hover:opacity-100 disabled:opacity-40'
+  }
+  return 'h-9 px-4 text-[12.5px] font-semibold'
+})
+
 const confirmButtonClass = computed(() => {
   if (props.variant === 'warning') {
     return 'border-[#fcd34d] bg-[#fffbeb]/80 text-[#92400e] hover:bg-[#fef3c7] dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300/90 dark:hover:bg-amber-950/60'
@@ -168,6 +183,13 @@ const confirmButtonClass = computed(() => {
     return 'border-[#cbd5e1] bg-[#f8fafc] text-[#475569] hover:bg-[#f1f5f9] dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400 dark:hover:bg-slate-800'
   }
   return 'border-[#fca5a5] bg-[#fef2f2]/80 text-[#b91c1c] hover:bg-[#fee2e2] dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-300/90 dark:hover:bg-red-950/60'
+})
+
+const cancelButtonClass = computed(() => {
+  if (isIrreversibleAction.value) {
+    return 'h-11 rounded-[12px] border-2 border-[#0f172a] bg-[#0f172a] px-5 text-[13.5px] font-extrabold text-white shadow-[0_6px_16px_rgba(15,23,42,0.28)] ring-2 ring-[#0f172a]/15 hover:bg-[#1e293b] dark:border-blue-400 dark:bg-blue-600 dark:text-white dark:shadow-[0_6px_18px_rgba(37,99,235,0.35)] dark:ring-blue-400/25 dark:hover:bg-blue-500 sm:min-w-[140px]'
+  }
+  return 'h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[12.5px] font-semibold text-[#334155] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
 })
 
 function closeModal() {
@@ -199,7 +221,9 @@ watch(
     if (isOpen) {
       window.addEventListener('keydown', handleKeyDown)
       await nextTick()
-      cancelButtonRef.value?.focus()
+      if (isIrreversibleAction.value) {
+        cancelButtonRef.value?.focus()
+      }
     } else {
       window.removeEventListener('keydown', handleKeyDown)
     }

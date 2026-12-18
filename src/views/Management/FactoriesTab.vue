@@ -1,82 +1,72 @@
 <template>
   <div class="flex w-full max-w-[1060px] flex-col gap-3">
-    <p
-      v-if="feedbackError"
-      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300"
-    >
+    <p v-if="feedbackError"
+      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
       {{ feedbackError }}
     </p>
 
-    <p
-      v-if="feedbackSuccess"
-      class="m-0 rounded-[12px] border border-[#86efac] bg-[#f0fdf4] px-[14px] py-[10px] text-[12.5px] font-medium text-[#166534] dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300"
-    >
+    <p v-if="feedbackSuccess"
+      class="m-0 rounded-[12px] border border-[#86efac] bg-[#f0fdf4] px-[14px] py-[10px] text-[12.5px] font-medium text-[#166534] dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300">
       {{ feedbackSuccess }}
     </p>
 
     <div v-if="canManageFactories">
-      <button
-        type="button"
+      <button type="button"
         class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[11px] border border-[#cbd5e1] bg-white pr-3 pl-1.5 text-[12px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-800"
-        @click="openFactoryModal()"
-      >
-        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
+        @click="openFactoryModal()">
+        <span
+          class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
           <Plus :size="13" />
         </span>
         <span>Nova Fábrica</span>
       </button>
     </div>
 
-    <div
-      v-if="loading"
-      class="rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-5 text-center text-[12.5px] font-medium text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
-    >
+    <div v-if="loading"
+      class="rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-5 text-center text-[12.5px] font-medium text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
       A carregar fábricas...
     </div>
 
-    <div
-      v-else-if="visibleFactories.length === 0"
-      class="rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-5 text-center text-[12.5px] font-medium text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
-    >
+    <div v-else-if="visibleFactories.length === 0"
+      class="rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-5 text-center text-[12.5px] font-medium text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
       Não existem fábricas registadas.
     </div>
 
     <template v-else>
       <div
-        class="overflow-x-auto rounded-[14px] border border-[#cbd5e1] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900"
-      >
+        class="overflow-x-auto rounded-[14px] border border-[#cbd5e1] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900">
         <table class="w-full border-collapse">
           <thead>
             <tr>
-              <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
+              <th
+                class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
                 Fábrica
               </th>
-              <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
+              <th
+                class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
                 Empresa
               </th>
-              <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
+              <th
+                class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
                 Código
               </th>
-              <th class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
+              <th
+                class="border-b border-[#cbd5e1] bg-[#f8fafc] px-3.5 py-2.5 text-left text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
                 Localização
               </th>
-              <th
-                v-if="canManageFactories"
-                class="w-[210px] border-b border-[#cbd5e1] bg-[#f8fafc] px-3 py-2.5 text-center text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400"
-              >
+              <th v-if="canManageFactories"
+                class="w-[210px] border-b border-[#cbd5e1] bg-[#f8fafc] px-3 py-2.5 text-center text-[10.5px] font-bold tracking-[0.06em] text-[#475569] uppercase dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
                 Ação
               </th>
             </tr>
           </thead>
           <tbody>
-            <tr
-              v-for="factory in paginatedFactories"
-              :key="factory.id"
-              class="transition hover:bg-[#f8fafc] [&:last-child>td]:border-b-0 dark:hover:bg-slate-800/70"
-            >
+            <tr v-for="factory in paginatedFactories" :key="factory.id"
+              class="transition hover:bg-[#f8fafc] [&:last-child>td]:border-b-0 dark:hover:bg-slate-800/70">
               <td class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle dark:border-slate-800">
                 <div class="flex items-center gap-2.5">
-                  <div class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
+                  <div
+                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
                     <Factory :size="15" />
                   </div>
                   <strong class="truncate text-[13px] font-bold text-[#0f172a] dark:text-slate-100">
@@ -85,40 +75,33 @@
                 </div>
               </td>
 
-              <td class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle text-[12px] font-semibold text-[#0f172a] dark:border-slate-800 dark:text-slate-200">
+              <td
+                class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle text-[12px] font-semibold text-[#0f172a] dark:border-slate-800 dark:text-slate-200">
                 {{ getFactoryEnterpriseName(factory) }}
               </td>
 
-              <td class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle text-[12px] font-medium text-[#475569] dark:border-slate-800 dark:text-slate-400">
+              <td
+                class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle text-[12px] font-medium text-[#475569] dark:border-slate-800 dark:text-slate-400">
                 {{ factory.code }}
               </td>
 
-              <td class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle text-[12px] font-medium text-[#475569] dark:border-slate-800 dark:text-slate-400">
+              <td
+                class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle text-[12px] font-medium text-[#475569] dark:border-slate-800 dark:text-slate-400">
                 {{ factory.location }}
               </td>
 
-              <td
-                v-if="canManageFactories"
-                class="w-[210px] border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle whitespace-nowrap dark:border-slate-800"
-              >
+              <td v-if="canManageFactories"
+                class="w-[210px] border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle whitespace-nowrap dark:border-slate-800">
                 <div class="flex w-full items-center justify-center gap-1.5">
-                  <button
-                    type="button"
-                    title="Editar fábrica"
-                    :disabled="deletingKey === `factory-${factory.id}`"
+                  <button type="button" title="Editar fábrica" :disabled="deletingKey === `factory-${factory.id}`"
                     class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
-                    @click="openFactoryModal(factory)"
-                  >
+                    @click="openFactoryModal(factory)">
                     <Pencil :size="13" />
                     Editar
                   </button>
-                  <button
-                    type="button"
-                    title="Remover fábrica"
-                    :disabled="deletingKey === `factory-${factory.id}`"
+                  <button type="button" title="Remover fábrica" :disabled="deletingKey === `factory-${factory.id}`"
                     class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800/70 dark:bg-slate-800 dark:text-red-400 dark:hover:bg-red-950/50"
-                    @click="handleDeleteFactory(factory)"
-                  >
+                    @click="handleDeleteFactory(factory)">
                     <Trash2 :size="13" />
                     Remover
                   </button>
@@ -129,22 +112,18 @@
         </table>
       </div>
 
-      <div
-        v-if="totalPages > 1"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12px] text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
-      >
+      <div v-if="totalPages > 1"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12px] text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
         <span>
-          A mostrar <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd }}</strong> de
+          A mostrar <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd
+            }}</strong> de
           <strong class="text-[#0f172a] dark:text-slate-100">{{ visibleFactories.length }}</strong> fábricas
         </span>
 
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            :disabled="currentPage <= 1"
+          <button type="button" :disabled="currentPage <= 1"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            @click="goToPage(currentPage - 1)"
-          >
+            @click="goToPage(currentPage - 1)">
             Anterior
           </button>
 
@@ -152,38 +131,33 @@
             Página {{ currentPage }} de {{ totalPages }}
           </span>
 
-          <button
-            type="button"
-            :disabled="currentPage >= totalPages"
+          <button type="button" :disabled="currentPage >= totalPages"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            @click="goToPage(currentPage + 1)"
-          >
+            @click="goToPage(currentPage + 1)">
             Seguinte
           </button>
         </div>
       </div>
     </template>
 
-    <div
-      v-if="factoryModal.open"
+    <div v-if="factoryModal.open"
       class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4 dark:bg-slate-950/75"
-      @click.self="closeFactoryModal"
-    >
-      <div class="w-full max-w-[430px] rounded-[16px] border border-[#cbd5e1] bg-white px-[22px] py-5 shadow-[0_18px_36px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-slate-900">
+      @click.self="closeFactoryModal">
+      <div
+        class="w-full max-w-[430px] rounded-[16px] border border-[#cbd5e1] bg-white px-[22px] py-5 shadow-[0_18px_36px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-slate-900">
         <div class="mb-4 flex items-start justify-between gap-3">
           <div>
-            <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
+            <span
+              class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
               GESTÃO DE FÁBRICAS
             </span>
             <h2 class="m-0 text-[17px] font-bold text-[#0f172a] dark:text-slate-100">
               {{ factoryModal.editingId ? 'Editar fábrica' : 'Nova fábrica' }}
             </h2>
           </div>
-          <button
-            type="button"
+          <button type="button"
             class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
-            @click="closeFactoryModal"
-          >
+            @click="closeFactoryModal">
             <X :size="16" />
           </button>
         </div>
@@ -193,96 +167,65 @@
             <label for="factory-name" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Nome
             </label>
-            <input
-              id="factory-name"
-              v-model="factoryForm.name"
-              type="text"
-              required
-              placeholder="Ex.: Fábrica Leiria"
+            <input id="factory-name" v-model="factoryForm.name" type="text" required placeholder="Ex.: Fábrica Leiria"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
-              @input="factoryModal.info = ''"
-            />
+              @input="factoryModal.info = ''" />
           </div>
 
           <div class="flex flex-col gap-1">
             <label for="factory-code" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Código
             </label>
-            <input
-              id="factory-code"
-              v-model="factoryForm.code"
-              type="text"
-              required
-              placeholder="Ex.: LEI-01"
+            <input id="factory-code" v-model="factoryForm.code" type="text" required placeholder="Ex.: LEI-01"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
-              @input="factoryModal.info = ''"
-            />
+              @input="factoryModal.info = ''" />
           </div>
 
           <div class="flex flex-col gap-1">
             <label for="factory-location" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Localização
             </label>
-            <input
-              id="factory-location"
-              v-model="factoryForm.location"
-              type="text"
-              required
+            <input id="factory-location" v-model="factoryForm.location" type="text" required
               placeholder="Ex.: Leiria · Instalação principal"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
-              @input="factoryModal.info = ''"
-            />
+              @input="factoryModal.info = ''" />
           </div>
 
-          <p
-            v-if="factoryModal.info"
+          <p v-if="factoryModal.info"
             class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
-            role="status"
-          >
+            role="status">
             {{ factoryModal.info }}
           </p>
 
-          <p
-            v-if="factoryModal.error"
-            class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-2 text-[12px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300"
-          >
+          <p v-if="factoryModal.error"
+            class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-2 text-[12px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
             {{ factoryModal.error }}
           </p>
 
           <div class="mt-1 flex justify-end gap-2">
-            <button
-              type="button"
+            <button type="button"
               class="h-9 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[12.5px] font-semibold text-[#334155] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              @click="closeFactoryModal"
-            >
+              @click="closeFactoryModal">
               Cancelar
             </button>
-            <button
-              type="submit"
-              :disabled="factoryModal.saving"
-              class="h-9 cursor-pointer rounded-[10px] border-0 bg-[#1d4ed8] px-4 text-[12.5px] font-semibold text-white hover:bg-[#1e40af] disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
-            >
+            <button type="submit" :disabled="factoryModal.saving"
+              class="h-9 cursor-pointer rounded-[10px] border-0 bg-[#1d4ed8] px-4 text-[12.5px] font-semibold text-white hover:bg-[#1e40af] disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500">
               {{ factoryModal.saving ? 'A guardar...' : 'Guardar' }}
             </button>
           </div>
         </form>
       </div>
     </div>
-
-    <ConfirmActionModal
-      v-model:open="actionConfirm.open"
-      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO SENSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
+    <ConfirmActionModal v-model:open="actionConfirm.open"
+      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO IRREVERSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
       :title="actionConfirm.mode === 'delete' ? 'Remover fábrica' : 'Guardar alterações da fábrica'"
       :message="actionConfirm.mode === 'delete'
-        ? `Tem a certeza de que pretende remover a fábrica &quot;${actionConfirm.factory?.name || ''}&quot;? Esta ação pode afetar máquinas e dados associados.`
-        : `Tem a certeza de que pretende guardar as alterações efetuadas na fábrica &quot;${factoryForm.name}&quot;?`"
-      :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'"
-      cancel-text="Cancelar"
-      :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'"
-      :loading="actionConfirm.loading"
-      :variant="actionConfirm.mode === 'delete' ? 'danger' : 'warning'"
-      @confirm="executeConfirmedAction"
-    />
+        ? `Tem a certeza de que pretende remover a fábrica &quot;${actionConfirm.factory?.name || ''}&quot;? Esta ação pode afetar máquinas, drones e dados associados.`
+        : `Tem a certeza de que pretende guardar as alterações efetuadas na fábrica &quot;${factoryModal.initialSnapshot?.name || factoryForm.name}&quot;?`"
+      :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'" cancel-text="Cancelar"
+      :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'" :loading="actionConfirm.loading"
+      :variant="actionConfirm.mode === 'delete' ? 'danger' : 'warning'" :irreversible="actionConfirm.mode === 'delete'"
+      @confirm="executeConfirmedAction" />
   </div>
 </template>
 
@@ -432,15 +375,15 @@ function openFactoryModal(factory = null) {
   factoryForm.enterprise_id = factory
     ? factory.enterprise_id
     : currentSessionUser.value?.enterprise_id ||
-      currentEnterprise.value?.id ||
-      enterprises.value[0]?.id ||
-      ''
+    currentEnterprise.value?.id ||
+    enterprises.value[0]?.id ||
+    ''
   factoryModal.initialSnapshot = factory
     ? {
-        name: String(factoryForm.name).trim(),
-        code: String(factoryForm.code).trim(),
-        location: String(factoryForm.location).trim(),
-      }
+      name: String(factoryForm.name).trim(),
+      code: String(factoryForm.code).trim(),
+      location: String(factoryForm.location).trim(),
+    }
     : null
   factoryModal.open = true
 }

@@ -80,8 +80,15 @@
               </td>
 
               <td class="border-b border-[#cbd5e1] px-3.5 py-2.5 align-middle dark:border-slate-800">
-                <div class="flex flex-col">
-                  <span class="text-[12.5px] font-semibold text-[#0f172a] dark:text-slate-100">
+                <div class="flex flex-col items-start">
+                  <button v-if="canEditEnterpriseAdmin(enterprise)" type="button"
+                    title="Editar administrador"
+                    class="group inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left text-[12.5px] font-semibold text-[#1d4ed8] underline-offset-2 transition hover:text-[#1e40af] hover:underline dark:text-blue-400 dark:hover:text-blue-300"
+                    @click="openAdminEditModal(enterprise)">
+                    <span>{{ enterprise.admin_name }}</span>
+                    <Pencil :size="12" class="shrink-0 opacity-70 transition group-hover:opacity-100" />
+                  </button>
+                  <span v-else class="text-[12.5px] font-semibold text-[#0f172a] dark:text-slate-100">
                     {{ enterprise.admin_name || 'Sem administrador' }}
                   </span>
                   <span v-if="enterprise.admin_email" class="text-[11px] text-[#475569] dark:text-slate-400">
@@ -140,6 +147,131 @@
         </div>
       </div>
     </template>
+
+    <!-- Modal completo de edição do Administrador da Empresa -->
+    <div v-if="adminEditModal.open"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4 dark:bg-slate-950/75"
+      @click.self="closeAdminEditModal">
+      <div
+        class="flex max-h-[90vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[16px] border border-[#cbd5e1] bg-white shadow-[0_18px_36px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex shrink-0 items-start justify-between gap-3 border-b border-[#e2e8f0] px-[22px] pt-5 pb-3.5 dark:border-slate-800">
+          <div>
+            <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
+              ADMINISTRADOR DA EMPRESA
+            </span>
+            <h2 class="m-0 text-[17px] font-bold text-[#0f172a] dark:text-slate-100">
+              Editar administrador
+            </h2>
+            <p v-if="adminEditModal.enterprise" class="mt-0.5 mb-0 text-[12px] text-[#475569] dark:text-slate-400">
+              {{ adminEditModal.enterprise.name }} · {{ adminEditModal.enterprise.code }}
+            </p>
+          </div>
+          <button type="button" aria-label="Fechar"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+            @click="closeAdminEditModal">
+            <X :size="16" />
+          </button>
+        </div>
+
+        <form class="flex flex-col gap-3 overflow-y-auto px-[22px] py-4" @submit.prevent="submitAdminEditModal">
+          <div class="flex flex-col items-center gap-2">
+            <img v-if="adminEditForm.photo_path" :src="adminEditForm.photo_path"
+              :alt="adminEditForm.name || 'Administrador'"
+              class="h-24 w-24 rounded-full border border-[#cbd5e1] object-cover shadow-xs dark:border-slate-700" />
+            <div v-else
+              class="inline-flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-b from-[#1d4ed8] to-[#2563eb] text-[26px] font-bold text-white shadow-xs">
+              {{ getInitials(adminEditForm.name || 'AD') }}
+            </div>
+
+            <input ref="adminEditPhotoInputRef" type="file" accept="image/*" class="hidden"
+              @change="handleAdminEditPhotoFileChange" />
+
+            <button type="button"
+              class="cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-[#f1f5f9] px-4 py-1.5 text-[12px] font-semibold text-[#1e293b] transition hover:bg-[#e2e8f0] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              @click="triggerAdminEditPhotoPicker">
+              Alterar
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="enterprise-edit-admin-name" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+              Nome
+            </label>
+            <input id="enterprise-edit-admin-name" v-model="adminEditForm.name" type="text" required
+              placeholder="Nome do administrador"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="adminEditModal.info = ''" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="enterprise-edit-admin-email" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+              Email
+            </label>
+            <input id="enterprise-edit-admin-email" v-model="adminEditForm.email" type="email" required
+              placeholder="admin@empresa.pt"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="adminEditModal.info = ''" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <span class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+              Cargo
+            </span>
+            <div
+              class="flex h-10 items-center gap-2.5 rounded-[11px] border border-[#cbd5e1] bg-[#f8fafc] px-3 text-[12.5px] font-semibold text-[#475569] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+              <span
+                class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
+                <Shield :size="13" />
+              </span>
+              <span>Administrador</span>
+            </div>
+          </div>
+
+          <div
+            class="flex flex-col gap-1.5 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <span class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+              Palavra-passe
+            </span>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11.5px] text-[#475569] dark:text-slate-400">
+                Enviar email para o administrador alterar a palavra-passe.
+              </span>
+              <button type="button" :disabled="adminEditModal.sendingPasswordEmail || adminEditModal.saving"
+                class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[11.5px] font-semibold text-[#1d4ed8] transition hover:bg-[#eff6ff] disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400 dark:hover:bg-slate-700"
+                @click="sendAdminPasswordResetEmail">
+                {{ adminEditModal.sendingPasswordEmail ? 'A enviar...' : 'Enviar email' }}
+              </button>
+            </div>
+            <span v-if="adminEditModal.passwordEmailNotice" class="text-[11px] font-medium text-[#166534] dark:text-emerald-400">
+              {{ adminEditModal.passwordEmailNotice }}
+            </span>
+          </div>
+
+          <p v-if="adminEditModal.info"
+            class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
+            role="status">
+            {{ adminEditModal.info }}
+          </p>
+
+          <p v-if="adminEditModal.error"
+            class="m-0 rounded-[10px] border border-[#fca5a5] bg-[#fef2f2] px-3 py-2 text-[12px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
+            {{ adminEditModal.error }}
+          </p>
+
+          <div class="mt-1 flex justify-end gap-2">
+            <button type="button"
+              class="h-9 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[12.5px] font-semibold text-[#334155] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              @click="closeAdminEditModal">
+              Cancelar
+            </button>
+            <button type="submit" :disabled="adminEditModal.saving || adminEditModal.sendingPasswordEmail"
+              class="h-9 cursor-pointer rounded-[10px] border-0 bg-[#1d4ed8] px-4 text-[12.5px] font-semibold text-white hover:bg-[#1e40af] disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500">
+              {{ adminEditModal.saving ? 'A guardar...' : 'Guardar' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <div v-if="enterpriseModal.open"
       class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4 dark:bg-slate-950/75"
@@ -228,7 +360,7 @@
                     Nome do administrador
                   </label>
                   <input id="enterprise-admin-name" v-model="enterpriseForm.admin_name" type="text" required
-                    placeholder="Ex.: Daniel Santana"
+                    placeholder="Ex.: João Marques"
                     class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
                 </div>
 
@@ -237,7 +369,7 @@
                     Email do administrador
                   </label>
                   <input id="enterprise-admin-email" v-model="enterpriseForm.admin_email" type="email" required
-                    placeholder="admin@empresa.pt"
+                    placeholder="Ex.: admin@mail.pt"
                     class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
                 </div>
               </div>
@@ -277,16 +409,15 @@
 
     <ConfirmActionModal
       v-model:open="actionConfirm.open"
-      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO SENSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
-      :title="actionConfirm.mode === 'delete' ? 'Remover empresa' : 'Guardar alterações da empresa'"
-      :message="actionConfirm.mode === 'delete'
-        ? `Tem a certeza de que pretende remover a empresa &quot;${actionConfirm.enterprise?.name || ''}&quot;? Esta ação pode afetar fábricas, máquinas e utilizadores associados.`
-        : `Tem a certeza de que pretende guardar as alterações efetuadas na empresa &quot;${enterpriseForm.name}&quot;?`"
-      :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'"
+      :eyebrow="confirmEyebrow"
+      :title="confirmTitle"
+      :message="confirmMessage"
+      :confirm-text="confirmButtonText"
       cancel-text="Cancelar"
-      :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'"
+      :loading-text="confirmLoadingText"
       :loading="actionConfirm.loading"
-      :variant="actionConfirm.mode === 'delete' ? 'danger' : 'warning'"
+      :variant="confirmVariant"
+      :irreversible="actionConfirm.mode === 'delete'"
       @confirm="executeConfirmedAction"
     />
   </div>
@@ -303,6 +434,10 @@ import {
   getEnterprises,
   updateEnterprise,
 } from '../../data/mockManagement/mockEnterprise'
+import {
+  requestUserPasswordResetEmail,
+  updateUser,
+} from '../../data/mockManagement/mockUsers'
 import ConfirmActionModal from '../../components/ConfirmActionModal.vue'
 
 const PAGE_SIZE = 50
@@ -326,6 +461,7 @@ const deletingKey = ref(null)
 const feedbackError = ref('')
 const feedbackSuccess = ref('')
 const adminPhotoInputRef = ref(null)
+const adminEditPhotoInputRef = ref(null)
 
 let latestLoadId = 0
 
@@ -338,11 +474,32 @@ const enterpriseModal = reactive({
   error: '',
 })
 
+const adminEditModal = reactive({
+  open: false,
+  enterprise: null,
+  adminId: null,
+  initialSnapshot: null,
+  saving: false,
+  sendingPasswordEmail: false,
+  passwordEmailNotice: '',
+  info: '',
+  error: '',
+})
+
+const adminEditForm = reactive({
+  name: '',
+  email: '',
+  photo_path: '',
+  photo_file: null,
+})
+
 const actionConfirm = reactive({
   open: false,
-  mode: 'edit', // 'edit' | 'delete'
+  mode: 'edit', // 'edit' | 'delete' | 'edit_admin'
   loading: false,
   enterprise: null,
+  adminId: null,
+  adminPayload: null,
 })
 
 const enterpriseForm = reactive({
@@ -382,6 +539,44 @@ const paginationEnd = computed(() =>
   Math.min(visibleEnterprises.value.length, currentPage.value * PAGE_SIZE)
 )
 
+const confirmEyebrow = computed(() => {
+  if (actionConfirm.mode === 'delete') return 'AÇÃO IRREVERSÍVEL'
+  return 'CONFIRMAR ALTERAÇÕES'
+})
+
+const confirmTitle = computed(() => {
+  if (actionConfirm.mode === 'delete') return 'Remover empresa'
+  if (actionConfirm.mode === 'edit_admin') return 'Guardar alterações do administrador'
+  return 'Guardar alterações da empresa'
+})
+
+const confirmMessage = computed(() => {
+  if (actionConfirm.mode === 'delete') {
+    return `Tem a certeza de que pretende remover a empresa "${actionConfirm.enterprise?.name || ''}"? Esta ação pode afetar fábricas, máquinas, drones e utilizadores associados.`
+  }
+  if (actionConfirm.mode === 'edit_admin') {
+    const oldAdminName = adminEditModal.initialSnapshot?.name || actionConfirm.adminPayload?.name || adminEditForm.name
+    return `Tem a certeza de que pretende guardar as alterações nos dados do administrador "${oldAdminName}"?`
+  }
+  const oldEnterpriseName = enterpriseModal.initialSnapshot?.name || enterpriseForm.name
+  return `Tem a certeza de que pretende guardar as alterações efetuadas na empresa "${oldEnterpriseName}"?`
+})
+
+const confirmButtonText = computed(() => {
+  if (actionConfirm.mode === 'delete') return 'Sim, remover'
+  return 'Sim, guardar'
+})
+
+const confirmLoadingText = computed(() => {
+  if (actionConfirm.mode === 'delete') return 'A remover...'
+  return 'A guardar...'
+})
+
+const confirmVariant = computed(() => {
+  if (actionConfirm.mode === 'delete') return 'danger'
+  return 'warning'
+})
+
 function goToPage(page) {
   currentPage.value = Math.min(Math.max(1, page), totalPages.value)
 }
@@ -407,6 +602,22 @@ function handleAdminPhotoFileChange(event) {
   reader.readAsDataURL(file)
 }
 
+function triggerAdminEditPhotoPicker() {
+  adminEditPhotoInputRef.value?.click()
+}
+
+function handleAdminEditPhotoFileChange(event) {
+  const file = event?.target?.files?.[0]
+  if (!file) return
+  adminEditModal.info = ''
+  adminEditForm.photo_file = file
+  const reader = new FileReader()
+  reader.onload = () => {
+    adminEditForm.photo_path = String(reader.result || '')
+  }
+  reader.readAsDataURL(file)
+}
+
 function canEditEnterprise(enterprise) {
   if (!isAdmin.value || !enterprise) return false
 
@@ -419,6 +630,99 @@ function canEditEnterprise(enterprise) {
     currentEnterprise.value?.id != null &&
     Number(enterprise.id) === Number(currentEnterprise.value.id)
   )
+}
+
+function getEnterpriseAdminId(enterprise) {
+  const id = enterprise?.user_id ?? enterprise?.admin_id ?? null
+  return id != null && Number(id) > 0 ? Number(id) : null
+}
+
+function canEditEnterpriseAdmin(enterprise) {
+  if (!isSuperAdmin.value || !enterprise) return false
+  return Boolean(enterprise.admin_name && getEnterpriseAdminId(enterprise))
+}
+
+function openAdminEditModal(enterprise) {
+  if (!canEditEnterpriseAdmin(enterprise)) return
+  feedbackError.value = ''
+  feedbackSuccess.value = ''
+  adminEditModal.info = ''
+  adminEditModal.error = ''
+  adminEditModal.passwordEmailNotice = ''
+  adminEditModal.sendingPasswordEmail = false
+  adminEditModal.enterprise = enterprise
+  adminEditModal.adminId = getEnterpriseAdminId(enterprise)
+  adminEditForm.name = enterprise.admin_name || ''
+  adminEditForm.email = enterprise.admin_email || ''
+  adminEditForm.photo_path = enterprise.admin_photo_path || enterprise.admin_photo_url || ''
+  adminEditForm.photo_file = null
+  adminEditModal.initialSnapshot = {
+    name: String(adminEditForm.name).trim(),
+    email: String(adminEditForm.email).trim().toLowerCase(),
+    photo_path: String(adminEditForm.photo_path),
+  }
+  adminEditModal.open = true
+}
+
+function closeAdminEditModal() {
+  adminEditModal.open = false
+  adminEditModal.enterprise = null
+  adminEditModal.adminId = null
+  adminEditModal.initialSnapshot = null
+  adminEditModal.info = ''
+  adminEditModal.error = ''
+  adminEditModal.passwordEmailNotice = ''
+}
+
+async function sendAdminPasswordResetEmail() {
+  if (!adminEditModal.adminId || adminEditModal.sendingPasswordEmail) return
+  adminEditModal.error = ''
+  adminEditModal.passwordEmailNotice = ''
+  adminEditModal.sendingPasswordEmail = true
+
+  try {
+    await requestUserPasswordResetEmail(adminEditModal.adminId)
+    adminEditModal.passwordEmailNotice = `Email de alteração de palavra-passe enviado para ${adminEditForm.email}.`
+  } catch (err) {
+    adminEditModal.error = err?.message || 'Não foi possível enviar o email de palavra-passe.'
+  } finally {
+    adminEditModal.sendingPasswordEmail = false
+  }
+}
+
+function submitAdminEditModal() {
+  if (!isSuperAdmin.value || !adminEditModal.adminId || adminEditModal.saving) return
+  adminEditModal.info = ''
+  adminEditModal.error = ''
+
+  const nextName = String(adminEditForm.name || '').trim()
+  const nextEmail = String(adminEditForm.email || '').trim().toLowerCase()
+
+  if (!nextName || !nextEmail) {
+    adminEditModal.error = 'Preencha o nome e o email do administrador.'
+    return
+  }
+
+  const snap = adminEditModal.initialSnapshot
+  const samePhoto =
+    !adminEditForm.photo_file &&
+    String(adminEditForm.photo_path || '') === (snap?.photo_path ?? '')
+
+  if (snap && nextName === snap.name && nextEmail === snap.email && samePhoto) {
+    adminEditModal.info = 'Não foram detetadas alterações nos dados do administrador.'
+    return
+  }
+
+  actionConfirm.mode = 'edit_admin'
+  actionConfirm.enterprise = adminEditModal.enterprise
+  actionConfirm.adminId = adminEditModal.adminId
+  actionConfirm.adminPayload = {
+    name: nextName,
+    email: nextEmail,
+    photo_path: adminEditForm.photo_path,
+    photo_file: adminEditForm.photo_file,
+  }
+  actionConfirm.open = true
 }
 
 async function loadData({ silent = false } = {}) {
@@ -499,6 +803,8 @@ async function saveEnterpriseModal() {
 
     actionConfirm.mode = 'edit'
     actionConfirm.enterprise = null
+    actionConfirm.adminId = null
+    actionConfirm.adminPayload = null
     actionConfirm.open = true
     return
   }
@@ -545,11 +851,54 @@ function handleDeleteEnterprise(enterprise) {
   feedbackSuccess.value = ''
   actionConfirm.mode = 'delete'
   actionConfirm.enterprise = enterprise
+  actionConfirm.adminId = null
+  actionConfirm.adminPayload = null
   actionConfirm.open = true
 }
 
 async function executeConfirmedAction() {
   actionConfirm.loading = true
+
+  if (actionConfirm.mode === 'edit_admin') {
+    adminEditModal.saving = true
+    try {
+      const targetId = actionConfirm.adminId
+      const payload = actionConfirm.adminPayload || {
+        name: adminEditForm.name.trim(),
+        email: adminEditForm.email.trim().toLowerCase(),
+        photo_path: adminEditForm.photo_path,
+        photo_file: adminEditForm.photo_file,
+      }
+      const updatedAdmin = await updateUser(targetId, payload, {
+        currentUser: currentSessionUser.value,
+      })
+
+      enterprises.value = enterprises.value.map((e) =>
+        Number(getEnterpriseAdminId(e)) === Number(targetId)
+          ? {
+              ...e,
+              admin_name: updatedAdmin?.name ?? payload.name,
+              admin_email: updatedAdmin?.email ?? payload.email,
+              admin_photo_path: updatedAdmin?.photo_path ?? payload.photo_path,
+            }
+          : e
+      )
+
+      actionConfirm.open = false
+      closeAdminEditModal()
+      feedbackSuccess.value = updatedAdmin?.email_changed
+        ? `Dados do administrador "${updatedAdmin.name}" atualizados. Foi enviada notificação e link de definição de palavra-passe para ${updatedAdmin.email}.`
+        : `Dados do administrador "${updatedAdmin?.name ?? payload.name}" atualizados.`
+      await loadData({ silent: true })
+    } catch (err) {
+      actionConfirm.open = false
+      adminEditModal.error = err?.message || 'Não foi possível guardar os dados do administrador.'
+    } finally {
+      adminEditModal.saving = false
+      actionConfirm.loading = false
+    }
+    return
+  }
 
   if (actionConfirm.mode === 'edit') {
     enterpriseModal.saving = true

@@ -28,6 +28,21 @@ export const ANOMALY_TYPES = [
   'oil',
 ]
 
+const ANOMALY_TYPE_SEARCH_TERMS = {
+  temperature: ['temperature', 'temperatura', 'termica', 'térmica', 'thermal'],
+  noise: ['noise', 'ruido', 'ruído', 'acustico', 'acústico', 'acustica', 'acústica', 'acoustic'],
+  smoke: ['smoke', 'fumo'],
+  oil: ['oil', 'oleo', 'óleo'],
+}
+
+function normalizeSearchText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+}
+
 // Resolve as relações das anomalias.
 function resolveAnomalyRelations(anomaly) {
   const history = anomaly.history_id
@@ -85,6 +100,7 @@ function enrichAnomaly(anomaly) {
     drone_id: drone ? drone.id : null,
     drone_name: drone ? drone.name : null,
     technician_name: technician ? technician.name : null,
+    technician_email: technician ? technician.email : null,
   }
 }
 
@@ -131,16 +147,22 @@ export async function getAnomalies({
     list = list.filter((a) => a.type === typeFilter)
   }
 
-  const term = search.trim().toLowerCase()
+  const term = normalizeSearchText(search)
   if (term) {
-    list = list.filter(
-      (a) =>
-        a.machine_location.toLowerCase().includes(term) ||
-        a.machine_code.toLowerCase().includes(term) ||
-        a.factory_name.toLowerCase().includes(term) ||
-        a.type.toLowerCase().includes(term) ||
-        (a.technician_name && a.technician_name.toLowerCase().includes(term))
-    )
+    list = list.filter((a) => {
+      const typeTerms = ANOMALY_TYPE_SEARCH_TERMS[a.type] || [a.type]
+      const matchesType = typeTerms.some((label) =>
+        normalizeSearchText(label).includes(term)
+      )
+
+      return (
+        normalizeSearchText(a.machine_location).includes(term) ||
+        normalizeSearchText(a.machine_code).includes(term) ||
+        normalizeSearchText(a.factory_name).includes(term) ||
+        matchesType ||
+        (a.technician_name && normalizeSearchText(a.technician_name).includes(term))
+      )
+    })
   }
 
   list.sort((a, b) => b.id - a.id)
@@ -257,7 +279,11 @@ export async function updateAnomaly(id, { technicianId, status } = {}) {
   }
 
   if (nextStatus !== current.status) {
-    if (current.status === 'verified' && nextStatus !== 'detected') {
+    if (
+      current.status === 'verified' &&
+      nextStatus !== 'detected' &&
+      !(nextStatus === 'assigned' && normalizedTechId !== null)
+    ) {
       throw new Error(
         'Uma anomalia Verificada só pode regressar a Detetada ou passar a Atribuída ao atribuir um técnico.'
       )

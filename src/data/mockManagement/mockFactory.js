@@ -4,6 +4,7 @@ import {
   MOCK_DRONES,
   MOCK_ENTERPRISES,
   MOCK_FACTORIES,
+  MOCK_FACTORY_USERS,
   MOCK_HISTORY,
   MOCK_MACHINES,
   getFormattedNow,
@@ -196,35 +197,60 @@ export async function deleteFactory(id, { currentUser = null } = {}) {
     throw new Error('Fábrica não encontrada.')
   }
 
-  assertFactoryAllowed(MOCK_FACTORIES[index].id, getAllowedFactorySet(activeUser))
-
-  const factoryMachineIds = new Set(
-    MOCK_MACHINES
-      .filter((m) => m.deleted_at == null && Number(m.factory_id) === Number(id))
-      .map((m) => Number(m.id))
-  )
-
-  const hasDrones = MOCK_DRONES.some(
-    (d) => d.deleted_at == null && Number(d.factory_id) === Number(id)
-  )
-
-  const hasOpenAnomalies = MOCK_ANOMALIES.some((a) => {
-    if (a.deleted_at != null || a.solved_at != null || a.status === 'resolved') {
-      return false
-    }
-    const hist = MOCK_HISTORY.find((h) => Number(h.id) === Number(a.history_id))
-    return hist && factoryMachineIds.has(Number(hist.machine_id))
-  })
-
-  if (factoryMachineIds.size > 0 || hasDrones || hasOpenAnomalies) {
-    throw new Error(
-      `Não é possível remover "${MOCK_FACTORIES[index].name}" porque possui máquinas, drones ou anomalias associadas.`
-    )
-  }
+  const factory = MOCK_FACTORIES[index]
+  assertFactoryAllowed(factory.id, getAllowedFactorySet(activeUser))
 
   const now = getFormattedNow()
+  const factoryIdNum = Number(factory.id)
+
+  const deletedMachineIds = new Set()
+  for (let i = 0; i < MOCK_MACHINES.length; i++) {
+    const m = MOCK_MACHINES[i]
+    if (m.deleted_at == null && Number(m.factory_id) === factoryIdNum) {
+      deletedMachineIds.add(Number(m.id))
+      MOCK_MACHINES[i] = { ...m, deleted_at: now }
+    }
+  }
+
+  const deletedDroneIds = new Set()
+  for (let i = 0; i < MOCK_DRONES.length; i++) {
+    const d = MOCK_DRONES[i]
+    if (d.deleted_at == null && Number(d.factory_id) === factoryIdNum) {
+      deletedDroneIds.add(Number(d.id))
+      MOCK_DRONES[i] = { ...d, deleted_at: now, updated_at: now }
+    }
+  }
+
+  const deletedHistoryIds = new Set()
+  for (let i = 0; i < MOCK_HISTORY.length; i++) {
+    const h = MOCK_HISTORY[i]
+    if (
+      h.deleted_at == null &&
+      (deletedMachineIds.has(Number(h.machine_id)) ||
+        deletedDroneIds.has(Number(h.drone_id)))
+    ) {
+      deletedHistoryIds.add(Number(h.id))
+      MOCK_HISTORY[i] = { ...h, deleted_at: now, updated_at: now }
+    }
+  }
+
+  for (let i = 0; i < MOCK_ANOMALIES.length; i++) {
+    const a = MOCK_ANOMALIES[i]
+    if (a.deleted_at == null && deletedHistoryIds.has(Number(a.history_id))) {
+      MOCK_ANOMALIES[i] = { ...a, deleted_at: now, updated_at: now }
+    }
+  }
+
+  if (Array.isArray(MOCK_FACTORY_USERS)) {
+    for (let i = MOCK_FACTORY_USERS.length - 1; i >= 0; i--) {
+      if (Number(MOCK_FACTORY_USERS[i].factory_id) === factoryIdNum) {
+        MOCK_FACTORY_USERS.splice(i, 1)
+      }
+    }
+  }
+
   MOCK_FACTORIES[index] = {
-    ...MOCK_FACTORIES[index],
+    ...factory,
     deleted_at: now,
     updated_at: now,
   }

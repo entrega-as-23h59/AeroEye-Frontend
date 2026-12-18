@@ -245,7 +245,13 @@
                   class="truncate text-[12.5px] font-semibold"
                   :class="selectedFormFactory ? 'text-[#0f172a] dark:text-slate-100' : 'text-[#64748b] dark:text-slate-400'"
                 >
-                  {{ selectedFormFactory ? selectedFormFactory.name : 'Selecione uma fábrica' }}
+                  {{
+                    selectedFormFactory
+                      ? selectedFormFactory.name
+                      : editingDroneId
+                        ? 'Escolher fábricas...'
+                        : 'Selecione uma fábrica'
+                  }}
                 </span>
               </span>
               <ChevronDown
@@ -326,16 +332,17 @@
 
     <ConfirmActionModal
       v-model:open="actionConfirm.open"
-      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO SENSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
+      :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO IRREVERSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
       :title="actionConfirm.mode === 'delete' ? 'Remover drone' : 'Guardar alterações do drone'"
       :message="actionConfirm.mode === 'delete'
         ? `Tem a certeza de que pretende remover o drone &quot;${actionConfirm.drone?.name || ''}&quot; (${actionConfirm.drone?.serial_number || ''})?`
-        : `Tem a certeza de que pretende guardar as alterações efetuadas no drone &quot;${form.name}&quot;?`"
+        : `Tem a certeza de que pretende guardar as alterações efetuadas no drone &quot;${initialEditSnapshot?.name || form.name}&quot;?`"
       :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'"
       cancel-text="Cancelar"
       :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'"
       :loading="actionConfirm.loading"
       :variant="actionConfirm.mode === 'delete' ? 'danger' : 'warning'"
+      :irreversible="actionConfirm.mode === 'delete'"
       @confirm="executeConfirmedAction"
     />
   </section>
@@ -518,11 +525,11 @@ function openEditModal(drone) {
   editingDroneId.value = drone.id
   form.name = drone.name ?? ''
   form.serial_number = drone.serial_number ?? ''
-  form.factory_id = drone.factory_id ?? ''
+  form.factory_id = ''
   initialEditSnapshot.value = {
     name: String(form.name).trim(),
     serial_number: String(form.serial_number).trim(),
-    factory_id: Number(form.factory_id),
+    factory_id: Number(drone.factory_id),
   }
   isModalOpen.value = true
 }

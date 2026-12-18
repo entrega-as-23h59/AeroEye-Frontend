@@ -1,7 +1,11 @@
 import {
+  MOCK_ANOMALIES,
+  MOCK_DRONES,
   MOCK_ENTERPRISES,
   MOCK_FACTORIES,
   MOCK_FACTORY_USERS,
+  MOCK_HISTORY,
+  MOCK_MACHINES,
   MOCK_USERS,
   delay,
   getFormattedNow,
@@ -261,18 +265,96 @@ export async function deleteEnterprise(id, { currentUser = null } = {}) {
     throw new Error('Empresa não encontrada.')
   }
 
-  const hasFactories = MOCK_FACTORIES.some(
-    (f) => f.deleted_at == null && Number(f.enterprise_id) === Number(id)
-  )
-  if (hasFactories) {
-    throw new Error(
-      `Não é possível remover "${MOCK_ENTERPRISES[index].name}" porque ainda possui fábricas associadas.`
-    )
+  const enterprise = MOCK_ENTERPRISES[index]
+  const now = getFormattedNow()
+
+  const deletedFactoryIds = new Set()
+  for (let i = 0; i < MOCK_FACTORIES.length; i++) {
+    const f = MOCK_FACTORIES[i]
+    if (f.deleted_at == null && Number(f.enterprise_id) === Number(enterprise.id)) {
+      deletedFactoryIds.add(Number(f.id))
+      MOCK_FACTORIES[i] = { ...f, deleted_at: now, updated_at: now }
+    }
   }
 
-  const now = getFormattedNow()
+  const deletedMachineIds = new Set()
+  for (let i = 0; i < MOCK_MACHINES.length; i++) {
+    const m = MOCK_MACHINES[i]
+    if (m.deleted_at == null && deletedFactoryIds.has(Number(m.factory_id))) {
+      deletedMachineIds.add(Number(m.id))
+      MOCK_MACHINES[i] = { ...m, deleted_at: now }
+    }
+  }
+
+  const deletedDroneIds = new Set()
+  for (let i = 0; i < MOCK_DRONES.length; i++) {
+    const d = MOCK_DRONES[i]
+    if (d.deleted_at == null && deletedFactoryIds.has(Number(d.factory_id))) {
+      deletedDroneIds.add(Number(d.id))
+      MOCK_DRONES[i] = { ...d, deleted_at: now, updated_at: now }
+    }
+  }
+
+  const deletedHistoryIds = new Set()
+  for (let i = 0; i < MOCK_HISTORY.length; i++) {
+    const h = MOCK_HISTORY[i]
+    if (
+      h.deleted_at == null &&
+      (deletedMachineIds.has(Number(h.machine_id)) ||
+        deletedDroneIds.has(Number(h.drone_id)))
+    ) {
+      deletedHistoryIds.add(Number(h.id))
+      MOCK_HISTORY[i] = { ...h, deleted_at: now, updated_at: now }
+    }
+  }
+
+  for (let i = 0; i < MOCK_ANOMALIES.length; i++) {
+    const a = MOCK_ANOMALIES[i]
+    if (a.deleted_at == null && deletedHistoryIds.has(Number(a.history_id))) {
+      MOCK_ANOMALIES[i] = { ...a, deleted_at: now, updated_at: now }
+    }
+  }
+
+  const affectedUserIds = new Set()
+  for (let i = MOCK_FACTORY_USERS.length - 1; i >= 0; i--) {
+    const rel = MOCK_FACTORY_USERS[i]
+    if (deletedFactoryIds.has(Number(rel.factory_id))) {
+      affectedUserIds.add(Number(rel.user_id))
+      MOCK_FACTORY_USERS.splice(i, 1)
+    }
+  }
+
+  if (enterprise.user_id != null) {
+    affectedUserIds.add(Number(enterprise.user_id))
+  }
+
+  const remainingActiveFactoryIds = new Set(
+    MOCK_FACTORIES
+      .filter((f) => f.deleted_at == null)
+      .map((f) => Number(f.id))
+  )
+
+  for (let i = 0; i < MOCK_USERS.length; i++) {
+    const u = MOCK_USERS[i]
+    if (u.deleted_at != null) continue
+    if (u.role === 'super_admin') continue
+    if (Number(u.id) === Number(activeUser?.id)) continue
+    if (!affectedUserIds.has(Number(u.id))) continue
+
+    const isEnterpriseAdmin = Number(u.id) === Number(enterprise.user_id)
+    const stillHasOtherFactory = MOCK_FACTORY_USERS.some(
+      (rel) =>
+        Number(rel.user_id) === Number(u.id) &&
+        remainingActiveFactoryIds.has(Number(rel.factory_id))
+    )
+
+    if (isEnterpriseAdmin || !stillHasOtherFactory) {
+      MOCK_USERS[i] = { ...u, deleted_at: now, updated_at: now }
+    }
+  }
+
   MOCK_ENTERPRISES[index] = {
-    ...MOCK_ENTERPRISES[index],
+    ...enterprise,
     deleted_at: now,
     updated_at: now,
   }
