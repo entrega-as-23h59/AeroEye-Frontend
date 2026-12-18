@@ -16,16 +16,20 @@
       <NotificationBell />
     </header>
 
-    <p v-if="summaryError"
-      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
+    <p
+      v-if="summaryError"
+      class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300"
+    >
       {{ summaryError }}
     </p>
 
     <section class="grid grid-cols-1 gap-4 min-[961px]:grid-cols-3">
       <article
-        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900">
+        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900"
+      >
         <div
-          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400"
+        >
           <Factory :size="20" />
         </div>
         <div class="flex flex-col gap-1">
@@ -41,9 +45,11 @@
       </article>
 
       <article
-        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900">
+        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900"
+      >
         <div
-          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400"
+        >
           <Factory :size="20" />
         </div>
         <div class="flex flex-col gap-1">
@@ -59,9 +65,11 @@
       </article>
 
       <article
-        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900">
+        class="flex items-start gap-4 rounded-[16px] border border-[#cbd5e1] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900"
+      >
         <div
-          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#fef3c7] text-[#b45309] dark:bg-amber-500/20 dark:text-amber-400">
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#fef3c7] text-[#b45309] dark:bg-amber-500/20 dark:text-amber-400"
+        >
           <AlertTriangle :size="20" />
         </div>
         <div class="flex flex-col gap-1">
@@ -81,7 +89,8 @@
     </section>
 
     <section
-      class="flex flex-col gap-[18px] rounded-[16px] border border-[#cbd5e1] bg-white px-6 py-[22px] shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900">
+      class="flex flex-col gap-[18px] rounded-[16px] border border-[#cbd5e1] bg-white px-6 py-[22px] shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900"
+    >
       <div>
         <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
           RESUMO
@@ -92,9 +101,11 @@
       </div>
 
       <div
-        class="grid grid-cols-1 overflow-hidden rounded-[14px] border border-[#cbd5e1] bg-[#f8fafc] min-[961px]:grid-cols-[1.15fr_1fr] dark:border-slate-800 dark:bg-slate-950/60">
+        class="grid grid-cols-1 overflow-hidden rounded-[14px] border border-[#cbd5e1] bg-[#f8fafc] min-[961px]:grid-cols-[1.15fr_1fr] dark:border-slate-800 dark:bg-slate-950/60"
+      >
         <div
-          class="flex items-center gap-[22px] border-b border-[#cbd5e1] px-[22px] py-5 min-[961px]:border-r min-[961px]:border-b-0 dark:border-slate-800">
+          class="flex items-center gap-[22px] border-b border-[#cbd5e1] px-[22px] py-5 min-[961px]:border-r min-[961px]:border-b-0 dark:border-slate-800"
+        >
           <div class="flex min-w-[72px] flex-col items-center">
             <strong class="text-[26px] leading-[1.1] font-bold text-[#0f172a] dark:text-slate-100">
               {{ summaryStats.healthPercentage }}%
@@ -129,8 +140,10 @@
               </strong>
             </div>
             <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#e2e8f0] dark:bg-slate-800">
-              <div class="h-full rounded-full bg-[#16a34a] transition-[width] duration-200 ease-out dark:bg-emerald-500"
-                :style="{ width: operationalPercent + '%' }"></div>
+              <div
+                class="h-full rounded-full bg-[#16a34a] transition-[width] duration-200 ease-out dark:bg-emerald-500"
+                :style="{ width: operationalPercent + '%' }"
+              ></div>
             </div>
           </div>
 
@@ -145,23 +158,31 @@
               </strong>
             </div>
             <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#e2e8f0] dark:bg-slate-800">
-              <div class="h-full rounded-full bg-[#dc2626] transition-[width] duration-200 ease-out dark:bg-red-500"
-                :style="{ width: anomalousPercent + '%' }"></div>
+              <div
+                class="h-full rounded-full bg-[#dc2626] transition-[width] duration-200 ease-out dark:bg-red-500"
+                :style="{ width: anomalousPercent + '%' }"
+              ></div>
             </div>
           </div>
         </div>
       </div>
 
-      <div v-if="isLoadingSummary && factoriesList.length === 0"
-        class="rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-4 py-6 text-center text-[13px] text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+      <div
+        v-if="isLoadingSummary && factoriesList.length === 0"
+        class="rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] px-4 py-6 text-center text-[13px] text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400"
+      >
         A carregar fábricas...
       </div>
 
       <div v-else class="flex flex-col gap-2.5">
-        <article v-for="factory in factoriesList" :key="factory.id"
-          class="flex items-center gap-[14px] rounded-[12px] border border-[#cbd5e1] bg-white px-4 py-[14px] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-slate-700 dark:hover:bg-slate-800/80">
+        <article
+          v-for="factory in factoriesList"
+          :key="factory.id"
+          class="flex items-center gap-[14px] rounded-[12px] border border-[#cbd5e1] bg-white px-4 py-[14px] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-slate-700 dark:hover:bg-slate-800/80"
+        >
           <div
-            class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
+            class="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400"
+          >
             <Factory :size="18" />
           </div>
 
@@ -170,9 +191,11 @@
               {{ factory.name }}
             </strong>
             <span class="text-[12px] text-[#475569] dark:text-slate-400">{{ factory.location }}</span>
-            <small class="mt-0.5 text-[11.5px] font-semibold"
-              :class="factory.openAnomaliesCount > 0 ? 'text-[#dc2626] dark:text-red-400' : 'text-[#15803d] dark:text-emerald-400'">
-              {{ formatFactoryAnomalyText(factory.openAnomaliesCount) }}
+            <small
+              class="mt-0.5 text-[11.5px] font-semibold"
+              :class="factory.openAnomalies > 0 ? 'text-[#dc2626] dark:text-red-400' : 'text-[#15803d] dark:text-emerald-400'"
+            >
+              {{ formatFactoryAnomalyText(factory.openAnomalies) }}
             </small>
           </div>
         </article>
@@ -180,7 +203,8 @@
     </section>
 
     <section
-      class="flex flex-col gap-[18px] rounded-[16px] border border-[#cbd5e1] bg-white px-6 py-[22px] shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900">
+      class="flex flex-col gap-[18px] rounded-[16px] border border-[#cbd5e1] bg-white px-6 py-[22px] shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900"
+    >
       <div>
         <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
           PRIORIDADE
@@ -194,7 +218,8 @@
         <div class="flex flex-col gap-4">
           <article v-for="anomaly in paginatedAlerts" :key="anomaly.id" class="flex items-start gap-[14px] py-1">
             <div
-              class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#fee2e2] text-[#dc2626] dark:bg-red-500/20 dark:text-red-400">
+              class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#fee2e2] text-[#dc2626] dark:bg-red-500/20 dark:text-red-400"
+            >
               <Volume2 v-if="anomaly.type === 'noise'" :size="18" />
               <Thermometer v-else-if="anomaly.type === 'temperature'" :size="18" />
               <Flame v-else-if="anomaly.type === 'smoke'" :size="18" />
@@ -208,8 +233,11 @@
               <span class="text-[12px] text-[#475569] dark:text-slate-400">
                 {{ anomaly.machine_name }} · {{ anomaly.machine_code }}
               </span>
-              <div class="mt-[3px] flex items-center gap-[10px] text-[12px]">
-                <strong class="font-bold text-[#0f172a] dark:text-slate-100">
+              <div
+                v-if="anomaly.registered_value || anomaly.limit_label"
+                class="mt-[3px] flex flex-wrap items-center gap-[10px] text-[12px]"
+              >
+                <strong v-if="anomaly.registered_value" class="font-bold text-[#0f172a] dark:text-slate-100">
                   {{ anomaly.registered_value }}
                 </strong>
                 <span v-if="anomaly.limit_label" class="font-semibold text-[#dc2626] dark:text-red-400">
@@ -264,7 +292,6 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import {
   AlertTriangle,
   Droplets,
@@ -273,13 +300,11 @@ import {
   Thermometer,
   Volume2,
 } from '@lucide/vue'
-import { getSession } from '../data/mockAuth'
+import { getSession } from '../services/auth'
 import { useOperationsContext } from '../composables/useOperationsContext'
 import NotificationBell from '../components/NotificationBell.vue'
 
 const PAGE_SIZE = 50
-
-const router = useRouter()
 
 const {
   selectedEnterpriseId,
@@ -383,8 +408,9 @@ const anomalousPercent = computed(() => {
 })
 
 function formatFactoryAnomalyText(count) {
-  if (count === 0) return 'Operacional'
-  if (count === 1) return '1 anomalia'
-  return `${count} anomalias`
+  const safeCount = Number(count ?? 0)
+  if (safeCount === 0) return 'Operacional'
+  if (safeCount === 1) return '1 anomalia'
+  return `${safeCount} anomalias`
 }
 </script>

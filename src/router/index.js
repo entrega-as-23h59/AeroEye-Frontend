@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { getSession } from '../data/mockAuth'
+import { getSession } from '../services/auth'
 import AppLayout from '../layouts/AppLayout.vue'
 import DashboardView from '../views/DashboardView.vue'
 import LoginView from '../views/LoginView.vue'
@@ -16,7 +16,7 @@ import SetPasswordView from '../views/SetPasswordView.vue'
 function getDefaultHomeRoute(session) {
   if (!session) return { name: 'login' }
   const role = session.user?.role
-  if (role === 'technician') return { name: 'anomalies' }
+  if (role === 'technician') return { name: 'login' }
   if (role === 'super_admin') return { name: 'management' }
   return { name: 'dashboard' }
 }

@@ -101,10 +101,10 @@
                   </div>
                   <div class="flex min-w-0 flex-col gap-0.5">
                     <strong class="text-[13.5px] font-bold text-[#0f172a] dark:text-slate-100">
-                      {{ machine.location }}
+                      {{ machine.name || machine.location }}
                     </strong>
                     <span class="text-[11.5px] font-medium text-[#475569] dark:text-slate-400">
-                      {{ machine.code }}{{ machine.zone ? ` · ${machine.zone}` : '' }}
+                      {{ machine.code }}{{ machine.location ? ` · ${machine.location}` : '' }}
                     </span>
                   </div>
                 </div>
@@ -172,7 +172,7 @@
               <td
                 class="border-b border-[#cbd5e1] px-4 py-[13px] text-left align-middle text-[13px] text-[#334155] dark:border-slate-800 dark:text-slate-300">
                 <span class="text-[12.5px] font-semibold text-[#334155] dark:text-slate-200">
-                  {{ machine.factory_name }}
+                  {{ getFactoryName(machine) }}
                 </span>
               </td>
 
@@ -250,10 +250,10 @@
               CÓDIGO QR DA MÁQUINA
             </span>
             <h2 class="m-0 text-[16px] font-bold text-[#0f172a] dark:text-slate-100">
-              {{ qrModal.machine.location }}
+              {{ qrModal.machine.name || qrModal.machine.location }}
             </h2>
             <p class="mt-0.5 mb-0 text-[12px] text-[#475569] dark:text-slate-400">
-              {{ qrModal.machine.code }} · {{ qrModal.machine.factory_name }}
+              {{ qrModal.machine.code }} · {{ getFactoryName(qrModal.machine) }}
             </p>
           </div>
 
@@ -310,11 +310,21 @@
 
         <form class="flex flex-col gap-3" @submit.prevent="handleSaveMachine">
           <div class="flex flex-1 flex-col gap-[5px]">
+            <label for="machine-name" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+              Nome
+            </label>
+            <input id="machine-name" v-model="form.name" type="text" required
+              placeholder="Ex.: Compressor Atlas C9"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+              @input="modalInfo = ''" />
+          </div>
+
+          <div class="flex flex-1 flex-col gap-[5px]">
             <label for="machine-location" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
-              Nome / Localização
+              Localização
             </label>
             <input id="machine-location" v-model="form.location" type="text" required
-              placeholder="Ex.: Compressor Atlas C9"
+              placeholder="Ex.: Linha de Montagem B"
               class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
               @input="modalInfo = ''" />
           </div>
@@ -333,7 +343,18 @@
               Fábrica
             </span>
 
-            <button type="button" :aria-expanded="isFactorySelectOpen"
+            <div v-if="editingMachineId"
+              class="flex h-10 w-full items-center gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 text-[12.5px] font-semibold text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+              <span
+                class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
+                <Factory :size="13" />
+              </span>
+              <span class="truncate">
+                {{ selectedFormFactory?.name || 'Fábrica associada' }}
+              </span>
+            </div>
+
+            <button v-else type="button" :aria-expanded="isFactorySelectOpen"
               class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left transition-[border-color,box-shadow,background] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:hover:border-slate-600 dark:hover:bg-slate-800/70 dark:focus:border-blue-500"
               @click="isFactorySelectOpen = !isFactorySelectOpen">
               <span class="flex min-w-0 items-center gap-2.5">
@@ -351,7 +372,7 @@
                 :class="{ 'rotate-180': isFactorySelectOpen }" />
             </button>
 
-            <div v-if="isFactorySelectOpen"
+            <div v-if="!editingMachineId && isFactorySelectOpen"
               class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex max-h-[210px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)] dark:border-slate-700 dark:bg-slate-800">
               <div v-if="enterpriseFactories.length === 0"
                 class="px-3 py-2 text-[12px] text-[#64748b] dark:text-slate-400">
@@ -360,7 +381,7 @@
 
               <button v-for="factory in enterpriseFactories" :key="factory.id" type="button"
                 class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left transition-colors duration-100"
-                :class="Number(form.factory_id) === Number(factory.id)
+                :class="String(form.factory_id) === String(factory.id)
                   ? 'bg-[#eff6ff] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300'
                   : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc] dark:text-slate-200 dark:hover:bg-slate-700/70'
                   " @click="selectModalFactory(factory.id)">
@@ -373,7 +394,7 @@
                     {{ [factory.location, factory.code].filter(Boolean).join(' · ') }}
                   </span>
                 </span>
-                <Check v-if="Number(form.factory_id) === Number(factory.id)" :size="15"
+                <Check v-if="String(form.factory_id) === String(factory.id)" :size="15"
                   class="shrink-0 text-[#1d4ed8] dark:text-blue-400" />
               </button>
             </div>
@@ -439,10 +460,10 @@
               MÉDIAS DIÁRIAS · ÚLTIMOS 7 DIAS
             </span>
             <h2 class="m-0 text-[18px] font-bold text-[#0f172a] dark:text-slate-100">
-              {{ metricsModal.machine.location }} · {{ metricsModal.machine.code }}
+              {{ metricsModal.machine.name || metricsModal.machine.location }} · {{ metricsModal.machine.code }}
             </h2>
             <p class="mt-0.5 mb-0 text-[12px] text-[#475569] dark:text-slate-400">
-              {{ metricsModal.machine.factory_name }} · Limites: {{ formatTemp(metricsModal.machine.max_temperature) }}
+              {{ getFactoryName(metricsModal.machine) }} · Limites: {{ formatTemp(metricsModal.machine.max_temperature) }}
               / {{ formatNoise(metricsModal.machine.max_noise) }}
             </p>
           </div>
@@ -492,8 +513,8 @@
       :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO IRREVERSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
       :title="actionConfirm.mode === 'delete' ? 'Remover máquina' : 'Guardar alterações da máquina'"
       :message="actionConfirm.mode === 'delete'
-        ? `Tem a certeza de que pretende remover a máquina &quot;${actionConfirm.machine?.location || ''}&quot; (${actionConfirm.machine?.code || ''})?`
-        : `Tem a certeza de que pretende guardar as alterações efetuadas na máquina &quot;${initialEditSnapshot?.location || form.location}&quot;?`"
+        ? `Tem a certeza de que pretende remover a máquina &quot;${actionConfirm.machine?.name || actionConfirm.machine?.location || ''}&quot; (${actionConfirm.machine?.code || ''})?`
+        : `Tem a certeza de que pretende guardar as alterações efetuadas na máquina &quot;${initialEditSnapshot?.name || form.name}&quot;?`"
       :confirm-text="actionConfirm.mode === 'delete' ? 'Sim, remover' : 'Sim, guardar'"
       cancel-text="Cancelar"
       :loading-text="actionConfirm.mode === 'delete' ? 'A remover...' : 'A guardar...'"
@@ -507,53 +528,55 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { Check, ChevronDown, Download, Factory, Pencil, Plus, QrCode, Search, Trash2, X } from '@lucide/vue'
 import {
-  CategoryScale,
   Chart,
-  Filler,
-  Legend,
-  LineController,
-  LineElement,
+  BarController,
+  BarElement,
+  CategoryScale,
   LinearScale,
-  PointElement,
   Tooltip,
 } from 'chart.js'
-import { getSession } from '../data/mockAuth'
+import {
+  Check,
+  ChevronDown,
+  Download,
+  Factory,
+  Pencil,
+  Plus,
+  QrCode,
+  Search,
+  Trash2,
+  X,
+} from '@lucide/vue'
+import { getSession } from '../services/auth'
 import { useOperationsContext } from '../composables/useOperationsContext'
-import { useTheme } from '../composables/useTheme'
 import {
   createMachine,
   deleteMachine,
-  getMachines,
   getMachineSevenDayAverages,
+  getMachines,
   updateMachine,
-} from '../data/mockMachines'
+} from '../services/machines'
 import NotificationBell from '../components/NotificationBell.vue'
 import ConfirmActionModal from '../components/ConfirmActionModal.vue'
 
-Chart.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  LineController,
-  Filler,
-  Tooltip,
-  Legend
-)
+Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip)
 
 const PAGE_SIZE = 50
+
+const ANOMALY_CAUSE_LABELS = {
+  temperature: 'Temperatura elevada',
+  noise: 'Ruído excessivo',
+  smoke: 'Inspeção visual',
+  oil: 'Inspeção visual',
+}
 
 const {
   selectedFactoryId,
   currentEnterprise,
   currentFactory,
   enterpriseFactories,
-  refreshSummary,
 } = useOperationsContext()
-
-const { isDark } = useTheme()
 
 const canManageMachines = computed(() =>
   ['admin', 'manager'].includes(getSession()?.user?.role)
@@ -576,6 +599,10 @@ const saving = ref(false)
 const modalInfo = ref('')
 const modalError = ref('')
 
+const qrModal = reactive({
+  machine: null,
+})
+
 const actionConfirm = reactive({
   open: false,
   mode: 'edit', // 'edit' | 'delete'
@@ -583,27 +610,22 @@ const actionConfirm = reactive({
   machine: null,
 })
 
-const qrModal = reactive({
-  machine: null,
-})
-
 const metricsModal = reactive({
   machine: null,
   loading: false,
   error: '',
-  series: null,
 })
 
 const tempCanvas = ref(null)
 const noiseCanvas = ref(null)
 let tempChart = null
 let noiseChart = null
-let latestMetricsLoadId = 0
 let latestLoadId = 0
 
 const form = reactive({
-  code: '',
+  name: '',
   location: '',
+  code: '',
   factory_id: '',
   max_temperature: '',
   max_noise: '',
@@ -611,7 +633,7 @@ const form = reactive({
 
 const selectedFormFactory = computed(() =>
   enterpriseFactories.value?.find(
-    (f) => Number(f.id) === Number(form.factory_id)
+    (f) => String(f.id) === String(form.factory_id)
   ) || null
 )
 
@@ -649,190 +671,46 @@ const headerSubtitle = computed(() => {
   return `Visão de ${count} ${count === 1 ? 'fábrica' : 'fábricas'} em ${enterpriseName}.`
 })
 
-function goToPage(page) {
-  currentPage.value = Math.min(Math.max(1, page), totalPages.value)
-}
-
-function closeQrModal() {
-  qrModal.machine = null
-}
-
-function openMachineQr(machine) {
-  if (!machine?.qr_code) return
-  feedbackError.value = ''
-  qrModal.machine = machine
+function getFactoryName(machine) {
+  if (machine?.factory_name && machine.factory_name !== 'Sem fábrica') {
+    return machine.factory_name
+  }
+  const match = enterpriseFactories.value?.find(
+    (f) => String(f.id) === String(machine?.factory_id)
+  )
+  return match?.name || 'Sem fábrica'
 }
 
 function formatAnomalyCause(type) {
-  const labels = {
-    temperature: 'Temperatura acima do limite',
-    noise: 'Ruído acima do limite',
-    smoke: 'Deteção de fumo',
-    oil: 'Fuga de óleo',
-  }
-  return labels[type] || 'Anomalia ativa'
-}
-
-function isTemperatureExceeded(machine) {
-  return (
-    machine.temperature !== null &&
-    machine.temperature !== undefined &&
-    machine.max_temperature !== null &&
-    machine.max_temperature !== undefined &&
-    Number(machine.temperature) > Number(machine.max_temperature)
-  )
-}
-
-function isNoiseExceeded(machine) {
-  return (
-    machine.noise !== null &&
-    machine.noise !== undefined &&
-    machine.max_noise !== null &&
-    machine.max_noise !== undefined &&
-    Number(machine.noise) > Number(machine.max_noise)
-  )
+  return ANOMALY_CAUSE_LABELS[type] || 'Anomalia detetada'
 }
 
 function formatTemp(value) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
-  return `${Number(value).toFixed(1)}°C`
+  if (value === null || value === undefined || value === '') return '—'
+  const num = Number(value)
+  if (Number.isNaN(num)) return '—'
+  return `${num.toFixed(1)} °C`
 }
 
 function formatNoise(value) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
-  return `${Number(value)} dB`
+  if (value === null || value === undefined || value === '') return '—'
+  const num = Number(value)
+  if (Number.isNaN(num)) return '—'
+  return `${num.toFixed(1)} dB`
 }
 
-function destroyMetricsCharts() {
-  tempChart?.destroy()
-  noiseChart?.destroy()
-  tempChart = null
-  noiseChart = null
+function isTemperatureExceeded(machine) {
+  if (machine.temperature == null || machine.max_temperature == null) return false
+  return Number(machine.temperature) > Number(machine.max_temperature)
 }
 
-function getChartPalette() {
-  const dark = Boolean(isDark.value)
-  return {
-    tickColor: dark ? '#94a3b8' : '#64748b',
-    gridColor: dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)',
-    tempStroke: dark ? '#f87171' : '#dc2626',
-    tempFill: dark ? 'rgba(248, 113, 113, 0.16)' : 'rgba(220, 38, 38, 0.12)',
-    noiseStroke: dark ? '#60a5fa' : '#1d4ed8',
-    noiseFill: dark ? 'rgba(96, 165, 250, 0.16)' : 'rgba(29, 78, 216, 0.12)',
-    tooltipBg: dark ? '#0f172a' : '#1e293b',
-    tooltipBorder: dark ? '#334155' : 'transparent',
-  }
+function isNoiseExceeded(machine) {
+  if (machine.noise == null || machine.max_noise == null) return false
+  return Number(machine.noise) > Number(machine.max_noise)
 }
 
-function renderMetricsCharts({ labels, temperatures, noises }) {
-  destroyMetricsCharts()
-  if (!tempCanvas.value || !noiseCanvas.value) return
-
-  const palette = getChartPalette()
-  const baseScales = {
-    x: {
-      ticks: { color: palette.tickColor, font: { size: 11 } },
-      grid: { color: palette.gridColor },
-    },
-    y: {
-      ticks: { color: palette.tickColor, font: { size: 11 } },
-      grid: { color: palette.gridColor },
-    },
-  }
-  const baseTooltip = {
-    backgroundColor: palette.tooltipBg,
-    borderColor: palette.tooltipBorder,
-    borderWidth: palette.tooltipBorder === 'transparent' ? 0 : 1,
-  }
-
-  tempChart = new Chart(tempCanvas.value, {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [
-        {
-          label: 'Temperatura média (°C)',
-          data: temperatures,
-          borderColor: palette.tempStroke,
-          backgroundColor: palette.tempFill,
-          tension: 0.3,
-          spanGaps: true,
-          fill: true,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: baseTooltip },
-      scales: baseScales,
-    },
-  })
-
-  noiseChart = new Chart(noiseCanvas.value, {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [
-        {
-          label: 'Ruído médio (dB)',
-          data: noises,
-          borderColor: palette.noiseStroke,
-          backgroundColor: palette.noiseFill,
-          tension: 0.3,
-          spanGaps: true,
-          fill: true,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: baseTooltip },
-      scales: baseScales,
-    },
-  })
-}
-
-watch(isDark, async () => {
-  if (metricsModal.machine && metricsModal.series && !metricsModal.loading && !metricsModal.error) {
-    await nextTick()
-    renderMetricsCharts(metricsModal.series)
-  }
-})
-
-async function openMetricsModal(machine) {
-  const requestId = ++latestMetricsLoadId
-  feedbackError.value = ''
-  feedbackSuccess.value = ''
-  metricsModal.machine = machine
-  metricsModal.loading = true
-  metricsModal.error = ''
-  metricsModal.series = null
-
-  try {
-    const stats = await getMachineSevenDayAverages(machine.id)
-    if (requestId !== latestMetricsLoadId || !metricsModal.machine) return
-    metricsModal.series = stats
-    await nextTick()
-    renderMetricsCharts(stats)
-  } catch (err) {
-    if (requestId !== latestMetricsLoadId) return
-    metricsModal.error = err?.message || 'Não foi possível carregar os gráficos.'
-  } finally {
-    if (requestId === latestMetricsLoadId) {
-      metricsModal.loading = false
-    }
-  }
-}
-
-function closeMetricsModal() {
-  latestMetricsLoadId++
-  destroyMetricsCharts()
-  metricsModal.machine = null
-  metricsModal.loading = false
-  metricsModal.error = ''
-  metricsModal.series = null
+function goToPage(page) {
+  currentPage.value = Math.min(Math.max(1, page), totalPages.value)
 }
 
 async function loadMachines({ silent = false } = {}) {
@@ -863,6 +741,13 @@ async function loadMachines({ silent = false } = {}) {
   }
 }
 
+function getDefaultFactoryId() {
+  if (selectedFactoryId.value !== 'all' && selectedFactoryId.value != null) {
+    return Number(selectedFactoryId.value)
+  }
+  return enterpriseFactories.value?.[0]?.id ?? ''
+}
+
 function openCreateModal() {
   if (!canManageMachines.value) return
   feedbackError.value = ''
@@ -872,9 +757,10 @@ function openCreateModal() {
   isFactorySelectOpen.value = false
   editingMachineId.value = null
   initialEditSnapshot.value = null
-  form.code = ''
+  form.name = ''
   form.location = ''
-  form.factory_id = ''
+  form.code = ''
+  form.factory_id = getDefaultFactoryId()
   form.max_temperature = ''
   form.max_noise = ''
   isModalOpen.value = true
@@ -888,17 +774,18 @@ function openEditModal(machine) {
   modalError.value = ''
   isFactorySelectOpen.value = false
   editingMachineId.value = machine.id
-  form.code = machine.code ?? ''
+  form.name = machine.name ?? ''
   form.location = machine.location ?? ''
+  form.code = machine.code ?? ''
   form.factory_id = machine.factory_id ?? ''
-  form.max_temperature = String(machine.max_temperature ?? '')
-  form.max_noise = String(machine.max_noise ?? '')
+  form.max_temperature = machine.max_temperature ?? ''
+  form.max_noise = machine.max_noise ?? ''
   initialEditSnapshot.value = {
-    code: String(form.code).trim(),
+    name: String(form.name).trim(),
     location: String(form.location).trim(),
-    factory_id: Number(form.factory_id),
-    max_temperature: String(form.max_temperature).trim(),
-    max_noise: String(form.max_noise).trim(),
+    code: String(form.code).trim(),
+    max_temperature: Number(form.max_temperature),
+    max_noise: Number(form.max_noise),
   }
   isModalOpen.value = true
 }
@@ -913,6 +800,7 @@ function closeModal() {
 }
 
 function selectModalFactory(factoryId) {
+  if (editingMachineId.value) return
   form.factory_id = Number(factoryId)
   modalInfo.value = ''
   isFactorySelectOpen.value = false
@@ -927,47 +815,24 @@ function handleClickOutside(event) {
   }
 }
 
-function handleKeyDown(event) {
-  if (event.key !== 'Escape') return
-
-  if (isFactorySelectOpen.value) {
-    isFactorySelectOpen.value = false
-    return
-  }
-
-  if (qrModal.machine) {
-    closeQrModal()
-    return
-  }
-
-  if (isModalOpen.value) {
-    closeModal()
-    return
-  }
-
-  if (metricsModal.machine) {
-    closeMetricsModal()
-  }
-}
-
 async function handleSaveMachine() {
   modalInfo.value = ''
   modalError.value = ''
 
-  if (!form.factory_id) {
+  if (!editingMachineId.value && !form.factory_id) {
     modalError.value = 'Selecione uma fábrica.'
     return
   }
 
   if (editingMachineId.value && initialEditSnapshot.value) {
     const snap = initialEditSnapshot.value
-    const sameCode = String(form.code ?? '').trim() === snap.code
+    const sameName = String(form.name ?? '').trim() === snap.name
     const sameLocation = String(form.location ?? '').trim() === snap.location
-    const sameFactory = Number(form.factory_id) === snap.factory_id
-    const sameMaxTemp = String(form.max_temperature ?? '').trim() === snap.max_temperature
-    const sameMaxNoise = String(form.max_noise ?? '').trim() === snap.max_noise
+    const sameCode = String(form.code ?? '').trim() === snap.code
+    const sameTemp = Number(form.max_temperature) === snap.max_temperature
+    const sameNoise = Number(form.max_noise) === snap.max_noise
 
-    if (sameCode && sameLocation && sameFactory && sameMaxTemp && sameMaxNoise) {
+    if (sameName && sameLocation && sameCode && sameTemp && sameNoise) {
       modalInfo.value = 'Não foram detetadas alterações nos dados da máquina.'
       return
     }
@@ -981,19 +846,22 @@ async function handleSaveMachine() {
   saving.value = true
 
   const payload = {
-    code: form.code,
+    name: form.name,
     location: form.location,
+    code: form.code,
     factory_id: form.factory_id,
     max_temperature: form.max_temperature,
     max_noise: form.max_noise,
   }
 
   try {
-    const createdMachine = await createMachine(payload)
-    machines.value = [...machines.value, createdMachine]
-    feedbackSuccess.value = `Máquina "${form.location}" criada.`
+    const created = await createMachine(payload)
+    if (created) {
+      machines.value = [...machines.value, created]
+    }
+    feedbackSuccess.value = `Máquina "${form.name}" criada.`
     closeModal()
-    await Promise.all([loadMachines({ silent: true }), refreshSummary()])
+    await loadMachines({ silent: true })
   } catch (err) {
     modalError.value = err?.message || 'Não foi possível guardar a máquina.'
   } finally {
@@ -1017,22 +885,22 @@ async function executeConfirmedAction() {
   if (actionConfirm.mode === 'edit') {
     saving.value = true
     const payload = {
-      code: form.code,
+      name: form.name,
       location: form.location,
-      factory_id: form.factory_id,
+      code: form.code,
       max_temperature: form.max_temperature,
       max_noise: form.max_noise,
     }
 
     try {
-      const updatedMachine = await updateMachine(editingMachineId.value, payload)
+      const updated = await updateMachine(editingMachineId.value, payload)
       machines.value = machines.value.map((m) =>
-        Number(m.id) === Number(editingMachineId.value) ? updatedMachine : m
+        Number(m.id) === Number(editingMachineId.value) ? updated : m
       )
-      feedbackSuccess.value = `Máquina "${form.location}" atualizada.`
+      feedbackSuccess.value = `Máquina "${form.name}" atualizada.`
       actionConfirm.open = false
       closeModal()
-      await Promise.all([loadMachines({ silent: true }), refreshSummary()])
+      await loadMachines({ silent: true })
     } catch (err) {
       actionConfirm.open = false
       modalError.value = err?.message || 'Não foi possível guardar a máquina.'
@@ -1054,10 +922,10 @@ async function executeConfirmedAction() {
   try {
     await deleteMachine(machine.id)
     machines.value = machines.value.filter((m) => Number(m.id) !== Number(machine.id))
-    feedbackSuccess.value = `Máquina "${machine.location}" removida.`
+    feedbackSuccess.value = `Máquina "${machine.name || machine.location}" removida.`
     actionConfirm.open = false
     actionConfirm.machine = null
-    await Promise.all([loadMachines({ silent: true }), refreshSummary()])
+    await loadMachines({ silent: true })
   } catch (err) {
     actionConfirm.open = false
     actionConfirm.machine = null
@@ -1066,6 +934,107 @@ async function executeConfirmedAction() {
     actionConfirm.loading = false
     deletingId.value = null
   }
+}
+
+function openMachineQr(machine) {
+  if (!machine?.qr_code) return
+  qrModal.machine = machine
+}
+
+function closeQrModal() {
+  qrModal.machine = null
+}
+
+function destroyCharts() {
+  if (tempChart) {
+    tempChart.destroy()
+    tempChart = null
+  }
+  if (noiseChart) {
+    noiseChart.destroy()
+    noiseChart = null
+  }
+}
+
+function buildBarChart(canvas, labels, data, unit, color) {
+  if (!canvas) return null
+  return new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: unit,
+          data,
+          backgroundColor: color,
+          borderRadius: 6,
+          maxBarThickness: 28,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) =>
+              ctx.parsed.y == null ? 'Sem registos' : `${ctx.parsed.y} ${unit}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: '#64748b', font: { size: 11 } },
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: 'rgba(148, 163, 184, 0.16)' },
+          ticks: { color: '#64748b', font: { size: 11 } },
+        },
+      },
+    },
+  })
+}
+
+async function openMetricsModal(machine) {
+  destroyCharts()
+  metricsModal.machine = machine
+  metricsModal.loading = true
+  metricsModal.error = ''
+
+  try {
+    const averages = await getMachineSevenDayAverages(machine.id)
+    await nextTick()
+    tempChart = buildBarChart(
+      tempCanvas.value,
+      averages.labels,
+      averages.temperatures,
+      '°C',
+      '#1d4ed8'
+    )
+    noiseChart = buildBarChart(
+      noiseCanvas.value,
+      averages.labels,
+      averages.noises,
+      'dB',
+      '#0ea5e9'
+    )
+  } catch (err) {
+    metricsModal.error =
+      err?.message || 'Não foi possível carregar as médias da máquina.'
+  } finally {
+    metricsModal.loading = false
+  }
+}
+
+function closeMetricsModal() {
+  destroyCharts()
+  metricsModal.machine = null
+  metricsModal.error = ''
+  metricsModal.loading = false
 }
 
 watch(
@@ -1079,14 +1048,11 @@ watch(
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
-  document.addEventListener('keydown', handleKeyDown)
   loadMachines()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
-  document.removeEventListener('keydown', handleKeyDown)
-  destroyMetricsCharts()
-  if (latestMetricsLoadId) latestMetricsLoadId++
+  destroyCharts()
 })
 </script>

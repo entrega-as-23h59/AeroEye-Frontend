@@ -169,7 +169,7 @@ import {
   getOwnProfile,
   requestOwnPasswordReset,
   updateOwnProfile,
-} from '../data/mockProfile'
+} from '../services/profile'
 import ConfirmActionModal from '../components/ConfirmActionModal.vue'
 
 const fileInputRef = ref(null)
@@ -257,7 +257,10 @@ async function handleSendPasswordReset() {
 
   try {
     const result = await requestOwnPasswordReset()
-    passwordResetMessage.value = `Foi enviado um email para ${result.email} com o link para definir uma nova palavra-passe.`
+    const targetEmail = result?.email || form.email
+    passwordResetMessage.value = targetEmail
+      ? `Foi enviado um email para ${targetEmail} com o link para definir uma nova palavra-passe.`
+      : result?.message || 'Email de redefinição enviado com sucesso.'
   } catch (err) {
     errorMessage.value =
       err?.message || 'Não foi possível enviar o email de redefinição de palavra-passe.'

@@ -96,7 +96,7 @@
               </h2>
 
               <span class="text-[12.5px] font-medium text-[#475569] dark:text-slate-400">
-                {{ drone.serial_number }} · {{ drone.factory_name }}
+                {{ drone.serial_number }} · {{ getFactoryName(drone) }}
               </span>
             </div>
           </div>
@@ -112,7 +112,7 @@
               </div>
               <strong class="text-[15px] font-bold"
                 :class="drone.battery_level <= 20 ? 'text-[#dc2626] dark:text-red-400' : 'text-[#0f172a] dark:text-slate-100'">
-                {{ drone.battery_level }}%
+                {{ drone.battery_level != null ? `${drone.battery_level}%` : '—' }}
               </strong>
             </div>
 
@@ -134,7 +134,7 @@
                 <span>Ativo desde</span>
               </div>
               <span class="text-[12.5px] font-bold text-[#0f172a] dark:text-slate-100">
-                {{ drone.active_since || '—' }}
+                {{ formatDroneDate(drone.active_since) }}
               </span>
             </div>
 
@@ -145,7 +145,7 @@
                 <span>Último ping</span>
               </div>
               <span class="text-[12.5px] font-bold text-[#0f172a] dark:text-slate-100">
-                {{ drone.last_ping || '—' }}
+                {{ formatDroneDate(drone.last_ping) }}
               </span>
             </div>
           </div>
@@ -231,7 +231,20 @@
               Fábrica
             </span>
 
+            <div
+              v-if="editingDroneId"
+              class="flex h-10 w-full items-center gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 text-[12.5px] font-semibold text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300"
+            >
+              <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
+                <Factory :size="13" />
+              </span>
+              <span class="truncate">
+                {{ selectedFormFactory?.name || 'Fábrica' }}
+              </span>
+            </div>
+
             <button
+              v-else
               type="button"
               :aria-expanded="isFactorySelectOpen"
               class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left transition-[border-color,box-shadow,background] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:hover:border-slate-600 dark:hover:bg-slate-800/70 dark:focus:border-blue-500"
@@ -245,13 +258,7 @@
                   class="truncate text-[12.5px] font-semibold"
                   :class="selectedFormFactory ? 'text-[#0f172a] dark:text-slate-100' : 'text-[#64748b] dark:text-slate-400'"
                 >
-                  {{
-                    selectedFormFactory
-                      ? selectedFormFactory.name
-                      : editingDroneId
-                        ? 'Escolher fábricas...'
-                        : 'Selecione uma fábrica'
-                  }}
+                  {{ selectedFormFactory ? selectedFormFactory.name : 'Selecione uma fábrica' }}
                 </span>
               </span>
               <ChevronDown
@@ -262,7 +269,7 @@
             </button>
 
             <div
-              v-if="isFactorySelectOpen"
+              v-if="!editingDroneId && isFactorySelectOpen"
               class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex max-h-[210px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)] dark:border-slate-700 dark:bg-slate-800"
             >
               <div
@@ -278,7 +285,7 @@
                 type="button"
                 class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left transition-colors duration-100"
                 :class="
-                  Number(form.factory_id) === Number(factory.id)
+                  String(form.factory_id) === String(factory.id)
                     ? 'bg-[#eff6ff] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300'
                     : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc] dark:text-slate-200 dark:hover:bg-slate-700/70'
                 "
@@ -296,7 +303,7 @@
                   </span>
                 </span>
                 <Check
-                  v-if="Number(form.factory_id) === Number(factory.id)"
+                  v-if="String(form.factory_id) === String(factory.id)"
                   :size="15"
                   class="shrink-0 text-[#1d4ed8] dark:text-blue-400"
                 />
@@ -365,14 +372,14 @@ import {
   Trash2,
   X,
 } from '@lucide/vue'
-import { getSession } from '../data/mockAuth'
+import { getSession } from '../services/auth'
 import { useOperationsContext } from '../composables/useOperationsContext'
 import {
   createDrone,
   deleteDrone,
   getDrones,
   updateDrone,
-} from '../data/mockDrones'
+} from '../services/drones'
 import NotificationBell from '../components/NotificationBell.vue'
 import ConfirmActionModal from '../components/ConfirmActionModal.vue'
 
@@ -423,7 +430,7 @@ const form = reactive({
 
 const selectedFormFactory = computed(() =>
   enterpriseFactories.value?.find(
-    (f) => Number(f.id) === Number(form.factory_id)
+    (f) => String(f.id) === String(form.factory_id)
   ) || null
 )
 
@@ -460,6 +467,19 @@ const headerSubtitle = computed(() => {
   const count = enterpriseFactories.value?.length || 0
   return `Visão de ${count} ${count === 1 ? 'fábrica' : 'fábricas'} em ${enterpriseName}.`
 })
+
+function getFactoryName(drone) {
+  const name = drone?.factory_name
+  if (typeof name === 'string' && name.trim() !== '') {
+    return name.trim()
+  }
+  return 'Fábrica'
+}
+
+function formatDroneDate(value) {
+  if (!value || value === '-') return '—'
+  return String(value)
+}
 
 function goToPage(page) {
   currentPage.value = Math.min(Math.max(1, page), totalPages.value)
@@ -525,11 +545,10 @@ function openEditModal(drone) {
   editingDroneId.value = drone.id
   form.name = drone.name ?? ''
   form.serial_number = drone.serial_number ?? ''
-  form.factory_id = ''
+  form.factory_id = drone.factory_id ?? ''
   initialEditSnapshot.value = {
     name: String(form.name).trim(),
     serial_number: String(form.serial_number).trim(),
-    factory_id: Number(drone.factory_id),
   }
   isModalOpen.value = true
 }
@@ -544,6 +563,7 @@ function closeModal() {
 }
 
 function selectModalFactory(factoryId) {
+  if (editingDroneId.value) return
   form.factory_id = Number(factoryId)
   modalInfo.value = ''
   isFactorySelectOpen.value = false
@@ -562,7 +582,7 @@ async function handleSaveDrone() {
   modalInfo.value = ''
   modalError.value = ''
 
-  if (!form.factory_id) {
+  if (!editingDroneId.value && !form.factory_id) {
     modalError.value = 'Selecione uma fábrica.'
     return
   }
@@ -571,9 +591,8 @@ async function handleSaveDrone() {
     const snap = initialEditSnapshot.value
     const sameName = String(form.name ?? '').trim() === snap.name
     const sameSerial = String(form.serial_number ?? '').trim() === snap.serial_number
-    const sameFactory = Number(form.factory_id) === snap.factory_id
 
-    if (sameName && sameSerial && sameFactory) {
+    if (sameName && sameSerial) {
       modalInfo.value = 'Não foram detetadas alterações nos dados do drone.'
       return
     }
@@ -593,8 +612,10 @@ async function handleSaveDrone() {
   }
 
   try {
-    const createdDrone = await createDrone(payload)
-    drones.value = [...drones.value, createdDrone]
+    const { drone: createdDrone } = await createDrone(payload)
+    if (createdDrone) {
+      drones.value = [...drones.value, createdDrone]
+    }
     feedbackSuccess.value = `Drone "${form.name}" criado.`
     closeModal()
     await loadDrones({ silent: true })
@@ -623,7 +644,6 @@ async function executeConfirmedAction() {
     const payload = {
       name: form.name,
       serial_number: form.serial_number,
-      factory_id: form.factory_id,
     }
 
     try {

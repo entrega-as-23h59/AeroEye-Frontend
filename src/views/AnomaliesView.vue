@@ -425,9 +425,15 @@ import {
   X,
 } from '@lucide/vue'
 import { useOperationsContext } from '../composables/useOperationsContext'
-import { getAnomalies, updateAnomaly } from '../data/mockAnomalies'
-import { createUser } from '../data/mockManagement/mockUsers'
-import { getSession } from '../data/mockAuth'
+import {
+  assignAnomaly,
+  getAnomalies,
+  resolveAnomaly,
+  startAnomaly,
+  unassignAnomaly,
+  verifyAnomaly,
+} from '../services/anomalies'
+import { getSession } from '../services/auth'
 import NotificationBell from '../components/NotificationBell.vue'
 import ConfirmActionModal from '../components/ConfirmActionModal.vue'
 
@@ -510,11 +516,12 @@ let highlightTimer = null
 const activeUser = computed(() => getSession()?.user || null)
 const role = computed(() => activeUser.value?.role || null)
 const isOperator = computed(() => role.value === 'operator')
+const isTechnician = computed(() => role.value === 'technician')
 const canAssignTechnician = computed(() =>
   ['admin', 'manager'].includes(role.value)
 )
 const canChangeStatus = computed(() =>
-  ['admin', 'manager', 'operator'].includes(role.value)
+  ['admin', 'manager', 'operator', 'technician'].includes(role.value)
 )
 
 const selectedStatusFilterLabel = computed(
@@ -586,30 +593,39 @@ function selectTypeFilter(value) {
 }
 
 function getStatusOptionsForAnomaly(anomaly) {
-  if (anomaly.status === 'verified') {
-    return allStatusOptions.filter((o) =>
-      ['verified', 'detected'].includes(o.value)
-    )
-  }
-
-  if (isOperator.value) {
-    if (anomaly.status === 'detected') {
-      return allStatusOptions.filter((o) =>
-        ['detected', 'verified'].includes(o.value)
-      )
-    }
-    return allStatusOptions.filter((o) => o.value === anomaly.status)
+  if (anomaly.is_resolved || anomaly.status === 'resolved') {
+    return allStatusOptions.filter((o) => o.value === 'resolved')
   }
 
   if (anomaly.status === 'detected') {
+    if (isTechnician.value) return []
     return allStatusOptions.filter((o) =>
       ['detected', 'verified'].includes(o.value)
     )
   }
 
-  return allStatusOptions.filter((o) =>
-    [anomaly.status, 'in_progress', 'resolved'].includes(o.value)
-  )
+  if (anomaly.status === 'verified') {
+    if (isTechnician.value) return []
+    return allStatusOptions.filter((o) =>
+      ['verified', 'detected'].includes(o.value)
+    )
+  }
+
+  if (anomaly.status === 'assigned') {
+    if (isOperator.value) return []
+    return allStatusOptions.filter((o) =>
+      ['assigned', 'in_progress'].includes(o.value)
+    )
+  }
+
+  if (anomaly.status === 'in_progress') {
+    if (isOperator.value) return []
+    return allStatusOptions.filter((o) =>
+      ['in_progress', 'resolved'].includes(o.value)
+    )
+  }
+
+  return []
 }
 
 function isRowStatusDisabled(anomaly) {
@@ -728,20 +744,15 @@ async function handleSubmitTechnicianModal() {
   updatingId.value = anomaly.id
 
   const label = getAnomalyLabel(anomaly)
+  const name = technicianForm.name.trim()
+  const email = technicianForm.email.trim()
 
   try {
-    const createdTech = await createUser({
-      name: technicianForm.name,
-      email: technicianForm.email,
-      role: 'technician',
-    })
-
-    await updateAnomaly(anomaly.id, {
-      technicianId: createdTech.id,
-    })
+    const updated = await assignAnomaly(anomaly.id, { name, email })
+    const assignedName = updated?.technician_name || name
 
     closeTechnicianModal()
-    feedbackSuccess.value = `Técnico "${createdTech.name}" atribuído a "${label}". Estado atualizado para Atribuída.`
+    feedbackSuccess.value = `Técnico "${assignedName}" atribuído a "${label}". Estado atualizado para Atribuída.`
     await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
   } catch (err) {
     technicianModal.error = err?.message || 'Não foi possível guardar os dados do técnico.'
@@ -772,9 +783,7 @@ async function executeRemoveTechnician() {
   const label = getAnomalyLabel(anomaly)
 
   try {
-    await updateAnomaly(anomaly.id, {
-      technicianId: null,
-    })
+    await unassignAnomaly(anomaly.id)
     removeTechConfirm.open = false
     removeTechConfirm.anomaly = null
     feedbackSuccess.value = `Associação de técnico removida de "${label}". Estado atualizado para Verificada.`
@@ -802,9 +811,16 @@ async function handleRowStatusSelect(anomaly, nextStatus) {
   const label = getAnomalyLabel(anomaly)
 
   try {
-    await updateAnomaly(anomaly.id, {
-      status: nextStatus,
-    })
+    if (nextStatus === 'verified') {
+      await verifyAnomaly(anomaly.id)
+    } else if (nextStatus === 'in_progress') {
+      await startAnomaly(anomaly.id)
+    } else if (nextStatus === 'resolved') {
+      await resolveAnomaly(anomaly.id)
+    } else {
+      throw new Error('Transição de estado não suportada pela API.')
+    }
+
     feedbackSuccess.value =
       nextStatus === 'resolved'
         ? `"${label}" marcada como resolvida.`

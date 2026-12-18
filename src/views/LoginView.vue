@@ -129,7 +129,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Eye, EyeOff } from '@lucide/vue'
 import logoAeroEye from '../assets/aeroeye_logo.png'
-import { mockLogin } from '../data/mockAuth'
+import { login } from '../services/auth'
 import { resetOperationsContext } from '../composables/useOperationsContext'
 import { resetNotificationsState } from '../composables/useNotifications'
 
@@ -147,7 +147,7 @@ async function handleSubmit() {
   loading.value = true
 
   try {
-    const session = await mockLogin(email.value, password.value, remember.value)
+    const session = await login(email.value, password.value, remember.value)
     resetOperationsContext()
     resetNotificationsState()
     const role = session?.user?.role

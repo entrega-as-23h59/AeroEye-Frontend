@@ -196,7 +196,7 @@ import {
   Moon,
   Sun,
 } from '@lucide/vue'
-import { getSession, logout } from '../data/mockAuth'
+import { getSession, isMockAuthEnabled, logout } from '../services/auth'
 import { MOCK_USERS } from '../data/mockDb'
 import {
   resetOperationsContext,
@@ -273,10 +273,16 @@ function syncSessionUser() {
     sessionUser.value = null
     return
   }
-  const dbUser = MOCK_USERS.find(
-    (u) => Number(u.id) === Number(rawUser.id) && u.deleted_at == null
-  )
-  sessionUser.value = dbUser ? { ...rawUser, ...dbUser } : rawUser
+
+  if (isMockAuthEnabled()) {
+    const dbUser = MOCK_USERS.find(
+      (u) => Number(u.id) === Number(rawUser.id) && u.deleted_at == null
+    )
+    sessionUser.value = dbUser ? { ...rawUser, ...dbUser } : rawUser
+    return
+  }
+
+  sessionUser.value = rawUser
 }
 
 const isSuperAdmin = computed(() => sessionUser.value?.role === 'super_admin')
@@ -370,11 +376,11 @@ function handleKeyDown(event) {
   }
 }
 
-function handleLogout() {
-  logout()
+async function handleLogout() {
+  await logout()
   resetOperationsContext()
   resetNotificationsState()
-  router.push({ name: 'login' })
+  await router.push({ name: 'login' })
 }
 
 watch(

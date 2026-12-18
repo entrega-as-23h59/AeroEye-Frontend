@@ -1,11 +1,12 @@
 import { computed, ref, watch } from 'vue'
 import { MOCK_FACTORY_USERS } from '../data/mockDb'
-import { getSession } from '../data/mockAuth'
+import { getSession } from '../services/auth'
 import {
   getDashboardSummary,
+  getEnterprises,
   getUserEnterprise,
-} from '../data/mockDashboard'
-import { getEnterprises } from '../data/mockManagement/mockEnterprise'
+  isMockDashboardEnabled,
+} from '../services/dashboard'
 
 const FACTORY_SCOPED_ROLES = new Set(['manager', 'operator'])
 const NON_OPERATIONAL_ROLES = new Set(['super_admin'])
@@ -41,7 +42,7 @@ function getSessionUser() {
   return getSession()?.user || null
 }
 
-// Id's das fábricas do user ativo(se for 'manager' ou 'operator').
+// Id's das fábricas do user ativo (se for 'manager' ou 'operator').
 function getAllowedFactoryIdsForUser(user) {
   if (!user || !FACTORY_SCOPED_ROLES.has(user.role)) {
     return null
@@ -55,6 +56,10 @@ function getAllowedFactoryIdsForUser(user) {
           .filter((id) => !Number.isNaN(id) && id > 0)
       )
     )
+  }
+
+  if (!isMockDashboardEnabled()) {
+    return null
   }
 
   return Array.from(
@@ -134,12 +139,12 @@ async function initContext() {
     allowedIds && allowedIds.length === 1 ? allowedIds[0] : 'all'
 
   let initialEnterpriseId = 'all'
-  if (user?.id) {
+  if (isMockDashboardEnabled() && user?.id) {
     const userEnterprise = await getUserEnterprise(user.id)
     initialEnterpriseId =
       userEnterprise?.id ?? enterprises.value[0]?.id ?? 'all'
   } else {
-    initialEnterpriseId = enterprises.value.length > 0 ? 'all' : null
+    initialEnterpriseId = enterprises.value[0]?.id ?? 'all'
   }
 
   selectedFactoryId.value = initialFactoryId
