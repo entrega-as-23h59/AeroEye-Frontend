@@ -212,14 +212,6 @@
               </button>
 
               <button v-if="canAssignTechnician && !anomaly.is_resolved && anomaly.technician_id" type="button"
-                title="Editar dados do técnico" :disabled="updatingId === anomaly.id"
-                class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
-                @click="openEditTechnicianModal(anomaly)">
-                <Pencil :size="13" />
-                Editar
-              </button>
-
-              <button v-if="canAssignTechnician && !anomaly.is_resolved && anomaly.technician_id" type="button"
                 title="Remover atribuição de técnico" :disabled="updatingId === anomaly.id"
                 class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#fca5a5] bg-white px-[10px] text-[12px] font-semibold text-[#dc2626] transition-[background,border-color] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800/70 dark:bg-slate-800 dark:text-red-400 dark:hover:bg-red-950/50"
                 @click="handleRemoveTechnician(anomaly)">
@@ -298,10 +290,10 @@
           <div>
             <span
               class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
-              {{ technicianModal.mode === 'edit' ? 'DADOS DO TÉCNICO' : 'ATRIBUIÇÃO DE ANOMALIA' }}
+              ATRIBUIÇÃO DE ANOMALIA
             </span>
             <h2 class="m-0 text-[17px] font-bold text-[#0f172a] dark:text-slate-100">
-              {{ technicianModal.mode === 'edit' ? 'Editar técnico' : 'Criar e atribuir técnico' }}
+              Criar e atribuir técnico
             </h2>
             <p v-if="technicianModal.anomaly" class="mt-0.5 mb-0 text-[12px] text-[#475569] dark:text-slate-400">
               {{ technicianModal.anomaly.machine_location }} · {{ technicianModal.anomaly.machine_code }}
@@ -319,49 +311,20 @@
             <label for="tech-modal-name" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Nome
             </label>
-            <input id="tech-modal-name" v-model="technicianForm.name" type="text"
-              :required="technicianModal.mode === 'create'" placeholder="Ex.: Rui Almeida"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
-              @input="technicianModal.info = ''" />
+            <input id="tech-modal-name" v-model="technicianForm.name" type="text" required placeholder="Ex.: Rui Almeida"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
           </div>
 
           <div class="flex flex-col gap-1">
             <label for="tech-modal-email" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
               Email
             </label>
-            <input id="tech-modal-email" v-model="technicianForm.email" type="email"
-              :required="technicianModal.mode === 'create'" placeholder="tecnico@exemplo.pt"
-              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
-              @input="technicianModal.info = ''" />
+            <input id="tech-modal-email" v-model="technicianForm.email" type="email" required
+              placeholder="tecnico@exemplo.pt"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
           </div>
 
-          <div v-if="technicianModal.mode === 'edit'"
-            class="flex flex-col gap-2.5 rounded-[12px] border border-[#cbd5e1] bg-[#f8fafc] p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
-            <div>
-              <div class="text-[13px] font-bold text-[#0f172a] dark:text-slate-100">
-                Palavra-passe
-              </div>
-              <p class="mt-0.5 mb-0 text-[12px] text-[#475569] dark:text-slate-400">
-                Enviar email para o utilizador alterar a palavra-passe.
-              </p>
-            </div>
-
-            <div>
-              <button type="button" :disabled="technicianModal.saving || technicianModal.sendingReset"
-                class="inline-flex h-9 cursor-pointer items-center justify-center rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 text-[12.5px] font-semibold text-[#1d4ed8] transition hover:bg-[#eff6ff] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/80 dark:text-blue-400 dark:hover:bg-slate-800"
-                @click="handleSendPasswordResetEmail">
-                {{ technicianModal.sendingReset ? 'A enviar...' : 'Enviar email' }}
-              </button>
-            </div>
-
-            <p v-if="technicianModal.info"
-              class="m-0 text-[12.5px] font-semibold text-[#15803d] dark:text-emerald-400"
-              role="status">
-              {{ technicianModal.info }}
-            </p>
-          </div>
-
-          <p v-else
+          <p
             class="m-0 rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-2 text-[11.5px] text-[#475569] dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
             Será enviado um email ao técnico com a atribuição e o link para definir a palavra-passe.
           </p>
@@ -377,15 +340,9 @@
               @click="closeTechnicianModal">
               Cancelar
             </button>
-            <button type="submit" :disabled="technicianModal.saving || technicianModal.sendingReset"
+            <button type="submit" :disabled="technicianModal.saving"
               class="h-9 cursor-pointer rounded-[10px] border-0 bg-[#1d4ed8] px-4 text-[12.5px] font-semibold text-white hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500">
-              {{
-                technicianModal.saving
-                  ? 'A guardar...'
-                  : technicianModal.mode === 'edit'
-                    ? 'Guardar alterações'
-                    : 'Guardar e atribuir'
-              }}
+              {{ technicianModal.saving ? 'A guardar...' : 'Guardar e atribuir' }}
             </button>
           </div>
         </form>
@@ -435,19 +392,6 @@
     </div>
 
     <ConfirmActionModal
-      v-model:open="editTechConfirm.open"
-      eyebrow="CONFIRMAR ALTERAÇÕES"
-      title="Guardar alterações do técnico"
-      :message="`Tem a certeza de que pretende guardar as alterações nos dados do técnico &quot;${editTechConfirm.payload?.name || editTechConfirm.anomaly?.technician_name || technicianForm.name}&quot;?`"
-      confirm-text="Sim, guardar"
-      cancel-text="Cancelar"
-      loading-text="A guardar..."
-      :loading="editTechConfirm.loading"
-      variant="warning"
-      @confirm="executeEditTechnician"
-    />
-
-    <ConfirmActionModal
       v-model:open="removeTechConfirm.open"
       eyebrow="AÇÃO IRREVERSÍVEL"
       title="Remover técnico atribuído"
@@ -473,7 +417,6 @@ import {
   ChevronDown,
   Droplets,
   Flame,
-  Pencil,
   Search,
   Thermometer,
   Trash2,
@@ -483,11 +426,7 @@ import {
 } from '@lucide/vue'
 import { useOperationsContext } from '../composables/useOperationsContext'
 import { getAnomalies, updateAnomaly } from '../data/mockAnomalies'
-import {
-  createUser,
-  requestUserPasswordResetEmail,
-  updateUser,
-} from '../data/mockManagement/mockUsers'
+import { createUser } from '../data/mockManagement/mockUsers'
 import { getSession } from '../data/mockAuth'
 import NotificationBell from '../components/NotificationBell.vue'
 import ConfirmActionModal from '../components/ConfirmActionModal.vue'
@@ -549,24 +488,14 @@ const brokenMediaIds = reactive(new Set())
 
 const technicianModal = reactive({
   open: false,
-  mode: 'create',
   anomaly: null,
   saving: false,
-  sendingReset: false,
-  info: '',
   error: '',
 })
 
 const technicianForm = reactive({
   name: '',
   email: '',
-})
-
-const editTechConfirm = reactive({
-  open: false,
-  loading: false,
-  anomaly: null,
-  payload: null,
 })
 
 const removeTechConfirm = reactive({
@@ -765,7 +694,7 @@ function openCreateTechnicianModal(anomaly) {
   if (!canAssignTechnician.value || anomaly.is_resolved) return
   if (anomaly.technician_id) {
     feedbackError.value =
-      'Esta anomalia já tem um técnico atribuído. Use Editar ou Remover antes de atribuir outro.'
+      'Esta anomalia já tem um técnico atribuído. Remova-o antes de atribuir outro.'
     return
   }
   if (anomaly.status !== 'verified') {
@@ -775,101 +704,26 @@ function openCreateTechnicianModal(anomaly) {
   openDropdownKey.value = null
   feedbackError.value = ''
   feedbackSuccess.value = ''
-  technicianModal.info = ''
   technicianModal.error = ''
   technicianModal.saving = false
-  technicianModal.sendingReset = false
-  technicianModal.mode = 'create'
   technicianModal.anomaly = anomaly
   technicianForm.name = ''
   technicianForm.email = ''
   technicianModal.open = true
 }
 
-function openEditTechnicianModal(anomaly) {
-  if (!canAssignTechnician.value || anomaly.is_resolved || !anomaly.technician_id) return
-  openDropdownKey.value = null
-  feedbackError.value = ''
-  feedbackSuccess.value = ''
-  technicianModal.info = ''
-  technicianModal.error = ''
-  technicianModal.saving = false
-  technicianModal.sendingReset = false
-  technicianModal.mode = 'edit'
-  technicianModal.anomaly = anomaly
-  technicianForm.name = anomaly.technician_name || ''
-  technicianForm.email = anomaly.technician_email || ''
-  technicianModal.open = true
-}
-
 function closeTechnicianModal() {
   technicianModal.open = false
-  technicianModal.mode = 'create'
   technicianModal.anomaly = null
   technicianModal.saving = false
-  technicianModal.sendingReset = false
-  technicianModal.info = ''
   technicianModal.error = ''
-}
-
-async function handleSendPasswordResetEmail() {
-  const anomaly = technicianModal.anomaly
-  if (!canAssignTechnician.value || !anomaly?.technician_id || technicianModal.sendingReset) return
-
-  technicianModal.info = ''
-  technicianModal.error = ''
-  technicianModal.sendingReset = true
-
-  try {
-    const result = await requestUserPasswordResetEmail(anomaly.technician_id)
-    const targetEmail =
-      result?.email ||
-      String(technicianForm.email || '').trim().toLowerCase() ||
-      String(anomaly.technician_email || '').trim().toLowerCase()
-
-    technicianModal.info = targetEmail
-      ? `Email de alteração de palavra-passe enviado para ${targetEmail}.`
-      : 'Email de alteração de palavra-passe enviado.'
-  } catch (err) {
-    technicianModal.error =
-      err?.message || 'Não foi possível enviar o email para alterar a palavra-passe.'
-  } finally {
-    technicianModal.sendingReset = false
-  }
 }
 
 async function handleSubmitTechnicianModal() {
   const anomaly = technicianModal.anomaly
   if (!canAssignTechnician.value || !anomaly || technicianModal.saving) return
 
-  technicianModal.info = ''
   technicianModal.error = ''
-
-  if (technicianModal.mode === 'edit' && anomaly.technician_id) {
-    const currentName = String(anomaly.technician_name || '').trim()
-    const currentEmail = String(anomaly.technician_email || '').trim().toLowerCase()
-    const nextName = String(technicianForm.name || '').trim()
-    const nextEmail = String(technicianForm.email || '').trim().toLowerCase()
-
-    const payload = {}
-    if (nextName && nextName !== currentName) {
-      payload.name = nextName
-    }
-    if (nextEmail && nextEmail !== currentEmail) {
-      payload.email = nextEmail
-    }
-
-    if (Object.keys(payload).length === 0) {
-      technicianModal.info = 'Não foram detetadas alterações nos dados do técnico.'
-      return
-    }
-
-    editTechConfirm.anomaly = anomaly
-    editTechConfirm.payload = payload
-    editTechConfirm.open = true
-    return
-  }
-
   technicianModal.saving = true
   updatingId.value = anomaly.id
 
@@ -892,48 +746,6 @@ async function handleSubmitTechnicianModal() {
   } catch (err) {
     technicianModal.error = err?.message || 'Não foi possível guardar os dados do técnico.'
   } finally {
-    technicianModal.saving = false
-    updatingId.value = null
-  }
-}
-
-async function executeEditTechnician() {
-  const anomaly = editTechConfirm.anomaly
-  const payload = editTechConfirm.payload
-  if (!canAssignTechnician.value || !anomaly?.technician_id || !payload || editTechConfirm.loading) return
-
-  editTechConfirm.loading = true
-  technicianModal.saving = true
-  updatingId.value = anomaly.id
-
-  const fallbackName = String(anomaly.technician_name || '').trim()
-
-  try {
-    const updatedTech = await updateUser(anomaly.technician_id, payload)
-
-    anomalies.value = anomalies.value.map((a) =>
-      a.id === anomaly.id
-        ? {
-            ...a,
-            technician_name: updatedTech?.name ?? (payload.name || a.technician_name),
-            technician_email: updatedTech?.email ?? (payload.email || a.technician_email),
-          }
-        : a
-    )
-
-    editTechConfirm.open = false
-    editTechConfirm.anomaly = null
-    editTechConfirm.payload = null
-    closeTechnicianModal()
-    feedbackSuccess.value = `Dados do técnico "${updatedTech?.name ?? (payload.name || fallbackName)}" atualizados.`
-    await loadAnomalies({ silent: true })
-  } catch (err) {
-    editTechConfirm.open = false
-    editTechConfirm.anomaly = null
-    editTechConfirm.payload = null
-    technicianModal.error = err?.message || 'Não foi possível guardar os dados do técnico.'
-  } finally {
-    editTechConfirm.loading = false
     technicianModal.saving = false
     updatingId.value = null
   }

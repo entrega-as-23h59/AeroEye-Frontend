@@ -172,7 +172,7 @@ export async function getAnomalies({
   }
 }
 
-// Atualiza anomalia.
+// Atualiza anomalia (atribuir/remover técnico e atualizar estado).
 export async function updateAnomaly(id, { technicianId, status } = {}) {
   await delay(150)
 
@@ -234,15 +234,6 @@ export async function updateAnomaly(id, { technicianId, status } = {}) {
         : (current.technician_id ?? null)
 
   if (normalizedTechId !== null) {
-    if (
-      current.technician_id != null &&
-      Number(current.technician_id) !== normalizedTechId
-    ) {
-      throw new Error(
-        'Já existe um técnico atribuído. Edite os dados do técnico atual ou remova-o antes de atribuir outro.'
-      )
-    }
-
     const techExists = MOCK_USERS.some(
       (u) => !u.deleted_at && Number(u.id) === normalizedTechId && u.role === 'technician'
     )
@@ -250,9 +241,9 @@ export async function updateAnomaly(id, { technicianId, status } = {}) {
       throw new Error('O técnico selecionado não é válido.')
     }
 
-    const isAssigningNewOrChanging =
+    const isAssigning =
       Number(current.technician_id || 0) !== normalizedTechId || current.status === 'verified'
-    if (isAssigningNewOrChanging && !['verified', 'assigned'].includes(current.status)) {
+    if (isAssigning && !['verified', 'assigned'].includes(current.status)) {
       throw new Error('Só pode atribuir um técnico a uma anomalia no estado Verificada.')
     }
   }
