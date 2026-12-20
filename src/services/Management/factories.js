@@ -76,9 +76,17 @@ export async function getFactories({
         ? normalized
         : normalized.filter((f) => Number(f.enterprise_id) === Number(enterpriseId))
 
+    const term = String(search || '').trim().toLowerCase()
+    const matched = term
+      ? filtered.filter((f) =>
+          [f.name, f.code, f.location]
+            .some((v) => v != null && String(v).toLowerCase().includes(term))
+        )
+      : filtered
+
     return {
-      factories: filtered,
-      meta: buildFallbackMeta(filtered, page),
+      factories: matched,
+      meta: buildFallbackMeta(matched, page),
     }
   }
 

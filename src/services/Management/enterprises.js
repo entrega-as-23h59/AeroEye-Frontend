@@ -111,7 +111,14 @@ export async function getEnterprises({ currentUser = null, search = '', page = 1
   if (isMockManagementEnabled()) {
     const list = await getMockEnterprises({ currentUser })
     const normalized = Array.isArray(list) ? list.map(normalizeEnterprise).filter(Boolean) : []
-    return { enterprises: normalized, meta: buildFallbackMeta(normalized, page) }
+    const term = String(search || '').trim().toLowerCase()
+    const matched = term
+      ? normalized.filter((e) =>
+          [e.name, e.code, e.admin_name, e.admin_email]
+            .some((v) => v != null && String(v).toLowerCase().includes(term))
+        )
+      : normalized
+    return { enterprises: matched, meta: buildFallbackMeta(matched, page) }
   }
 
   const params = new URLSearchParams()

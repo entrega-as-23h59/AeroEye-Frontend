@@ -448,6 +448,7 @@ import {
   resolveAnomaly,
   startAnomaly,
   unassignAnomaly,
+  unverifyAnomaly,
   verifyAnomaly,
 } from '../services/anomalies'
 import { getSession } from '../services/auth'
@@ -728,7 +729,9 @@ function getStatusOptionsForAnomaly(anomaly) {
 
   if (anomaly.status === 'verified') {
     if (isTechnician.value) return []
-    return allStatusOptions.filter((o) => o.value === 'verified')
+    return allStatusOptions.filter((o) =>
+      ['detected', 'verified'].includes(o.value)
+    )
   }
 
   if (anomaly.status === 'assigned') {
@@ -1013,6 +1016,8 @@ async function handleRowStatusSelect(anomaly, nextStatus) {
   try {
     if (nextStatus === 'verified') {
       await verifyAnomaly(anomaly.id)
+    } else if (nextStatus === 'detected' && anomaly.status === 'verified') {
+      await unverifyAnomaly(anomaly.id)
     } else if (nextStatus === 'in_progress') {
       await startAnomaly(anomaly.id)
     } else if (nextStatus === 'resolved') {

@@ -10,8 +10,13 @@
       {{ feedbackSuccess }}
     </p>
 
-    <div v-if="canManageFactories">
-      <button type="button"
+    <div v-if="canManageFactories || showSearch" class="flex flex-wrap items-center gap-2.5">
+      <div v-if="showSearch" class="relative inline-flex items-center">
+        <Search :size="15" class="pointer-events-none absolute left-3 text-[#64748b] dark:text-slate-400" />
+        <input v-model="searchQuery" type="search" placeholder="Pesquisar nome, código ou localização..."
+          class="h-9 w-full min-w-0 rounded-[10px] border border-[#cbd5e1] bg-white pr-3 pl-9 text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none sm:w-[250px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
+      </div>
+      <button v-if="canManageFactories" type="button"
         class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[11px] border border-[#cbd5e1] bg-white pr-3 pl-1.5 text-[12px] font-bold text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-800"
         @click="openFactoryModal()">
         <span
@@ -29,7 +34,7 @@
 
     <div v-else-if="visibleFactories.length === 0"
       class="rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-5 text-center text-[12.5px] font-medium text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-      Não existem fábricas registadas.
+      {{ appliedSearch ? 'Sem fábricas para a pesquisa indicada.' : 'Não existem fábricas registadas.' }}
     </div>
 
     <template v-else>
@@ -259,8 +264,8 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Factory, Pencil, Plus, Trash2, X } from '@lucide/vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { Factory, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
 import { getSession } from '../../services/auth'
 import { useOperationsContext } from '../../composables/useOperationsContext'
 import { getEnterprises } from '../../services/Management/enterprises'
@@ -290,6 +295,12 @@ const serverLastPage = ref(1)
 const serverTotal = ref(0)
 const serverFrom = ref(null)
 const serverTo = ref(null)
+
+const searchQuery = ref('')
+const appliedSearch = ref('')
+let searchDebounceTimer = null
+
+const showSearch = computed(() => Boolean(searchQuery.value.trim()) || Number(serverTotal.value) > 1)
 
 const loading = ref(false)
 const deletingKey = ref(null)
@@ -395,6 +406,7 @@ async function loadData({ silent = false, page = currentPage.value } = {}) {
       getFactories({
         enterpriseId,
         factoryId: selectedFactoryId.value,
+        search: appliedSearch.value,
         page,
         currentUser: currentSessionUser.value,
       }),
@@ -561,7 +573,7 @@ async function executeConfirmedAction() {
 }
 
 watch(
-  [selectedEnterpriseId, selectedFactoryId, () => currentEnterprise.value?.id],
+  [selectedEnterpriseId, selectedFactoryId, () => currentEnterprise.value?.id, appliedSearch],
   () => {
     currentPage.value = 1
     feedbackSuccess.value = ''
@@ -569,7 +581,18 @@ watch(
   }
 )
 
+watch(searchQuery, (nextVal) => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchDebounceTimer = setTimeout(() => {
+    appliedSearch.value = String(nextVal || '').trim()
+  }, 300)
+})
+
 onMounted(() => {
   loadData({ page: 1 })
+})
+
+onBeforeUnmount(() => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
 })
 </script>

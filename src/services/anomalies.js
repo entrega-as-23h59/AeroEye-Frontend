@@ -461,6 +461,22 @@ export async function verifyAnomaly(id) {
   }
 }
 
+export async function unverifyAnomaly(id) {
+  if (isMockAnomaliesEnabled()) {
+    return normalizeAnomaly(await updateMockAnomaly(id, { status: 'detected' }))
+  }
+
+  try {
+    const response = await apiRequest(
+      `/api/anomalies/${encodeURIComponent(id)}/unverify`,
+      { method: 'PATCH' }
+    )
+    return normalizeAnomaly(unwrapAnomaly(response))
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Não foi possível repor a anomalia como detetada.'))
+  }
+}
+
 export async function assignAnomaly(id, { name, email } = {}) {
   if (isMockAnomaliesEnabled()) {
     const { createUser } = await import('../data/mockManagement/mockUsers')
