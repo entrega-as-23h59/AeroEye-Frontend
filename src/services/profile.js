@@ -36,6 +36,12 @@ function normalizeProfileUser(user) {
     ...user,
     photo_path: cleanPhoto,
     photo_url: cleanPhoto,
+    ...(Array.isArray(user.factories) && {
+      enterprise_id: user.enterprise?.id ?? null,
+      enterprise_name: user.enterprise?.name ?? null,
+      factory_ids: user.factories.map((f) => f.id),
+      factory_names: user.factories.map((f) => f.name),
+    }),
   }
 }
 

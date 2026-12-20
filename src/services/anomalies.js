@@ -150,6 +150,7 @@ function normalizeAnomaly(anomaly) {
     machine_location:
       anomaly.machine_location ??
       anomaly.machine?.location ??
+      anomaly.machine?.name ??
       anomaly.machine_name ??
       'Máquina desconhecida',
     max_temperature: toOptionalNumber(anomaly.max_temperature ?? anomaly.machine?.max_temperature),

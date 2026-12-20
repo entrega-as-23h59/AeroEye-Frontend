@@ -136,7 +136,15 @@
           {{ successMessage }}
         </p>
 
-        <div class="mt-1 flex justify-end">
+        <div class="mt-1 flex justify-end gap-2">
+          <button
+            type="button"
+            :disabled="isSaving"
+            class="h-9 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-4 text-[12.5px] font-semibold text-[#334155] transition hover:bg-[#f1f5f9] disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            @click="handleCancel"
+          >
+            Cancelar
+          </button>
           <button
             type="submit"
             :disabled="isSaving || isSendingReset"
@@ -170,9 +178,11 @@ import {
   requestOwnPasswordReset,
   updateOwnProfile,
 } from '../services/profile'
+import { useRouter } from 'vue-router'
 import { resolveStorageUrl } from '../utils/storage'
 import ConfirmActionModal from '../components/ConfirmActionModal.vue'
 
+const router = useRouter()
 const fileInputRef = ref(null)
 const isSaving = ref(false)
 const isSendingReset = ref(false)
@@ -275,6 +285,14 @@ async function handleSendPasswordReset() {
       err?.message || 'Não foi possível enviar o email de redefinição de palavra-passe.'
   } finally {
     isSendingReset.value = false
+  }
+}
+
+function handleCancel() {
+  if (window.history.state?.back) {
+    router.back()
+  } else {
+    router.push('/')
   }
 }
 

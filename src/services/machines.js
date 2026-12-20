@@ -138,10 +138,10 @@ function normalizeMachine(machine) {
   )
 
   const lastTemperature = toOptionalNumber(
-    machine.last_temperature ?? machine.temperature
+    machine.latest_history?.registered_temperature ?? machine.last_temperature ?? machine.temperature
   )
   const lastNoise = toOptionalNumber(
-    machine.last_noise ?? machine.noise
+    machine.latest_history?.registered_noise ?? machine.last_noise ?? machine.noise
   )
 
   return {
@@ -156,7 +156,7 @@ function normalizeMachine(machine) {
     max_noise: toOptionalNumber(machine.max_noise),
     last_temperature: lastTemperature,
     last_noise: lastNoise,
-    last_recorded_at: machine.last_recorded_at ?? null,
+    last_recorded_at: machine.latest_history?.recorded_at ?? machine.last_recorded_at ?? null,
     temperature: lastTemperature,
     noise: lastNoise,
     has_open_anomaly: hasOpenAnomaly,

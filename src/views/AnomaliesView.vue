@@ -26,21 +26,21 @@
           :class="resolutionFilter === 'all'
             ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:bg-slate-800 dark:text-slate-100'
             : 'text-[#475569] hover:text-[#0f172a] dark:text-slate-400 dark:hover:text-slate-200'
-            " @click="resolutionFilter = 'all'">
+            " @click="setResolutionFilter('all')">
           Todas
         </button>
         <button type="button" class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition"
           :class="resolutionFilter === 'active'
             ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:bg-slate-800 dark:text-slate-100'
             : 'text-[#475569] hover:text-[#0f172a] dark:text-slate-400 dark:hover:text-slate-200'
-            " @click="resolutionFilter = 'active'">
+            " @click="setResolutionFilter('active')">
           Ativas
         </button>
         <button type="button" class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition"
           :class="resolutionFilter === 'resolved'
             ? 'bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:bg-slate-800 dark:text-slate-100'
             : 'text-[#475569] hover:text-[#0f172a] dark:text-slate-400 dark:hover:text-slate-200'
-            " @click="resolutionFilter = 'resolved'">
+            " @click="setResolutionFilter('resolved')">
           Resolvidas
         </button>
       </div>
@@ -48,7 +48,8 @@
       <div class="flex flex-wrap items-center gap-2.5">
         <div ref="statusFilterDropdownRef" class="relative">
           <button type="button" :aria-expanded="openDropdownKey === 'filter-status'"
-            class="inline-flex h-9 cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800/70 dark:focus:border-blue-500"
+            :disabled="isStatusFilterLocked"
+            class="inline-flex h-9 cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-[12.5px] font-semibold text-[#1e293b] transition hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-[#cbd5e1] disabled:hover:bg-white dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800/70 dark:focus:border-blue-500 dark:disabled:hover:border-slate-700 dark:disabled:hover:bg-slate-950"
             @click="toggleDropdown('filter-status')">
             <span>{{ selectedStatusFilterLabel }}</span>
             <ChevronDown :size="14"
@@ -56,7 +57,7 @@
               :class="{ 'rotate-180': openDropdownKey === 'filter-status' }" />
           </button>
 
-          <div v-if="openDropdownKey === 'filter-status'"
+          <div v-if="openDropdownKey === 'filter-status' && !isStatusFilterLocked"
             class="absolute top-[calc(100%+4px)] right-0 z-30 flex min-w-[185px] flex-col gap-0.5 rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)] dark:border-slate-700 dark:bg-slate-800">
             <button v-for="opt in statusFilterOptions" :key="opt.value" type="button"
               class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left text-[12px] font-semibold transition-colors"
@@ -184,7 +185,8 @@
 
         <div class="flex flex-wrap items-center gap-4 lg:justify-end">
           <div class="text-left lg:text-right">
-            <div class="text-[18px] font-bold text-[#dc2626] dark:text-red-400">
+            <div class="text-[18px] font-bold"
+              :class="anomaly.is_resolved ? 'text-[#15803d] dark:text-emerald-400' : 'text-[#dc2626] dark:text-red-400'">
               {{ formatReadingValue(anomaly) }}
             </div>
             <div class="text-[11.5px] font-medium text-[#475569] dark:text-slate-400">
@@ -253,7 +255,7 @@
         </div>
       </article>
 
-      <nav v-if="totalPages > 1 || totalCount > 0" aria-label="Paginação de anomalias"
+      <nav v-if="totalPages > 1" aria-label="Paginação de anomalias"
         class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
         <span>
           A mostrar
@@ -463,7 +465,7 @@ const allStatusOptions = [
   { value: 'resolved', label: 'Resolvida' },
 ]
 
-const statusFilterOptions = [
+const baseStatusFilterOptions = [
   { value: 'all', label: 'Todos os estados' },
   ...allStatusOptions,
 ]
@@ -550,9 +552,31 @@ const canChangeStatus = computed(() =>
   ['admin', 'manager', 'operator', 'technician'].includes(role.value)
 )
 
+const isStatusFilterLocked = computed(() => resolutionFilter.value === 'resolved')
+
+const statusFilterOptions = computed(() => {
+  if (resolutionFilter.value === 'active') {
+    return baseStatusFilterOptions.filter((o) => o.value !== 'resolved')
+  }
+  if (resolutionFilter.value === 'resolved') {
+    return baseStatusFilterOptions.filter((o) => o.value === 'resolved')
+  }
+  return baseStatusFilterOptions
+})
+
+function setResolutionFilter(value) {
+  if (value === 'resolved') {
+    statusFilter.value = 'resolved'
+  } else if (resolutionFilter.value === 'resolved' || (value === 'active' && statusFilter.value === 'resolved')) {
+    statusFilter.value = 'all'
+  }
+  if (openDropdownKey.value === 'filter-status') openDropdownKey.value = null
+  resolutionFilter.value = value
+}
+
 const selectedStatusFilterLabel = computed(
   () =>
-    statusFilterOptions.find((o) => o.value === statusFilter.value)?.label ||
+    baseStatusFilterOptions.find((o) => o.value === statusFilter.value)?.label ||
     'Todos os estados'
 )
 
@@ -1069,7 +1093,7 @@ function formatReadingValue(anomaly) {
   if (anomaly.type === 'noise' && anomaly.registered_noise != null) {
     return `${anomaly.registered_noise} dB`
   }
-  return 'Alerta ativo'
+  return anomaly.is_resolved ? 'Alerta resolvido' : 'Alerta ativo'
 }
 
 function formatLimitValue(anomaly) {
@@ -1079,7 +1103,7 @@ function formatLimitValue(anomaly) {
   if (anomaly.type === 'noise' && anomaly.max_noise != null) {
     return `Referência: ${anomaly.max_noise} dB`
   }
-  return 'Inspeção requerida'
+  return anomaly.is_resolved ? 'Inspeção concluída' : 'Inspeção requerida'
 }
 
 function formatStatusLabel(status) {

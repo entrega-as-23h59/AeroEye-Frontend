@@ -135,7 +135,7 @@
           </article>
         </div>
 
-        <nav v-if="totalPages > 1 || totalCount > 0" aria-label="Paginação de utilizadores"
+        <nav v-if="totalPages > 1" aria-label="Paginação de utilizadores"
           class="flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e8f0] pt-3 text-[12px] text-[#475569] dark:border-slate-800 dark:text-slate-400">
           <span>
             A mostrar <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd
@@ -648,7 +648,7 @@ const loggedManagerFactoryIds = computed(() => {
 const selectableFactoriesForUser = computed(() => {
   if (isSuperAdmin.value) {
     const editingAdminEnterprise = enterprises.value.find(
-      (e) => Number(e.user_id) === Number(userModal.editingId)
+      (e) => Number(e.admin_id) === Number(userModal.editingId)
     )
     if (editingAdminEnterprise) {
       return factories.value.filter(
@@ -1202,7 +1202,7 @@ async function handleDeleteUser(user) {
 
   if (isSuperAdmin.value && user.role === 'admin') {
     const associatedEnterprise = enterprises.value.find(
-      (e) => Number(e.user_id) === Number(user.id) || Number(e.id) === Number(user.enterprise_id)
+      (e) => Number(e.admin_id) === Number(user.id) || Number(e.id) === Number(user.enterprise_id)
     )
     if (associatedEnterprise) {
       replaceAdminModal.targetUser = user

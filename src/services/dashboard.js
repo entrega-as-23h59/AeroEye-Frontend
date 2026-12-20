@@ -107,8 +107,9 @@ function mapAnomalyAlert(anomaly) {
   return {
     ...anomaly,
     title,
-    machine_name: anomaly?.machine_name || anomaly?.machine_location || 'Equipamento',
-    machine_code: anomaly?.machine_code || '',
+    machine_name: anomaly?.machine?.name || anomaly?.machine?.location || 'Equipamento',
+    machine_code: anomaly?.machine?.code || '',
+    factory_id: anomaly?.factory?.id ?? null,
     registered_temperature: anomaly?.registered_temperature ?? null,
     temperature: anomaly?.temperature ?? anomaly?.max_temperature ?? null,
     registered_noise: anomaly?.registered_noise ?? null,

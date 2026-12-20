@@ -112,6 +112,11 @@ async function refreshSummary() {
 
     if (requestId !== latestRequestId) return
     summaryData.value = data
+
+    const factories = Array.isArray(data?.enterpriseFactories) ? data.enterpriseFactories : []
+    if (factories.length === 1 && selectedFactoryId.value === 'all') {
+      selectedFactoryId.value = Number(factories[0].id)
+    }
   } catch (err) {
     if (requestId !== latestRequestId) return
     summaryError.value = err?.message || 'Não foi possível carregar o resumo operacional.'
@@ -204,9 +209,12 @@ export function useOperationsContext() {
   const visibleAnomalies = computed(() => summaryData.value.anomalies)
   const summaryStats = computed(() => summaryData.value.stats)
 
+  const isSingleFactory = computed(() => (enterpriseFactories.value?.length || 0) === 1)
+
   // Altera fábrica ativa se estiver dentro das fábricas permitidas.
   function setFactory(factoryId) {
     if (factoryId === 'all') {
+      if (isSingleFactory.value) return
       selectedFactoryId.value = 'all'
       return
     }
@@ -228,6 +236,7 @@ export function useOperationsContext() {
     allowedFactoryIds,
     currentEnterprise,
     enterpriseFactories,
+    isSingleFactory,
     currentFactory,
     selectedEnterpriseId,
     selectedFactoryId,

@@ -214,7 +214,7 @@
         </table>
       </div>
 
-      <nav v-if="totalPages > 1 || totalCount > 0" aria-label="Paginação de máquinas"
+      <nav v-if="totalPages > 1" aria-label="Paginação de máquinas"
         class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
         <span>
           A mostrar

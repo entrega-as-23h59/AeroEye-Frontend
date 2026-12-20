@@ -59,7 +59,8 @@
           <button
             type="button"
             :aria-expanded="isFactoryOpen"
-            class="flex w-full cursor-pointer items-center gap-[10px] rounded-[10px] border border-transparent bg-transparent p-1.5 text-left text-white transition-[background,border-color] duration-150 hover:border-[rgba(226,232,240,0.2)] hover:bg-[rgba(255,255,255,0.07)]"
+            class="flex w-full items-center gap-[10px] rounded-[10px] border border-transparent bg-transparent p-1.5 text-left text-white transition-[background,border-color] duration-150"
+            :class="isSingleFactory ? 'cursor-default' : 'cursor-pointer hover:border-[rgba(226,232,240,0.2)] hover:bg-[rgba(255,255,255,0.07)]'"
             @click="toggleFactoryMenu"
           >
             <span
@@ -76,6 +77,7 @@
               </small>
             </span>
             <ChevronDown
+              v-if="!isSingleFactory"
               :size="15"
               class="shrink-0 text-[#cbd5e1] transition-transform duration-150"
               :class="{ 'rotate-180': isFactoryOpen }"
@@ -83,7 +85,7 @@
           </button>
 
           <div
-            v-if="isFactoryOpen"
+            v-if="isFactoryOpen && !isSingleFactory"
             class="absolute top-[calc(100%+4px)] right-0 left-0 z-30 flex flex-col gap-0.5 rounded-[10px] border border-[rgba(226,232,240,0.22)] bg-[#354863] p-1 shadow-[0_12px_24px_rgba(15,23,42,0.32)] dark:border-slate-700 dark:bg-slate-800"
           >
             <button
@@ -213,6 +215,7 @@ const { isDark, toggleTheme } = useTheme()
 const {
   currentEnterprise,
   enterpriseFactories,
+  isSingleFactory,
   currentFactory,
   selectedFactoryId,
   summaryStats,
@@ -351,7 +354,7 @@ const factorySubtitle = computed(() => {
 })
 
 function toggleFactoryMenu() {
-  if (isSuperAdmin.value) return
+  if (isSuperAdmin.value || isSingleFactory.value) return
   isFactoryOpen.value = !isFactoryOpen.value
 }
 
