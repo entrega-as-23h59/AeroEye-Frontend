@@ -112,32 +112,60 @@
         </table>
       </div>
 
-      <div v-if="totalPages > 1"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12px] text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+      <nav
+        v-if="totalPages > 1 || totalCount > 0"
+        aria-label="Paginação de fábricas"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12px] text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+      >
         <span>
-          A mostrar <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd
-            }}</strong> de
-          <strong class="text-[#0f172a] dark:text-slate-100">{{ visibleFactories.length }}</strong> fábricas
+          A mostrar
+          <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd }}</strong>
+          de
+          <strong class="text-[#0f172a] dark:text-slate-100">{{ totalCount }}</strong>
+          fábricas
         </span>
 
-        <div class="flex items-center gap-2">
-          <button type="button" :disabled="currentPage <= 1"
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            :disabled="currentPage <= 1 || loading"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            @click="goToPage(currentPage - 1)">
+            @click="goToPage(currentPage - 1)"
+          >
             Anterior
           </button>
 
-          <span class="px-2 font-semibold text-[#0f172a] dark:text-slate-200">
-            Página {{ currentPage }} de {{ totalPages }}
-          </span>
+          <template v-for="(item, idx) in paginationItems" :key="`${item}-${idx}`">
+            <span v-if="item === '...'" class="px-1.5 font-semibold text-[#64748b] dark:text-slate-500">
+              …
+            </span>
+            <button
+              v-else
+              type="button"
+              :disabled="loading"
+              :aria-current="currentPage === item ? 'page' : undefined"
+              class="h-8 min-w-[32px] cursor-pointer rounded-[8px] border px-2.5 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
+              :class="
+                currentPage === item
+                  ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white dark:border-blue-600 dark:bg-blue-600'
+                  : 'border-[#cbd5e1] bg-white text-[#0f172a] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+              "
+              @click="goToPage(item)"
+            >
+              {{ item }}
+            </button>
+          </template>
 
-          <button type="button" :disabled="currentPage >= totalPages"
+          <button
+            type="button"
+            :disabled="currentPage >= totalPages || loading"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            @click="goToPage(currentPage + 1)">
+            @click="goToPage(currentPage + 1)"
+          >
             Seguinte
           </button>
         </div>
-      </div>
+      </nav>
     </template>
 
     <div v-if="factoryModal.open"
@@ -216,6 +244,7 @@
         </form>
       </div>
     </div>
+
     <ConfirmActionModal v-model:open="actionConfirm.open"
       :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO IRREVERSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
       :title="actionConfirm.mode === 'delete' ? 'Remover fábrica' : 'Guardar alterações da fábrica'"
@@ -232,18 +261,16 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Factory, Pencil, Plus, Trash2, X } from '@lucide/vue'
-import { getSession } from '../../data/mockAuth'
+import { getSession } from '../../services/auth'
 import { useOperationsContext } from '../../composables/useOperationsContext'
-import { getEnterprises } from '../../data/mockManagement/mockEnterprise'
+import { getEnterprises } from '../../services/Management/enterprises'
 import {
   createFactory,
   deleteFactory,
   getFactories,
   updateFactory,
-} from '../../data/mockManagement/mockFactory'
+} from '../../services/Management/factories'
 import ConfirmActionModal from '../../components/ConfirmActionModal.vue'
-
-const PAGE_SIZE = 50
 
 const {
   selectedEnterpriseId,
@@ -259,6 +286,11 @@ const canManageFactories = computed(() => isAdmin.value)
 const enterprises = ref([])
 const factories = ref([])
 const currentPage = ref(1)
+const serverLastPage = ref(1)
+const serverTotal = ref(0)
+const serverFrom = ref(null)
+const serverTo = ref(null)
+
 const loading = ref(false)
 const deletingKey = ref(null)
 const feedbackError = ref('')
@@ -290,46 +322,64 @@ const factoryForm = reactive({
 })
 
 const visibleFactories = computed(() => {
+  const list = Array.isArray(factories.value) ? factories.value : []
   if (selectedFactoryId.value === 'all' || !selectedFactoryId.value) {
-    return factories.value
+    return list
   }
-  return factories.value.filter(
+  return list.filter(
     (f) => Number(f.id) === Number(selectedFactoryId.value)
   )
 })
 
-const totalPages = computed(() =>
-  Math.max(1, Math.ceil(visibleFactories.value.length / PAGE_SIZE))
-)
-
-const paginatedFactories = computed(() => {
-  const start = (currentPage.value - 1) * PAGE_SIZE
-  return visibleFactories.value.slice(start, start + PAGE_SIZE)
-})
+const totalPages = computed(() => Math.max(1, Number(serverLastPage.value) || 1))
+const totalCount = computed(() => Number(serverTotal.value) || visibleFactories.value.length)
+const paginatedFactories = computed(() => visibleFactories.value)
 
 const paginationStart = computed(() => {
   if (visibleFactories.value.length === 0) return 0
-  return (currentPage.value - 1) * PAGE_SIZE + 1
+  if (serverFrom.value != null) return Number(serverFrom.value)
+  return 1
 })
 
-const paginationEnd = computed(() =>
-  Math.min(visibleFactories.value.length, currentPage.value * PAGE_SIZE)
-)
+const paginationEnd = computed(() => {
+  if (visibleFactories.value.length === 0) return 0
+  if (serverTo.value != null) return Number(serverTo.value)
+  return visibleFactories.value.length
+})
 
-function goToPage(page) {
-  currentPage.value = Math.min(Math.max(1, page), totalPages.value)
-}
+const paginationItems = computed(() => {
+  const total = totalPages.value
+  const current = currentPage.value
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+
+  const items = [1]
+  const start = Math.max(2, current - 1)
+  const end = Math.min(total - 1, current + 1)
+  if (start > 2) items.push('...')
+  for (let p = start; p <= end; p += 1) items.push(p)
+  if (end < total - 1) items.push('...')
+  items.push(total)
+  return items
+})
 
 function getFactoryEnterpriseName(factory) {
-  if (factory?.enterprise_name) return factory.enterprise_name
+  if (factory?.enterprise_name && factory.enterprise_name !== '—') return factory.enterprise_name
   if (factory?.enterprise?.name) return factory.enterprise.name
-  const matched = enterprises.value.find(
+  const list = Array.isArray(enterprises.value) ? enterprises.value : []
+  const matched = list.find(
     (e) => Number(e.id) === Number(factory?.enterprise_id)
   )
-  return matched?.name || '—'
+  return matched?.name || currentEnterprise.value?.name || '—'
 }
 
-async function loadData({ silent = false } = {}) {
+async function goToPage(page) {
+  const clamped = Math.min(Math.max(1, Number(page) || 1), totalPages.value)
+  if (clamped === currentPage.value) return
+  currentPage.value = clamped
+  await loadData({ silent: true, page: clamped })
+}
+
+async function loadData({ silent = false, page = currentPage.value } = {}) {
   const requestId = ++latestLoadId
   if (!silent || factories.value.length === 0) {
     loading.value = true
@@ -340,18 +390,35 @@ async function loadData({ silent = false } = {}) {
     const isAllEnterprises = selectedEnterpriseId?.value === 'all'
     const enterpriseId = isAllEnterprises ? null : (currentEnterprise.value?.id ?? null)
 
-    const [enterpriseList, factoryList] = await Promise.all([
-      getEnterprises({ currentUser: currentSessionUser.value }),
-      getFactories({ enterpriseId }),
+    const [enterpriseResult, factoryResult] = await Promise.all([
+      getEnterprises({ currentUser: currentSessionUser.value, page: 1 }),
+      getFactories({
+        enterpriseId,
+        factoryId: selectedFactoryId.value,
+        page,
+        currentUser: currentSessionUser.value,
+      }),
     ])
     if (requestId !== latestLoadId) return
 
-    enterprises.value = enterpriseList
-    factories.value = factoryList
+    enterprises.value = Array.isArray(enterpriseResult)
+      ? enterpriseResult
+      : Array.isArray(enterpriseResult?.enterprises)
+        ? enterpriseResult.enterprises
+        : []
 
-    if (currentPage.value > totalPages.value) {
-      currentPage.value = totalPages.value
-    }
+    factories.value = Array.isArray(factoryResult)
+      ? factoryResult
+      : Array.isArray(factoryResult?.factories)
+        ? factoryResult.factories
+        : []
+
+    const meta = factoryResult?.meta || {}
+    currentPage.value = Number(meta.current_page) || Number(page) || 1
+    serverLastPage.value = Math.max(1, Number(meta.last_page) || 1)
+    serverTotal.value = Number(meta.total ?? factories.value.length) || 0
+    serverFrom.value = meta.from ?? (factories.value.length ? 1 : null)
+    serverTo.value = meta.to ?? (factories.value.length ? factories.value.length : null)
   } catch (err) {
     if (requestId !== latestLoadId) return
     feedbackError.value = err?.message || 'Não foi possível carregar as fábricas.'
@@ -375,15 +442,15 @@ function openFactoryModal(factory = null) {
   factoryForm.enterprise_id = factory
     ? factory.enterprise_id
     : currentSessionUser.value?.enterprise_id ||
-    currentEnterprise.value?.id ||
-    enterprises.value[0]?.id ||
-    ''
+      currentEnterprise.value?.id ||
+      enterprises.value[0]?.id ||
+      ''
   factoryModal.initialSnapshot = factory
     ? {
-      name: String(factoryForm.name).trim(),
-      code: String(factoryForm.code).trim(),
-      location: String(factoryForm.location).trim(),
-    }
+        name: String(factoryForm.name).trim(),
+        code: String(factoryForm.code).trim(),
+        location: String(factoryForm.location).trim(),
+      }
     : null
   factoryModal.open = true
 }
@@ -420,11 +487,13 @@ async function saveFactoryModal() {
   factoryModal.saving = true
 
   try {
-    const created = await createFactory({ ...factoryForm })
-    factories.value = [...factories.value, created]
+    await createFactory(
+      { ...factoryForm },
+      { currentUser: currentSessionUser.value }
+    )
     feedbackSuccess.value = `Fábrica "${factoryForm.name}" criada.`
     closeFactoryModal()
-    await Promise.all([loadData({ silent: true }), refreshSummary()])
+    await Promise.all([loadData({ silent: true, page: currentPage.value }), refreshSummary()])
   } catch (err) {
     factoryModal.error = err?.message || 'Erro ao guardar fábrica.'
   } finally {
@@ -447,14 +516,15 @@ async function executeConfirmedAction() {
   if (actionConfirm.mode === 'edit') {
     factoryModal.saving = true
     try {
-      const updated = await updateFactory(factoryModal.editingId, { ...factoryForm })
-      factories.value = factories.value.map((f) =>
-        Number(f.id) === Number(factoryModal.editingId) ? { ...f, ...updated } : f
+      await updateFactory(
+        factoryModal.editingId,
+        { ...factoryForm },
+        { currentUser: currentSessionUser.value }
       )
       feedbackSuccess.value = `Fábrica "${factoryForm.name}" atualizada.`
       actionConfirm.open = false
       closeFactoryModal()
-      await Promise.all([loadData({ silent: true }), refreshSummary()])
+      await Promise.all([loadData({ silent: true, page: currentPage.value }), refreshSummary()])
     } catch (err) {
       actionConfirm.open = false
       factoryModal.error = err?.message || 'Erro ao guardar fábrica.'
@@ -475,14 +545,11 @@ async function executeConfirmedAction() {
   const key = `factory-${factory.id}`
   deletingKey.value = key
   try {
-    await deleteFactory(factory.id)
-    factories.value = factories.value.filter(
-      (f) => Number(f.id) !== Number(factory.id)
-    )
+    await deleteFactory(factory.id, { currentUser: currentSessionUser.value })
     feedbackSuccess.value = `Fábrica "${factory.name}" removida.`
     actionConfirm.open = false
     actionConfirm.factory = null
-    await Promise.all([loadData({ silent: true }), refreshSummary()])
+    await Promise.all([loadData({ silent: true, page: currentPage.value }), refreshSummary()])
   } catch (err) {
     actionConfirm.open = false
     actionConfirm.factory = null
@@ -498,11 +565,11 @@ watch(
   () => {
     currentPage.value = 1
     feedbackSuccess.value = ''
-    loadData({ silent: true })
+    loadData({ silent: true, page: 1 })
   }
 )
 
 onMounted(() => {
-  loadData()
+  loadData({ page: 1 })
 })
 </script>

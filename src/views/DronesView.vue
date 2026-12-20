@@ -152,39 +152,60 @@
         </article>
       </div>
 
-      <div
-        v-if="totalPages > 1"
+      <nav
+        v-if="totalPages > 1 || totalCount > 0"
+        aria-label="Paginação de drones"
         class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
       >
         <span>
-          A mostrar <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd }}</strong> de
-          <strong class="text-[#0f172a] dark:text-slate-100">{{ drones.length }}</strong> drones
+          A mostrar
+          <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd }}</strong>
+          de
+          <strong class="text-[#0f172a] dark:text-slate-100">{{ totalCount }}</strong>
+          drones
         </span>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            :disabled="currentPage <= 1"
+            :disabled="currentPage <= 1 || loading"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             @click="goToPage(currentPage - 1)"
           >
             Anterior
           </button>
 
-          <span class="px-2 font-semibold text-[#0f172a] dark:text-slate-200">
-            Página {{ currentPage }} de {{ totalPages }}
-          </span>
+          <template v-for="(item, idx) in paginationItems" :key="`${item}-${idx}`">
+            <span v-if="item === '...'" class="px-1.5 font-semibold text-[#64748b] dark:text-slate-500">
+              …
+            </span>
+            <button
+              v-else
+              type="button"
+              :disabled="loading"
+              :aria-current="currentPage === item ? 'page' : undefined"
+              class="h-8 min-w-[32px] cursor-pointer rounded-[8px] border px-2.5 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
+              :class="
+                currentPage === item
+                  ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white dark:border-blue-600 dark:bg-blue-600'
+                  : 'border-[#cbd5e1] bg-white text-[#0f172a] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+              "
+              @click="goToPage(item)"
+            >
+              {{ item }}
+            </button>
+          </template>
 
           <button
             type="button"
-            :disabled="currentPage >= totalPages"
+            :disabled="currentPage >= totalPages || loading"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             @click="goToPage(currentPage + 1)"
           >
             Seguinte
           </button>
         </div>
-      </div>
+      </nav>
     </div>
 
     <div v-if="isModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4 dark:bg-slate-950/75"
@@ -383,8 +404,6 @@ import {
 import NotificationBell from '../components/NotificationBell.vue'
 import ConfirmActionModal from '../components/ConfirmActionModal.vue'
 
-const PAGE_SIZE = 50
-
 const {
   selectedFactoryId,
   currentEnterprise,
@@ -398,6 +417,11 @@ const canManageDrones = computed(() =>
 
 const drones = ref([])
 const currentPage = ref(1)
+const serverLastPage = ref(1)
+const serverTotal = ref(0)
+const serverFrom = ref(null)
+const serverTo = ref(null)
+
 const searchQuery = ref('')
 const loading = ref(false)
 const deletingId = ref(null)
@@ -434,23 +458,36 @@ const selectedFormFactory = computed(() =>
   ) || null
 )
 
-const totalPages = computed(() =>
-  Math.max(1, Math.ceil(drones.value.length / PAGE_SIZE))
-)
-
-const paginatedDrones = computed(() => {
-  const start = (currentPage.value - 1) * PAGE_SIZE
-  return drones.value.slice(start, start + PAGE_SIZE)
-})
+const totalPages = computed(() => Math.max(1, Number(serverLastPage.value) || 1))
+const totalCount = computed(() => Number(serverTotal.value) || drones.value.length)
+const paginatedDrones = computed(() => drones.value)
 
 const paginationStart = computed(() => {
   if (drones.value.length === 0) return 0
-  return (currentPage.value - 1) * PAGE_SIZE + 1
+  if (serverFrom.value != null) return Number(serverFrom.value)
+  return 1
 })
 
-const paginationEnd = computed(() =>
-  Math.min(drones.value.length, currentPage.value * PAGE_SIZE)
-)
+const paginationEnd = computed(() => {
+  if (drones.value.length === 0) return 0
+  if (serverTo.value != null) return Number(serverTo.value)
+  return drones.value.length
+})
+
+const paginationItems = computed(() => {
+  const total = totalPages.value
+  const current = currentPage.value
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+
+  const items = [1]
+  const start = Math.max(2, current - 1)
+  const end = Math.min(total - 1, current + 1)
+  if (start > 2) items.push('...')
+  for (let p = start; p <= end; p += 1) items.push(p)
+  if (end < total - 1) items.push('...')
+  items.push(total)
+  return items
+})
 
 const headerEyebrow = computed(() => {
   if (currentFactory.value) return currentFactory.value.name.toUpperCase()
@@ -481,11 +518,15 @@ function formatDroneDate(value) {
   return String(value)
 }
 
-function goToPage(page) {
-  currentPage.value = Math.min(Math.max(1, page), totalPages.value)
+async function goToPage(page) {
+  const clamped = Math.min(Math.max(1, Number(page) || 1), totalPages.value)
+  if (clamped === currentPage.value) return
+  currentPage.value = clamped
+  await loadDrones({ silent: true, page: clamped })
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-async function loadDrones({ silent = false } = {}) {
+async function loadDrones({ silent = false, page = currentPage.value } = {}) {
   const requestId = ++latestLoadId
   if (!silent || drones.value.length === 0) {
     loading.value = true
@@ -497,12 +538,16 @@ async function loadDrones({ silent = false } = {}) {
       factoryId: selectedFactoryId.value,
       enterpriseId: currentEnterprise.value?.id ?? null,
       search: searchQuery.value,
+      page,
     })
     if (requestId !== latestLoadId) return
-    drones.value = result
-    if (currentPage.value > totalPages.value) {
-      currentPage.value = totalPages.value
-    }
+
+    drones.value = result.drones || []
+    currentPage.value = Number(result.meta?.current_page) || Number(page) || 1
+    serverLastPage.value = Math.max(1, Number(result.meta?.last_page) || 1)
+    serverTotal.value = Number(result.meta?.total ?? drones.value.length) || 0
+    serverFrom.value = result.meta?.from ?? (drones.value.length ? 1 : null)
+    serverTo.value = result.meta?.to ?? (drones.value.length ? drones.value.length : null)
   } catch (err) {
     if (requestId !== latestLoadId) return
     feedbackError.value = err?.message || 'Não foi possível carregar os drones.'
@@ -612,13 +657,10 @@ async function handleSaveDrone() {
   }
 
   try {
-    const { drone: createdDrone } = await createDrone(payload)
-    if (createdDrone) {
-      drones.value = [...drones.value, createdDrone]
-    }
+    await createDrone(payload)
     feedbackSuccess.value = `Drone "${form.name}" criado.`
     closeModal()
-    await loadDrones({ silent: true })
+    await loadDrones({ silent: true, page: currentPage.value })
   } catch (err) {
     modalError.value = err?.message || 'Não foi possível guardar o drone.'
   } finally {
@@ -647,14 +689,11 @@ async function executeConfirmedAction() {
     }
 
     try {
-      const updatedDrone = await updateDrone(editingDroneId.value, payload)
-      drones.value = drones.value.map((d) =>
-        Number(d.id) === Number(editingDroneId.value) ? updatedDrone : d
-      )
+      await updateDrone(editingDroneId.value, payload)
       feedbackSuccess.value = `Drone "${form.name}" atualizado.`
       actionConfirm.open = false
       closeModal()
-      await loadDrones({ silent: true })
+      await loadDrones({ silent: true, page: currentPage.value })
     } catch (err) {
       actionConfirm.open = false
       modalError.value = err?.message || 'Não foi possível guardar o drone.'
@@ -675,11 +714,10 @@ async function executeConfirmedAction() {
   deletingId.value = drone.id
   try {
     await deleteDrone(drone.id)
-    drones.value = drones.value.filter((d) => Number(d.id) !== Number(drone.id))
     feedbackSuccess.value = `Drone "${drone.name}" removido.`
     actionConfirm.open = false
     actionConfirm.drone = null
-    await loadDrones({ silent: true })
+    await loadDrones({ silent: true, page: currentPage.value })
   } catch (err) {
     actionConfirm.open = false
     actionConfirm.drone = null
@@ -695,13 +733,13 @@ watch(
   () => {
     currentPage.value = 1
     feedbackSuccess.value = ''
-    loadDrones({ silent: true })
+    loadDrones({ silent: true, page: 1 })
   }
 )
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
-  loadDrones()
+  loadDrones({ page: 1 })
 })
 
 onBeforeUnmount(() => {

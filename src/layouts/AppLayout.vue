@@ -9,9 +9,11 @@
 
 <script setup>
 import AppSidebar from '../components/AppSidebar.vue'
+import { useNotifications } from '../composables/useNotifications'
 import { useTheme } from '../composables/useTheme'
 
 useTheme()
+useNotifications()
 </script>
 
 <style scoped>

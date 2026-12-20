@@ -218,7 +218,7 @@
         <div class="flex flex-col gap-4">
           <article v-for="anomaly in paginatedAlerts" :key="anomaly.id" class="flex items-start gap-[14px] py-1">
             <div
-              class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#fee2e2] text-[#dc2626] dark:bg-red-500/20 dark:text-red-400"
+              class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#fee2e2] text-[#dc2626] dark:bg-[#3a1622] dark:text-[#e11d48]"
             >
               <Volume2 v-if="anomaly.type === 'noise'" :size="18" />
               <Thermometer v-else-if="anomaly.type === 'temperature'" :size="18" />
@@ -226,21 +226,21 @@
               <Droplets v-else :size="18" />
             </div>
 
-            <div class="flex flex-col gap-0.5">
+            <div class="flex min-w-0 flex-col gap-0.5">
               <strong class="text-[13.5px] font-bold text-[#0f172a] dark:text-slate-100">
                 {{ anomaly.title }}
               </strong>
               <span class="text-[12px] text-[#475569] dark:text-slate-400">
-                {{ anomaly.machine_name }} · {{ anomaly.machine_code }}
+                {{ formatAlertMachineLine(anomaly) }}
               </span>
               <div
                 v-if="anomaly.registered_value || anomaly.limit_label"
-                class="mt-[3px] flex flex-wrap items-center gap-[10px] text-[12px]"
+                class="mt-[3px] flex flex-wrap items-baseline gap-2.5 text-[12.5px] tabular-nums"
               >
                 <strong v-if="anomaly.registered_value" class="font-bold text-[#0f172a] dark:text-slate-100">
                   {{ anomaly.registered_value }}
                 </strong>
-                <span v-if="anomaly.limit_label" class="font-semibold text-[#dc2626] dark:text-red-400">
+                <span v-if="anomaly.limit_label" class="font-semibold text-[#dc2626] dark:text-[#f43f5e]">
                   {{ anomaly.limit_label }}
                 </span>
               </div>
@@ -406,6 +406,12 @@ const anomalousPercent = computed(() => {
     (summaryStats.value.anomalousMachines / summaryStats.value.totalMachines) * 100
   )
 })
+
+function formatAlertMachineLine(anomaly) {
+  const machine = anomaly?.machine_name || anomaly?.machine_location || 'Equipamento'
+  const code = anomaly?.machine_code && anomaly.machine_code !== '—' ? anomaly.machine_code : ''
+  return code ? `${machine} · ${code}` : machine
+}
 
 function formatFactoryAnomalyText(count) {
   const safeCount = Number(count ?? 0)

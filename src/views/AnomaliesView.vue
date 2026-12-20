@@ -117,7 +117,7 @@
       A carregar anomalias...
     </div>
 
-    <div v-else-if="anomalies.length === 0"
+    <div v-else-if="filteredAnomalies.length === 0"
       class="rounded-[16px] border border-[#cbd5e1] bg-white px-5 py-7 text-center text-[13px] font-medium text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
       Não existem anomalias para os filtros selecionados.
     </div>
@@ -133,12 +133,12 @@
           <button v-if="hasAnomalyMedia(anomaly)" type="button" title="Ver registo da anomalia"
             class="group relative h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-[14px] border border-[#cbd5e1] bg-[#0f172a] p-0 dark:border-slate-700"
             @click="previewAnomaly = anomaly">
-            <video v-if="isVideoMedia(anomaly.media_path)" :src="anomaly.media_path" muted playsinline
+            <video v-if="isVideoMedia(getAnomalyMediaUrl(anomaly))" :src="getAnomalyMediaUrl(anomaly)" muted playsinline
               class="h-full w-full object-cover transition duration-150 group-hover:scale-105"
-              @error="brokenMediaIds.add(anomaly.id)" />
-            <img v-else :src="anomaly.media_path" :alt="formatAnomalyTitle(anomaly)"
+              @error="markMediaBroken(anomaly.id)" />
+            <img v-else :src="getAnomalyMediaUrl(anomaly)" :alt="formatAnomalyTitle(anomaly)"
               class="h-full w-full object-cover transition duration-150 group-hover:scale-105"
-              @error="brokenMediaIds.add(anomaly.id)" />
+              @error="markMediaBroken(anomaly.id)" />
           </button>
 
           <div v-else class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px]"
@@ -253,32 +253,45 @@
         </div>
       </article>
 
-      <div v-if="totalPages > 1"
+      <nav v-if="totalPages > 1 || totalCount > 0" aria-label="Paginação de anomalias"
         class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cbd5e1] bg-white px-4 py-3 text-[12.5px] text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
         <span>
-          A mostrar <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd
-            }}</strong> de
-          <strong class="text-[#0f172a] dark:text-slate-100">{{ anomalies.length }}</strong> anomalias
+          A mostrar
+          <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd }}</strong>
+          de
+          <strong class="text-[#0f172a] dark:text-slate-100">{{ totalCount }}</strong>
+          anomalias
         </span>
 
-        <div class="flex items-center gap-2">
-          <button type="button" :disabled="currentPage <= 1"
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" :disabled="currentPage <= 1 || loading"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             @click="goToPage(currentPage - 1)">
             Anterior
           </button>
 
-          <span class="px-2 font-semibold text-[#0f172a] dark:text-slate-200">
-            Página {{ currentPage }} de {{ totalPages }}
-          </span>
+          <template v-for="(item, idx) in paginationItems" :key="`${item}-${idx}`">
+            <span v-if="item === '...'" class="px-1.5 font-semibold text-[#64748b] dark:text-slate-500">
+              …
+            </span>
+            <button v-else type="button" :disabled="loading"
+              :aria-current="currentPage === item ? 'page' : undefined"
+              class="h-8 min-w-[32px] cursor-pointer rounded-[8px] border px-2.5 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
+              :class="currentPage === item
+                ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white dark:border-blue-600 dark:bg-blue-600'
+                : 'border-[#cbd5e1] bg-white text-[#0f172a] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                " @click="goToPage(item)">
+              {{ item }}
+            </button>
+          </template>
 
-          <button type="button" :disabled="currentPage >= totalPages"
+          <button type="button" :disabled="currentPage >= totalPages || loading"
             class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             @click="goToPage(currentPage + 1)">
             Seguinte
           </button>
         </div>
-      </div>
+      </nav>
     </div>
 
     <div v-if="technicianModal.open"
@@ -374,10 +387,11 @@
 
         <div class="flex min-h-[240px] w-full items-center justify-center bg-white p-0 dark:bg-slate-950">
           <template v-if="hasAnomalyMedia(previewAnomaly)">
-            <video v-if="isVideoMedia(previewAnomaly.media_path)" :src="previewAnomaly.media_path" controls autoplay
-              playsinline class="max-h-[75vh] w-full object-contain" @error="brokenMediaIds.add(previewAnomaly.id)" />
-            <img v-else :src="previewAnomaly.media_path" :alt="formatAnomalyTitle(previewAnomaly)"
-              class="max-h-[75vh] w-full object-contain" @error="brokenMediaIds.add(previewAnomaly.id)" />
+            <video v-if="isVideoMedia(getAnomalyMediaUrl(previewAnomaly))" :src="getAnomalyMediaUrl(previewAnomaly)"
+              controls autoplay playsinline class="max-h-[75vh] w-full object-contain"
+              @error="markMediaBroken(previewAnomaly.id)" />
+            <img v-else :src="getAnomalyMediaUrl(previewAnomaly)" :alt="formatAnomalyTitle(previewAnomaly)"
+              class="max-h-[75vh] w-full object-contain" @error="markMediaBroken(previewAnomaly.id)" />
           </template>
 
           <div v-else
@@ -427,6 +441,7 @@ import {
 import { useOperationsContext } from '../composables/useOperationsContext'
 import {
   assignAnomaly,
+  findAnomalyAcrossPages,
   getAnomalies,
   resolveAnomaly,
   startAnomaly,
@@ -473,6 +488,12 @@ const {
 
 const anomalies = ref([])
 const currentPage = ref(1)
+const serverLastPage = ref(1)
+const serverTotal = ref(0)
+const serverFrom = ref(null)
+const serverTo = ref(null)
+const isMergedFocusList = ref(false)
+
 const loading = ref(false)
 const updatingId = ref(null)
 const feedbackError = ref('')
@@ -483,6 +504,7 @@ const resolutionFilter = ref('all')
 const statusFilter = ref('all')
 const typeFilter = ref('all')
 const searchQuery = ref('')
+const appliedSearch = ref('')
 
 const openDropdownKey = ref(null)
 const statusFilterDropdownRef = ref(null)
@@ -490,7 +512,7 @@ const typeFilterDropdownRef = ref(null)
 const rowStatusDropdownRefs = new Map()
 
 const previewAnomaly = ref(null)
-const brokenMediaIds = reactive(new Set())
+const brokenMediaIds = reactive({})
 
 const technicianModal = reactive({
   open: false,
@@ -512,6 +534,10 @@ const removeTechConfirm = reactive({
 
 let latestLoadId = 0
 let highlightTimer = null
+let focusRetryTimer = null
+let searchDebounceTimer = null
+let resolvedFocusId = null
+let isMounted = false
 
 const activeUser = computed(() => getSession()?.user || null)
 const role = computed(() => activeUser.value?.role || null)
@@ -536,23 +562,95 @@ const selectedTypeFilterLabel = computed(
     'Todos os tipos'
 )
 
-const totalPages = computed(() =>
-  Math.max(1, Math.ceil(anomalies.value.length / PAGE_SIZE))
-)
+const filteredAnomalies = computed(() => {
+  const list = Array.isArray(anomalies.value) ? anomalies.value : []
+  const term = String(searchQuery.value || '').trim().toLowerCase()
+  const shouldApplyLocalSearch =
+    term.length > 0 && (isMergedFocusList.value || Number(serverLastPage.value) <= 1)
+
+  if (!shouldApplyLocalSearch) return list
+
+  return list.filter((item) => {
+    const haystack = [
+      item.id,
+      item.type,
+      item.status,
+      item.machine_code,
+      item.machine_name,
+      item.machine_location,
+      item.factory_name,
+      item.technician_name,
+      item.technician_email,
+    ]
+      .filter((v) => v != null)
+      .join(' ')
+      .toLowerCase()
+    return haystack.includes(term)
+  })
+})
+
+const totalPages = computed(() => {
+  if (isMergedFocusList.value) {
+    return Math.max(1, Math.ceil(filteredAnomalies.value.length / PAGE_SIZE))
+  }
+  return Math.max(1, Number(serverLastPage.value) || 1)
+})
+
+const totalCount = computed(() => {
+  if (isMergedFocusList.value) {
+    return filteredAnomalies.value.length
+  }
+  const term = String(searchQuery.value || '').trim()
+  if (term.length > 0 && Number(serverLastPage.value) <= 1) {
+    return filteredAnomalies.value.length
+  }
+  return Number(serverTotal.value) || filteredAnomalies.value.length
+})
 
 const paginatedAnomalies = computed(() => {
+  if (!isMergedFocusList.value) {
+    return filteredAnomalies.value
+  }
   const start = (currentPage.value - 1) * PAGE_SIZE
-  return anomalies.value.slice(start, start + PAGE_SIZE)
+  return filteredAnomalies.value.slice(start, start + PAGE_SIZE)
 })
 
 const paginationStart = computed(() => {
-  if (anomalies.value.length === 0) return 0
+  if (filteredAnomalies.value.length === 0) return 0
+  if (!isMergedFocusList.value && serverFrom.value != null && Number(serverLastPage.value) > 1) {
+    return Number(serverFrom.value)
+  }
   return (currentPage.value - 1) * PAGE_SIZE + 1
 })
 
-const paginationEnd = computed(() =>
-  Math.min(anomalies.value.length, currentPage.value * PAGE_SIZE)
-)
+const paginationEnd = computed(() => {
+  if (filteredAnomalies.value.length === 0) return 0
+  if (!isMergedFocusList.value && serverTo.value != null && Number(serverLastPage.value) > 1) {
+    return Number(serverTo.value)
+  }
+  return Math.min(totalCount.value, currentPage.value * PAGE_SIZE)
+})
+
+const paginationItems = computed(() => {
+  const total = totalPages.value
+  const current = currentPage.value
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+
+  const items = [1]
+  const start = Math.max(2, current - 1)
+  const end = Math.min(total - 1, current + 1)
+
+  if (start > 2) items.push('...')
+  for (let p = start; p <= end; p += 1) {
+    items.push(p)
+  }
+  if (end < total - 1) items.push('...')
+  items.push(total)
+
+  return items
+})
 
 const headerEyebrow = computed(() => {
   if (currentFactory.value) return currentFactory.value.name.toUpperCase()
@@ -606,9 +704,7 @@ function getStatusOptionsForAnomaly(anomaly) {
 
   if (anomaly.status === 'verified') {
     if (isTechnician.value) return []
-    return allStatusOptions.filter((o) =>
-      ['verified', 'detected'].includes(o.value)
-    )
+    return allStatusOptions.filter((o) => o.value === 'verified')
   }
 
   if (anomaly.status === 'assigned') {
@@ -637,37 +733,108 @@ function isRowStatusDisabled(anomaly) {
   )
 }
 
-function goToPage(page) {
-  const clamped = Math.min(Math.max(1, page), totalPages.value)
+async function goToPage(page) {
+  const clamped = Math.min(Math.max(1, Number(page) || 1), totalPages.value)
+  if (clamped === currentPage.value) return
   currentPage.value = clamped
+  openDropdownKey.value = null
+
+  if (isMergedFocusList.value) {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    return
+  }
+
+  await loadAnomalies({ silent: true, page: clamped })
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+async function scrollAndHighlight(targetId, attempt = 0) {
+  await nextTick()
+  const el = document.getElementById(`anomaly-${targetId}`)
+
+  if (!el) {
+    if (attempt < 6) {
+      if (focusRetryTimer) clearTimeout(focusRetryTimer)
+      focusRetryTimer = setTimeout(() => {
+        scrollAndHighlight(targetId, attempt + 1)
+      }, 120)
+    }
+    return
+  }
+
+  feedbackError.value = ''
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  highlightedAnomalyId.value = targetId
+
+  if (highlightTimer) clearTimeout(highlightTimer)
+  highlightTimer = setTimeout(() => {
+    highlightedAnomalyId.value = null
+  }, 3500)
 }
 
 async function focusRequestedAnomaly() {
   const rawId = route.query.anomalyId
   if (rawId == null || String(rawId).trim() === '') return
 
-  const targetId = String(rawId)
-  const targetIndex = anomalies.value.findIndex((a) => String(a.id) === targetId)
-  if (targetIndex !== -1) {
-    currentPage.value = Math.floor(targetIndex / PAGE_SIZE) + 1
+  const targetId = String(rawId).trim()
+  let targetIndex = anomalies.value.findIndex((a) => String(a.id) === targetId)
+
+  if (targetIndex === -1 && resolvedFocusId !== targetId) {
+    resolvedFocusId = targetId
+    loading.value = true
+    feedbackError.value = ''
+
+    try {
+      resolutionFilter.value = 'all'
+      statusFilter.value = 'all'
+      typeFilter.value = 'all'
+      searchQuery.value = ''
+      appliedSearch.value = ''
+
+      const result = await findAnomalyAcrossPages({
+        targetId,
+        factoryId: selectedFactoryId.value,
+        resolutionFilter: 'all',
+        statusFilter: 'all',
+        typeFilter: 'all',
+        search: '',
+      })
+
+      if (result.anomalies.length > 0) {
+        const existingMap = new Map(anomalies.value.map((a) => [String(a.id), a]))
+        for (const item of result.anomalies) {
+          existingMap.set(String(item.id), item)
+        }
+        anomalies.value = Array.from(existingMap.values())
+        isMergedFocusList.value = true
+      }
+
+      targetIndex = anomalies.value.findIndex((a) => String(a.id) === targetId)
+
+      if (targetIndex === -1) {
+        const machineCode = String(route.query.machineCode || '').trim()
+        if (machineCode && searchQuery.value !== machineCode) {
+          searchQuery.value = machineCode
+          appliedSearch.value = machineCode
+          return
+        }
+        feedbackError.value = `A anomalia #${targetId} não foi encontrada na listagem carregada.`
+        return
+      }
+    } finally {
+      loading.value = false
+    }
   }
 
-  await nextTick()
-  setTimeout(() => {
-    const el = document.getElementById(`anomaly-${targetId}`)
-    if (!el) return
-
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    highlightedAnomalyId.value = targetId
-
-    if (highlightTimer) clearTimeout(highlightTimer)
-    highlightTimer = setTimeout(() => {
-      highlightedAnomalyId.value = null
-    }, 3500)
-  }, 80)
+  if (targetIndex !== -1) {
+    currentPage.value = isMergedFocusList.value
+      ? Math.floor(targetIndex / PAGE_SIZE) + 1
+      : currentPage.value
+    await scrollAndHighlight(targetId)
+  }
 }
 
-async function loadAnomalies({ silent = false } = {}) {
+async function loadAnomalies({ silent = false, page = currentPage.value } = {}) {
   const requestId = ++latestLoadId
   if (!silent || anomalies.value.length === 0) {
     loading.value = true
@@ -677,14 +844,23 @@ async function loadAnomalies({ silent = false } = {}) {
   try {
     const data = await getAnomalies({
       factoryId: selectedFactoryId.value,
-      enterpriseId: currentEnterprise.value?.id ?? null,
       resolutionFilter: resolutionFilter.value,
       statusFilter: statusFilter.value,
       typeFilter: typeFilter.value,
-      search: searchQuery.value,
+      search: appliedSearch.value,
+      page,
     })
     if (requestId !== latestLoadId) return
+
+    isMergedFocusList.value = false
     anomalies.value = data.anomalies
+    currentPage.value = Number(data.meta?.current_page) || Number(page) || 1
+    serverLastPage.value = Math.max(1, Number(data.meta?.last_page) || 1)
+    serverTotal.value = Number(data.meta?.total ?? data.anomalies.length) || 0
+    serverFrom.value = data.meta?.from ?? (data.anomalies.length ? 1 : null)
+    serverTo.value = data.meta?.to ?? (data.anomalies.length ? data.anomalies.length : null)
+
+    Object.keys(brokenMediaIds).forEach((k) => delete brokenMediaIds[k])
     if (currentPage.value > totalPages.value) {
       currentPage.value = totalPages.value
     }
@@ -753,7 +929,7 @@ async function handleSubmitTechnicianModal() {
 
     closeTechnicianModal()
     feedbackSuccess.value = `Técnico "${assignedName}" atribuído a "${label}". Estado atualizado para Atribuída.`
-    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
+    await Promise.all([loadAnomalies({ silent: true, page: currentPage.value }), refreshSummary()])
   } catch (err) {
     technicianModal.error = err?.message || 'Não foi possível guardar os dados do técnico.'
   } finally {
@@ -787,12 +963,12 @@ async function executeRemoveTechnician() {
     removeTechConfirm.open = false
     removeTechConfirm.anomaly = null
     feedbackSuccess.value = `Associação de técnico removida de "${label}". Estado atualizado para Verificada.`
-    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
+    await Promise.all([loadAnomalies({ silent: true, page: currentPage.value }), refreshSummary()])
   } catch (err) {
     removeTechConfirm.open = false
     removeTechConfirm.anomaly = null
     feedbackError.value = err?.message || 'Não foi possível remover o técnico.'
-    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
+    await Promise.all([loadAnomalies({ silent: true, page: currentPage.value }), refreshSummary()])
   } finally {
     removeTechConfirm.loading = false
     updatingId.value = null
@@ -825,10 +1001,10 @@ async function handleRowStatusSelect(anomaly, nextStatus) {
       nextStatus === 'resolved'
         ? `"${label}" marcada como resolvida.`
         : `Estado de "${label}" atualizado para ${formatStatusLabel(nextStatus)}.`
-    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
+    await Promise.all([loadAnomalies({ silent: true, page: currentPage.value }), refreshSummary()])
   } catch (err) {
     feedbackError.value = err?.message || 'Não foi possível atualizar o estado.'
-    await Promise.all([loadAnomalies({ silent: true }), refreshSummary()])
+    await Promise.all([loadAnomalies({ silent: true, page: currentPage.value }), refreshSummary()])
   } finally {
     updatingId.value = null
   }
@@ -917,16 +1093,26 @@ function formatStatusLabel(status) {
   return labels[status] || status
 }
 
+function getAnomalyMediaUrl(anomaly) {
+  const raw = anomaly?.image_url || anomaly?.media_url || ''
+  return typeof raw === 'string' ? raw.trim() : ''
+}
+
+function markMediaBroken(id) {
+  if (id != null) brokenMediaIds[id] = true
+}
+
 function hasAnomalyMedia(anomaly) {
   return (
-    Boolean(anomaly?.media_path) &&
+    Boolean(getAnomalyMediaUrl(anomaly)) &&
     MEDIA_ANOMALY_TYPES.has(anomaly.type) &&
-    !brokenMediaIds.has(anomaly.id)
+    !brokenMediaIds[anomaly.id]
   )
 }
 
 function isVideoMedia(path) {
-  return /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(String(path || ''))
+  const cleanUrl = String(path || '').split('?')[0]
+  return /\.(mp4|webm|ogg|mov)$/i.test(cleanUrl)
 }
 
 function getStatusPillClass(status) {
@@ -957,37 +1143,71 @@ watch(
     resolutionFilter,
     statusFilter,
     typeFilter,
-    searchQuery,
   ],
   () => {
+    if (!isMounted) return
     currentPage.value = 1
+    isMergedFocusList.value = false
     feedbackSuccess.value = ''
-    loadAnomalies({ silent: true })
+    loadAnomalies({ silent: true, page: 1 })
   }
 )
 
+watch(searchQuery, (nextVal) => {
+  if (!isMounted) return
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchDebounceTimer = setTimeout(() => {
+    const trimmed = String(nextVal || '').trim()
+    if (trimmed === appliedSearch.value) return
+    appliedSearch.value = trimmed
+    currentPage.value = 1
+    isMergedFocusList.value = false
+    feedbackSuccess.value = ''
+    loadAnomalies({ silent: true, page: 1 })
+  }, 300)
+})
+
 watch(
-  () => route.query.anomalyId,
-  (newId) => {
+  () => [route.query.anomalyId, route.query.factoryId],
+  ([newId, newFactoryId]) => {
+    resolvedFocusId = null
     if (!newId) return
+
+    if (
+      newFactoryId &&
+      selectedFactoryId.value !== 'all' &&
+      String(selectedFactoryId.value) !== String(newFactoryId)
+    ) {
+      selectedFactoryId.value = Number(newFactoryId) || newFactoryId
+    }
+
     resolutionFilter.value = 'all'
     statusFilter.value = 'all'
     typeFilter.value = 'all'
     searchQuery.value = ''
-    focusRequestedAnomaly()
+    appliedSearch.value = ''
+    isMergedFocusList.value = false
+
+    if (isMounted) {
+      loadAnomalies({ silent: true, page: 1 })
+    }
   },
   { immediate: true }
 )
 
 onMounted(() => {
+  isMounted = true
   document.addEventListener('click', handleClickOutside)
   document.addEventListener('keydown', handleKeyDown)
-  loadAnomalies()
+  loadAnomalies({ page: 1 })
 })
 
 onBeforeUnmount(() => {
+  isMounted = false
   document.removeEventListener('click', handleClickOutside)
   document.removeEventListener('keydown', handleKeyDown)
   if (highlightTimer) clearTimeout(highlightTimer)
+  if (focusRetryTimer) clearTimeout(focusRetryTimer)
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
 })
 </script>

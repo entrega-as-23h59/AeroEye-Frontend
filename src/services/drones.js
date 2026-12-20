@@ -68,23 +68,49 @@ function normalizeDrone(drone) {
   }
 }
 
+function buildFallbackMeta(list, page = 1) {
+  const safePage = Math.max(1, Number(page) || 1)
+  const count = Array.isArray(list) ? list.length : 0
+  return {
+    current_page: safePage,
+    last_page: 1,
+    per_page: count,
+    from: count > 0 ? 1 : null,
+    to: count > 0 ? count : null,
+    total: count,
+  }
+}
+
 export async function getDrones({
   factoryId = 'all',
   enterpriseId = null,
   search = '',
+  page = 1,
 } = {}) {
   if (isMockDronesEnabled()) {
     const list = await getMockDrones({ factoryId, enterpriseId, search })
-    return list.map(normalizeDrone).filter(Boolean)
+    const normalized = Array.isArray(list)
+      ? list.map(normalizeDrone).filter(Boolean)
+      : []
+    return {
+      drones: normalized,
+      meta: buildFallbackMeta(normalized, page),
+    }
   }
 
   const params = new URLSearchParams()
   if (factoryId !== 'all' && factoryId != null && factoryId !== '') {
     params.set('factoryId', String(factoryId))
   }
+  if (enterpriseId !== null && enterpriseId !== undefined && enterpriseId !== 'all') {
+    params.set('enterpriseId', String(enterpriseId))
+  }
   const trimmedSearch = String(search || '').trim()
   if (trimmedSearch) {
     params.set('search', trimmedSearch)
+  }
+  if (page && Number(page) > 1) {
+    params.set('page', String(page))
   }
 
   const query = params.toString() ? `?${params.toString()}` : ''
@@ -97,10 +123,15 @@ export async function getDrones({
         ? payload.data
         : []
 
-    return list.map(normalizeDrone).filter(Boolean)
+    const normalized = list.map(normalizeDrone).filter(Boolean)
+
+    return {
+      drones: normalized,
+      meta: payload?.meta || buildFallbackMeta(normalized, page),
+    }
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
-      return []
+      return { drones: [], meta: buildFallbackMeta([], page) }
     }
     throw new Error(extractErrorMessage(err, 'Não foi possível carregar os drones.'))
   }

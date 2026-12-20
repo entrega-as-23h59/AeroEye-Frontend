@@ -8,6 +8,16 @@ import {
   getMachineSevenDayAverages as getMockMachineSevenDayAverages,
 } from '../data/mockMachines'
 
+const MACHINE_SEARCH_SYNONYM_GROUPS = [
+  ['operational', 'operacional', 'ativo', 'ativa', 'ok', 'normal', 'healthy'],
+  ['anomaly', 'anomalia', 'com anomalia', 'alerta', 'avaria', 'falha', 'fault'],
+  ['temperature', 'temperatura', 'temp', 'thermal', 'termica', 'calor', 'sobreaquecimento'],
+  ['noise', 'ruido', 'ruidos', 'acoustic', 'acustica', 'som', 'barulho', 'decibeis', 'db'],
+  ['smoke', 'fumo', 'fumos', 'fogueira'],
+  ['oil', 'oleo', 'fuga de oleo', 'lubrificante'],
+  ['factory', 'fabrica', 'planta', 'plant', 'unidade'],
+]
+
 export function isMockMachinesEnabled() {
   const explicit = import.meta.env.VITE_USE_MOCK_MACHINES
   if (explicit !== undefined && explicit !== '') {
@@ -41,6 +51,82 @@ function extractErrorMessage(err, fallback) {
   return err?.message || fallback
 }
 
+function toOptionalNumber(value) {
+  if (value === null || value === undefined || value === '') return null
+  const num = Number(value)
+  return Number.isNaN(num) ? null : num
+}
+
+function normalizeSearchText(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+function expandSearchToken(token) {
+  const normalized = normalizeSearchText(token)
+  if (!normalized) return []
+
+  const variants = new Set([normalized])
+  for (const group of MACHINE_SEARCH_SYNONYM_GROUPS) {
+    const normalizedGroup = group.map(normalizeSearchText)
+    if (
+      normalizedGroup.some(
+        (entry) =>
+          entry === normalized ||
+          entry.includes(normalized) ||
+          normalized.includes(entry)
+      )
+    ) {
+      for (const entry of normalizedGroup) {
+        variants.add(entry)
+      }
+    }
+  }
+  return Array.from(variants)
+}
+
+function buildMachineHaystack(machine) {
+  return normalizeSearchText(
+    [
+      machine.id,
+      machine.name,
+      machine.code,
+      machine.location,
+      machine.qr_code,
+      machine.factory_name,
+      machine.status,
+      machine.open_anomaly_type,
+      Array.isArray(machine.open_anomaly_types)
+        ? machine.open_anomaly_types.join(' ')
+        : '',
+      machine.last_temperature != null ? `${machine.last_temperature} c` : '',
+      machine.last_noise != null ? `${machine.last_noise} db` : '',
+      machine.max_temperature != null ? `${machine.max_temperature} c` : '',
+      machine.max_noise != null ? `${machine.max_noise} db` : '',
+    ]
+      .filter((v) => v != null)
+      .join(' ')
+  )
+}
+
+function filterMachinesBySearch(list, search) {
+  const rawTerm = normalizeSearchText(search)
+  if (!rawTerm) return list
+
+  const tokens = rawTerm.split(/\s+/).filter(Boolean)
+  return list.filter((machine) => {
+    const haystack = buildMachineHaystack(machine)
+    return tokens.every((token) => {
+      const variants = expandSearchToken(token)
+      return variants.some((variant) => haystack.includes(variant))
+    })
+  })
+}
+
 function normalizeMachine(machine) {
   if (!machine || typeof machine !== 'object') return null
 
@@ -51,6 +137,13 @@ function normalizeMachine(machine) {
     machine.has_open_anomaly ?? openAnomalyTypes.length > 0
   )
 
+  const lastTemperature = toOptionalNumber(
+    machine.last_temperature ?? machine.temperature
+  )
+  const lastNoise = toOptionalNumber(
+    machine.last_noise ?? machine.noise
+  )
+
   return {
     ...machine,
     factory_id: machine.factory_id ?? machine.factory?.id ?? null,
@@ -59,22 +152,13 @@ function normalizeMachine(machine) {
     code: machine.code ?? '',
     location: machine.location ?? '',
     qr_code: machine.qr_code ?? null,
-    max_temperature:
-      machine.max_temperature !== null && machine.max_temperature !== undefined
-        ? Number(machine.max_temperature)
-        : null,
-    max_noise:
-      machine.max_noise !== null && machine.max_noise !== undefined
-        ? Number(machine.max_noise)
-        : null,
-    temperature:
-      machine.temperature !== null && machine.temperature !== undefined
-        ? Number(machine.temperature)
-        : null,
-    noise:
-      machine.noise !== null && machine.noise !== undefined
-        ? Number(machine.noise)
-        : null,
+    max_temperature: toOptionalNumber(machine.max_temperature),
+    max_noise: toOptionalNumber(machine.max_noise),
+    last_temperature: lastTemperature,
+    last_noise: lastNoise,
+    last_recorded_at: machine.last_recorded_at ?? null,
+    temperature: lastTemperature,
+    noise: lastNoise,
     has_open_anomaly: hasOpenAnomaly,
     open_anomaly_type: machine.open_anomaly_type ?? openAnomalyTypes[0] ?? null,
     open_anomaly_types: openAnomalyTypes,
@@ -82,15 +166,25 @@ function normalizeMachine(machine) {
   }
 }
 
-export async function getMachines({
+function buildFallbackMeta(list, page = 1) {
+  const safePage = Math.max(1, Number(page) || 1)
+  const count = Array.isArray(list) ? list.length : 0
+  return {
+    current_page: safePage,
+    last_page: 1,
+    per_page: count,
+    from: count > 0 ? 1 : null,
+    to: count > 0 ? count : null,
+    total: count,
+  }
+}
+
+async function fetchMachinesPage({
   factoryId = 'all',
   enterpriseId = null,
   search = '',
+  page = 1,
 } = {}) {
-  if (isMockMachinesEnabled()) {
-    return getMockMachines({ factoryId, enterpriseId, search })
-  }
-
   const params = new URLSearchParams()
   if (factoryId !== 'all' && factoryId != null && factoryId !== '') {
     params.set('factoryId', String(factoryId))
@@ -102,21 +196,75 @@ export async function getMachines({
   if (trimmedSearch) {
     params.set('search', trimmedSearch)
   }
+  if (page && Number(page) > 1) {
+    params.set('page', String(page))
+  }
 
   const query = params.toString() ? `?${params.toString()}` : ''
+  const payload = await apiRequest(`/api/machines${query}`, { method: 'GET' })
+  const list = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.data)
+      ? payload.data
+      : []
+
+  const normalized = list.map(normalizeMachine).filter(Boolean)
+
+  return {
+    machines: normalized,
+    meta: payload?.meta || buildFallbackMeta(normalized, page),
+  }
+}
+
+export async function getMachines({
+  factoryId = 'all',
+  enterpriseId = null,
+  search = '',
+  page = 1,
+} = {}) {
+  if (isMockMachinesEnabled()) {
+    const list = await getMockMachines({ factoryId, enterpriseId, search: '' })
+    const normalized = Array.isArray(list)
+      ? list.map(normalizeMachine).filter(Boolean)
+      : []
+    const filtered = filterMachinesBySearch(normalized, search)
+    return {
+      machines: filtered,
+      meta: buildFallbackMeta(filtered, page),
+    }
+  }
+
+  const trimmedSearch = String(search || '').trim()
 
   try {
-    const payload = await apiRequest(`/api/machines${query}`, { method: 'GET' })
-    const list = Array.isArray(payload)
-      ? payload
-      : Array.isArray(payload?.data)
-        ? payload.data
-        : []
+    const primary = await fetchMachinesPage({
+      factoryId,
+      enterpriseId,
+      search: trimmedSearch,
+      page,
+    })
 
-    return list.map(normalizeMachine).filter(Boolean)
+    if (trimmedSearch && primary.machines.length === 0) {
+      const fallback = await fetchMachinesPage({
+        factoryId,
+        enterpriseId,
+        search: '',
+        page,
+      })
+      const filtered = filterMachinesBySearch(fallback.machines, trimmedSearch)
+      return {
+        machines: filtered,
+        meta: {
+          ...fallback.meta,
+          total: filtered.length,
+        },
+      }
+    }
+
+    return primary
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
-      return []
+      return { machines: [], meta: buildFallbackMeta([], page) }
     }
     throw new Error(extractErrorMessage(err, 'Não foi possível carregar as máquinas.'))
   }
@@ -124,7 +272,7 @@ export async function getMachines({
 
 export async function createMachine(payload = {}) {
   if (isMockMachinesEnabled()) {
-    return createMockMachine(payload)
+    return normalizeMachine(await createMockMachine(payload))
   }
 
   const body = {
@@ -153,7 +301,7 @@ export async function createMachine(payload = {}) {
 
 export async function updateMachine(machineId, payload = {}) {
   if (isMockMachinesEnabled()) {
-    return updateMockMachine(machineId, payload)
+    return normalizeMachine(await updateMockMachine(machineId, payload))
   }
 
   // O backend não permite alterar factory_id no PATCH /api/machines/{machine}.
@@ -197,29 +345,55 @@ export async function deleteMachine(machineId) {
   }
 }
 
-export async function getMachineSevenDayAverages(machineId) {
+function normalizeChartsPayload(payload) {
+  const source = payload?.data && typeof payload.data === 'object' ? payload.data : payload || {}
+
+  const labels = Array.isArray(source.labels)
+    ? source.labels
+    : Array.isArray(source.days)
+      ? source.days
+      : []
+
+  const temperatures = Array.isArray(source.temperatures)
+    ? source.temperatures
+    : Array.isArray(source.temperature)
+      ? source.temperature
+      : Array.isArray(source.temperature_averages)
+        ? source.temperature_averages
+        : []
+
+  const noises = Array.isArray(source.noises)
+    ? source.noises
+    : Array.isArray(source.noise)
+      ? source.noise
+      : Array.isArray(source.noise_averages)
+        ? source.noise_averages
+        : []
+
+  return { labels, temperatures, noises }
+}
+
+export async function getMachineCharts(machineId) {
   if (isMockMachinesEnabled()) {
     return getMockMachineSevenDayAverages(machineId)
   }
 
   try {
     const response = await apiRequest(
-      `/api/machines/${encodeURIComponent(machineId)}/averages`,
+      `/api/machines/${encodeURIComponent(machineId)}/charts`,
       { method: 'GET' }
     )
-    const data = response?.data && typeof response.data === 'object' ? response.data : response
-
-    return {
-      labels: Array.isArray(data?.labels) ? data.labels : [],
-      temperatures: Array.isArray(data?.temperatures) ? data.temperatures : [],
-      noises: Array.isArray(data?.noises) ? data.noises : [],
-    }
+    return normalizeChartsPayload(response)
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
       return { labels: [], temperatures: [], noises: [] }
     }
     throw new Error(
-      extractErrorMessage(err, 'Não foi possível carregar as médias da máquina.')
+      extractErrorMessage(err, 'Não foi possível carregar as estatísticas da máquina.')
     )
   }
+}
+
+export async function getMachineSevenDayAverages(machineId) {
+  return getMachineCharts(machineId)
 }

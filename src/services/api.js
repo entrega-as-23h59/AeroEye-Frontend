@@ -1,4 +1,5 @@
 const TOKEN_STORAGE_KEY = 'aeroeye_token';
+const blobUrlCache = new Map();
 
 export function getStoredToken() {
   return localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -96,4 +97,41 @@ export async function apiRequest(path, options = {}) {
   }
 
   return payload;
+}
+
+export async function fetchProtectedImageUrl(pathOrUrl, options = {}) {
+  const { auth = true, fallbackPath = '/api/files' } = options;
+
+  if (!pathOrUrl || typeof pathOrUrl !== 'string') return '';
+  if (/^(https?:\/\/|data:|blob:)/i.test(pathOrUrl)) return pathOrUrl;
+
+  const cleanPath = pathOrUrl.replace(/^\/+/, '');
+  const endpoint = `${fallbackPath}?path=${encodeURIComponent(cleanPath)}`;
+  const cacheKey = `${auth ? 'auth' : 'pub'}:${endpoint}`;
+
+  if (blobUrlCache.has(cacheKey)) {
+    return blobUrlCache.get(cacheKey);
+  }
+
+  const url = `${getBaseUrl()}${endpoint}`;
+  const headers = { Accept: 'image/*,*/*' };
+
+  if (auth) {
+    const token = getStoredToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(url, { method: 'GET', headers });
+  if (!res.ok) {
+    throw new ApiError(res.status, `HTTP ${res.status}`);
+  }
+
+  const blob = await res.blob();
+  if (!blob || blob.size === 0) {
+    throw new ApiError(204, 'Empty image blob');
+  }
+
+  const objectUrl = URL.createObjectURL(blob);
+  blobUrlCache.set(cacheKey, objectUrl);
+  return objectUrl;
 }

@@ -1,4 +1,6 @@
 import { apiRequest, ApiError, setStoredToken, getStoredToken } from './api'
+import { disconnectEcho, initEcho } from './echo'
+import { resetNotificationsState } from '../composables/useNotifications'
 import {
     mockLogin,
     getSession as getMockSession,
@@ -10,6 +12,26 @@ const SESSION_STORAGE_KEY = 'aeroeye_session'
 
 export function isMockAuthEnabled() {
     return String(import.meta.env.VITE_USE_MOCK_AUTH ?? 'true').toLowerCase() === 'true'
+}
+
+function normalizeSessionUser(user) {
+    if (!user || typeof user !== 'object') return user
+
+    const rawPhoto =
+        typeof user.photo_path === 'string' && user.photo_path.trim() !== ''
+            ? user.photo_path.trim()
+            : typeof user.photo_url === 'string' && user.photo_url.trim() !== ''
+                ? user.photo_url.trim()
+                : null
+
+    const cleanPhoto =
+        rawPhoto && !/^(data:|blob:)/i.test(rawPhoto) ? rawPhoto : null
+
+    return {
+        ...user,
+        photo_path: cleanPhoto,
+        photo_url: cleanPhoto,
+    }
 }
 
 function writeSessionStorage(session, remember = false) {
@@ -34,7 +56,10 @@ function readStoredSession() {
         if (!raw) return null
         const parsed = JSON.parse(raw)
         if (!parsed || typeof parsed !== 'object' || !parsed.user) return null
-        return parsed
+        return {
+            ...parsed,
+            user: normalizeSessionUser(parsed.user),
+        }
     } catch {
         return null
     }
@@ -60,6 +85,41 @@ function normalizeAuthError(err) {
     return err instanceof Error ? err : new Error('Não foi possível iniciar sessão.')
 }
 
+function normalizePasswordSetupError(err) {
+    if (err instanceof ApiError) {
+        if (err.status === 422 && err.errors && typeof err.errors === 'object') {
+            const firstFieldError = Object.values(err.errors).flat()[0]
+            if (firstFieldError) return new Error(firstFieldError)
+        }
+        return new Error(err.message || 'Não foi possível definir a palavra-passe.')
+    }
+    return err instanceof Error ? err : new Error('Não foi possível definir a palavra-passe.')
+}
+
+export async function setPasswordWithToken({
+    token,
+    email,
+    password,
+    password_confirmation,
+}) {
+    try {
+        const payload = await apiRequest('/api/set-password', {
+            method: 'POST',
+            auth: false,
+            body: {
+                token: String(token || '').trim(),
+                email: String(email || '').trim().toLowerCase(),
+                password: String(password || ''),
+                password_confirmation: String(password_confirmation || ''),
+            },
+        })
+
+        return payload || { reset: true }
+    } catch (err) {
+        throw normalizePasswordSetupError(err)
+    }
+}
+
 export async function login(email, password, remember = false) {
     if (isMockAuthEnabled()) {
         return mockLogin(email, password, remember)
@@ -76,7 +136,7 @@ export async function login(email, password, remember = false) {
             },
         })
 
-        const user = payload?.user
+        const user = normalizeSessionUser(payload?.user)
         const token = payload?.token
 
         if (!user || !token) {
@@ -88,6 +148,7 @@ export async function login(email, password, remember = false) {
             throw new Error('As contas de técnico não têm acesso ao painel web.')
         }
 
+        disconnectEcho()
         setStoredToken(token)
 
         const session = {
@@ -97,6 +158,7 @@ export async function login(email, password, remember = false) {
         }
 
         writeSessionStorage(session, remember)
+        initEcho()
         return session
     } catch (err) {
         throw normalizeAuthError(err)
@@ -131,12 +193,20 @@ export async function fetchCurrentUser() {
     if (!session) return null
 
     try {
-        const user = await apiRequest('/api/me', {
+        const rawUser = await apiRequest('/api/me', {
             method: 'GET',
-            onUnauthorized: () => clearSessionStorage(),
+            onUnauthorized: () => {
+                resetNotificationsState()
+                disconnectEcho()
+                clearSessionStorage()
+            },
         })
 
+        const user = normalizeSessionUser(rawUser)
+
         if (!user || user.role === 'technician') {
+            resetNotificationsState()
+            disconnectEcho()
             clearSessionStorage()
             return null
         }
@@ -149,6 +219,8 @@ export async function fetchCurrentUser() {
         return user
     } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
+            resetNotificationsState()
+            disconnectEcho()
             clearSessionStorage()
             return null
         }
@@ -166,6 +238,8 @@ export async function resolveActiveUser(currentUserOrId = null) {
 export async function logout() {
     if (isMockAuthEnabled()) {
         mockLogout()
+        resetNotificationsState()
+        disconnectEcho()
         return
     }
 
@@ -173,6 +247,8 @@ export async function logout() {
         await apiRequest('/api/logout', { method: 'POST' })
     } catch {
     } finally {
+        resetNotificationsState()
+        disconnectEcho()
         clearSessionStorage()
     }
 }

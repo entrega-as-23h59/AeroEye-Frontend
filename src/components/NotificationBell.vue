@@ -121,20 +121,20 @@ const {
   hasUnseenAnomaly,
   alertsList,
   markAnomalyAsSeen,
+  clearNotifications,
   goToAnomalies,
 } = useNotifications()
 
 function handleSelectAnomaly(anomaly) {
   isModalOpen.value = false
+  if (anomaly?.id != null) {
+    markAnomalyAsSeen(anomaly)
+  }
   goToAnomalies(anomaly)
 }
 
 function handleMarkAllSeen() {
-  for (const anomaly of alertsList.value) {
-    if (anomaly?.id != null) {
-      markAnomalyAsSeen(anomaly.id)
-    }
-  }
+  clearNotifications()
 }
 
 function handleViewAll() {

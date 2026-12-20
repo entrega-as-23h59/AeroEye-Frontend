@@ -164,12 +164,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   getOwnProfile,
   requestOwnPasswordReset,
   updateOwnProfile,
 } from '../services/profile'
+import { resolveStorageUrl } from '../utils/storage'
 import ConfirmActionModal from '../components/ConfirmActionModal.vue'
 
 const fileInputRef = ref(null)
@@ -182,26 +183,24 @@ const passwordResetMessage = ref('')
 const photoLoadError = ref(false)
 const saveConfirmOpen = ref(false)
 const initialProfileSnapshot = ref(null)
+const photoPreviewOverride = ref('')
 
 const form = reactive({
   name: '',
   email: '',
   photo_path: null,
+  photo_file: null,
 })
 
-const photoPreviewUrl = computed(() => {
-  const path = String(form.photo_path || '').trim()
-  if (!path) return ''
-  if (
-    path.startsWith('http://') ||
-    path.startsWith('https://') ||
-    path.startsWith('data:') ||
-    path.startsWith('blob:') ||
-    path.startsWith('/')
-  ) {
-    return path
+function revokeObjectPreview(url = photoPreviewOverride.value) {
+  if (url && url.startsWith('blob:')) {
+    URL.revokeObjectURL(url)
   }
-  return `/${path.replace(/^\.?\//, '')}`
+}
+
+const photoPreviewUrl = computed(() => {
+  if (photoPreviewOverride.value) return photoPreviewOverride.value
+  return resolveStorageUrl(form.photo_path)
 })
 
 watch(photoPreviewUrl, () => {
@@ -220,15 +219,17 @@ function triggerPhotoPicker() {
 }
 
 function handlePhotoSelected(event) {
-  const file = event.target.files?.[0]
+  const file = event?.target?.files?.[0]
   if (!file) return
 
-  const reader = new FileReader()
-  reader.onload = () => {
-    form.photo_path = String(reader.result || '')
-    infoMessage.value = ''
-  }
-  reader.readAsDataURL(file)
+  const previousBlob = photoPreviewOverride.value
+  form.photo_file = file
+  photoPreviewOverride.value = URL.createObjectURL(file)
+  revokeObjectPreview(previousBlob)
+
+  infoMessage.value = ''
+  errorMessage.value = ''
+  photoLoadError.value = false
 }
 
 async function loadProfile() {
@@ -236,9 +237,17 @@ async function loadProfile() {
   infoMessage.value = ''
   try {
     const user = await getOwnProfile()
+    const previousBlob = photoPreviewOverride.value
+    photoPreviewOverride.value = ''
     form.name = user.name || ''
     form.email = user.email || ''
     form.photo_path = user.photo_path ?? null
+    form.photo_file = null
+    if (fileInputRef.value) fileInputRef.value.value = ''
+
+    await nextTick()
+    revokeObjectPreview(previousBlob)
+
     initialProfileSnapshot.value = {
       name: String(form.name).trim(),
       email: String(form.email).trim().toLowerCase(),
@@ -274,7 +283,7 @@ function handleSave() {
   infoMessage.value = ''
   successMessage.value = ''
 
-  if (initialProfileSnapshot.value) {
+  if (initialProfileSnapshot.value && !form.photo_file && !photoPreviewOverride.value) {
     const snap = initialProfileSnapshot.value
     const sameName = String(form.name ?? '').trim() === snap.name
     const sameEmail = String(form.email ?? '').trim().toLowerCase() === snap.email
@@ -296,16 +305,27 @@ async function executeSaveProfile() {
   successMessage.value = ''
   isSaving.value = true
 
+  const previousBlobUrl = photoPreviewOverride.value
+
   try {
     const updated = await updateOwnProfile({
       name: form.name,
       email: form.email,
+      current_email: initialProfileSnapshot.value?.email ?? '',
       photo_path: form.photo_path,
+      photo_file: form.photo_file,
     })
 
-    form.name = updated.name
-    form.email = updated.email
-    form.photo_path = updated.photo_path ?? null
+    form.name = updated.name ?? form.name
+    form.email = updated.email ?? form.email
+    form.photo_path = updated.photo_path ?? form.photo_path ?? null
+    form.photo_file = null
+    photoPreviewOverride.value = ''
+    if (fileInputRef.value) fileInputRef.value.value = ''
+
+    await nextTick()
+    revokeObjectPreview(previousBlobUrl)
+
     initialProfileSnapshot.value = {
       name: String(form.name).trim(),
       email: String(form.email).trim().toLowerCase(),
@@ -325,5 +345,10 @@ async function executeSaveProfile() {
 
 onMounted(() => {
   loadProfile()
+})
+
+onBeforeUnmount(() => {
+  revokeObjectPreview()
+  photoPreviewOverride.value = ''
 })
 </script>

@@ -61,30 +61,22 @@ function formatAlertMeasurements(anomaly) {
   const type = anomaly?.type
 
   if (type === 'temperature') {
-    const registered = hasNumber(anomaly?.registered_temperature)
-      ? `${Number(anomaly.registered_temperature)}°C`
-      : null
-    const limit = hasNumber(anomaly?.max_temperature)
-      ? `Máx: ${Number(anomaly.max_temperature)}°C`
-      : null
-
+    const maxTemp = anomaly?.temperature ?? anomaly?.max_temperature
     return {
-      registered_value: registered,
-      limit_label: limit,
+      registered_value: hasNumber(anomaly?.registered_temperature)
+        ? `${Number(anomaly.registered_temperature)}°C`
+        : null,
+      limit_label: hasNumber(maxTemp) ? `Máx: ${Number(maxTemp)}°C` : null,
     }
   }
 
   if (type === 'noise') {
-    const registered = hasNumber(anomaly?.registered_noise)
-      ? `${Number(anomaly.registered_noise)} dB`
-      : null
-    const limit = hasNumber(anomaly?.max_noise)
-      ? `Máx: ${Number(anomaly.max_noise)} dB`
-      : null
-
+    const maxNoise = anomaly?.noise ?? anomaly?.max_noise
     return {
-      registered_value: registered,
-      limit_label: limit,
+      registered_value: hasNumber(anomaly?.registered_noise)
+        ? `${Number(anomaly.registered_noise)} dB`
+        : null,
+      limit_label: hasNumber(maxNoise) ? `Máx: ${Number(maxNoise)} dB` : null,
     }
   }
 
@@ -115,11 +107,12 @@ function mapAnomalyAlert(anomaly) {
   return {
     ...anomaly,
     title,
-    machine_name: anomaly?.machine_location || 'Equipamento',
+    machine_name: anomaly?.machine_name || anomaly?.machine_location || 'Equipamento',
+    machine_code: anomaly?.machine_code || '',
     registered_temperature: anomaly?.registered_temperature ?? null,
-    max_temperature: anomaly?.max_temperature ?? null,
+    temperature: anomaly?.temperature ?? anomaly?.max_temperature ?? null,
     registered_noise: anomaly?.registered_noise ?? null,
-    max_noise: anomaly?.max_noise ?? null,
+    noise: anomaly?.noise ?? anomaly?.max_noise ?? null,
     registered_value,
     limit_label,
   }

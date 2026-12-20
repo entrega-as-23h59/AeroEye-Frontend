@@ -33,7 +33,7 @@ const routes = [
     meta: { guestOnly: true },
   },
   {
-    path: '/definir-palavra-passe',
+    path: '/set-password',
     name: 'set-password',
     component: SetPasswordView,
     meta: { public: true },

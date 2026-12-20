@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 
 const STORAGE_KEY = 'aeroeye-theme-mode'
 
-const themeMode = ref('system') // 'light' | 'dark' | 'system'
+const themeMode = ref('system')
 const systemPrefersDark = ref(false)
 let initialized = false
 

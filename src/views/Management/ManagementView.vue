@@ -13,7 +13,7 @@
         </p>
       </div>
 
-      <NotificationBell @click="openAlerts" />
+      <NotificationBell />
     </header>
 
     <div class="flex flex-wrap items-center gap-3 border-b border-[#cbd5e1] pb-3.5 dark:border-slate-800">
@@ -28,7 +28,11 @@
       </button>
     </div>
 
-    <EnterprisesTab v-if="activeTab === 'enterprises'" />
+    <EnterprisesTab
+      v-if="activeTab === 'enterprises'"
+      :current-user="currentSessionUser"
+      @updated="handleUpdated"
+    />
     <FactoriesTab v-else-if="activeTab === 'factories'" />
     <UsersTab v-else-if="activeTab === 'users'" />
   </section>
@@ -36,31 +40,34 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import {
   Briefcase,
   Factory,
   Users,
 } from '@lucide/vue'
-import { getSession } from '../../data/mockAuth'
+import { getSession } from '../../services/auth'
 import { useOperationsContext } from '../../composables/useOperationsContext'
 import EnterprisesTab from './EnterprisesTab.vue'
 import FactoriesTab from './FactoriesTab.vue'
 import UsersTab from './UsersTab.vue'
 import NotificationBell from '../../components/NotificationBell.vue'
 
-const router = useRouter()
-
+const operationsContext = useOperationsContext()
 const {
   selectedEnterpriseId,
   currentEnterprise,
   currentFactory,
   enterpriseFactories,
-  summaryStats,
-} = useOperationsContext()
+} = operationsContext
 
 const currentSessionUser = computed(() => getSession()?.user || null)
 const isSuperAdmin = computed(() => currentSessionUser.value?.role === 'super_admin')
+
+function handleUpdated() {
+  if (typeof operationsContext.refreshSummary === 'function') {
+    operationsContext.refreshSummary()
+  }
+}
 
 const availableTabs = computed(() => {
   const tabs = [
@@ -118,8 +125,4 @@ const headerSubtitle = computed(() => {
   }
   return `Visão de ${count} ${count === 1 ? 'fábrica' : 'fábricas'} em ${enterpriseName}.`
 })
-
-function openAlerts() {
-  router.push({ name: 'anomalies' })
-}
 </script>

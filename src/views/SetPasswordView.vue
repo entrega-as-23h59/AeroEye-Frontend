@@ -193,10 +193,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Eye, EyeOff } from '@lucide/vue'
 import logoAeroEye from '../assets/aeroeye_logo.png'
-import {
-  getUserRoleByEmail,
-  resetUserPasswordWithToken,
-} from '../data/mockManagement/mockUsers'
+import { setPasswordWithToken } from '../services/auth'
 
 const route = useRoute()
 
@@ -213,22 +210,31 @@ const submittedSuccess = ref(false)
 const errorMessage = ref('')
 const resetUserRole = ref(null)
 
-const isTechnician = computed(
-  () => (resetUserRole.value ?? getUserRoleByEmail(email.value)) === 'technician'
-)
+const isTechnician = computed(() => resetUserRole.value === 'technician')
 
 async function handleSubmit() {
   errorMessage.value = ''
+
+  if (password.value.length < 8) {
+    errorMessage.value = 'A palavra-passe deve ter pelo menos 8 caracteres.'
+    return
+  }
+
+  if (password.value !== passwordConfirmation.value) {
+    errorMessage.value = 'A confirmação da palavra-passe não coincide.'
+    return
+  }
+
   loading.value = true
 
   try {
-    const result = await resetUserPasswordWithToken({
+    const result = await setPasswordWithToken({
       token: token.value,
       email: email.value,
       password: password.value,
       password_confirmation: passwordConfirmation.value,
     })
-    resetUserRole.value = result?.role ?? null
+    resetUserRole.value = result?.role ?? result?.user?.role ?? null
     submittedSuccess.value = true
   } catch (err) {
     errorMessage.value = err?.message || 'Não foi possível definir a palavra-passe.'

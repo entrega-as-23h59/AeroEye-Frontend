@@ -5,6 +5,18 @@ import {
   updateAnomaly as updateMockAnomaly,
 } from '../data/mockAnomalies'
 
+const SEARCH_SYNONYM_GROUPS = [
+  ['smoke', 'fumo', 'fumos', 'fogueira'],
+  ['oil', 'oleo', 'fuga de oleo', 'lubrificante'],
+  ['temperature', 'temperatura', 'temp', 'thermal', 'termica', 'calor', 'sobreaquecimento'],
+  ['noise', 'ruido', 'ruidos', 'acoustic', 'acustica', 'som', 'barulho', 'decibeis', 'db'],
+  ['detected', 'detetada', 'detectada', 'detetado', 'detectado', 'nova', 'novo'],
+  ['verified', 'verificada', 'verificado', 'validada', 'confirmada'],
+  ['assigned', 'atribuida', 'atribuido', 'alocada', 'tecnico'],
+  ['in_progress', 'in progress', 'em curso', 'em progresso', 'a decorrer', 'execucao'],
+  ['resolved', 'resolvida', 'resolvido', 'fechada', 'concluida', 'solucionada'],
+]
+
 export function isMockAnomaliesEnabled() {
   const explicit = import.meta.env.VITE_USE_MOCK_ANOMALIES
   if (explicit !== undefined && explicit !== '') {
@@ -44,13 +56,88 @@ function toOptionalNumber(value) {
   return Number.isNaN(num) ? null : num
 }
 
+function normalizeSearchText(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+function expandSearchToken(token) {
+  const normalized = normalizeSearchText(token)
+  if (!normalized) return []
+
+  const variants = new Set([normalized])
+  for (const group of SEARCH_SYNONYM_GROUPS) {
+    const normalizedGroup = group.map(normalizeSearchText)
+    if (
+      normalizedGroup.some(
+        (entry) =>
+          entry === normalized ||
+          entry.includes(normalized) ||
+          normalized.includes(entry)
+      )
+    ) {
+      for (const entry of normalizedGroup) {
+        variants.add(entry)
+      }
+    }
+  }
+  return Array.from(variants)
+}
+
+function buildAnomalyHaystack(anomaly) {
+  return normalizeSearchText(
+    [
+      anomaly.id,
+      anomaly.type,
+      anomaly.status,
+      anomaly.enterprise_name,
+      anomaly.factory_name,
+      anomaly.machine_code,
+      anomaly.machine_name,
+      anomaly.machine_location,
+      anomaly.drone_name,
+      anomaly.technician_name,
+      anomaly.technician_email,
+      anomaly.solved_at,
+      anomaly.created_at,
+      Array.isArray(anomaly.annotations) ? anomaly.annotations.join(' ') : '',
+    ]
+      .filter((v) => v != null)
+      .join(' ')
+  )
+}
+
+function filterAnomaliesBySearch(list, search) {
+  const rawTerm = normalizeSearchText(search)
+  if (!rawTerm) return list
+
+  const tokens = rawTerm.split(/\s+/).filter(Boolean)
+  return list.filter((anomaly) => {
+    const haystack = buildAnomalyHaystack(anomaly)
+    return tokens.every((token) => {
+      const variants = expandSearchToken(token)
+      return variants.some((variant) => haystack.includes(variant))
+    })
+  })
+}
+
 function normalizeAnomaly(anomaly) {
   if (!anomaly || typeof anomaly !== 'object') return null
 
   const isResolved = anomaly.status === 'resolved' || anomaly.solved_at != null
+  const signedImageUrl =
+    (typeof anomaly.image_url === 'string' && anomaly.image_url.trim()) ||
+    (typeof anomaly.media_url === 'string' && anomaly.media_url.trim()) ||
+    null
 
   return {
     ...anomaly,
+    image_url: signedImageUrl,
+    media_url: signedImageUrl,
     status: isResolved ? 'resolved' : anomaly.status,
     is_resolved: isResolved,
     enterprise_id: anomaly.enterprise_id ?? anomaly.factory?.enterprise_id ?? null,
@@ -86,7 +173,7 @@ function normalizeAnomaly(anomaly) {
   }
 }
 
-export async function getAnomalies({
+function buildAnomaliesQuery({
   factoryId = 'all',
   resolutionFilter = 'all',
   statusFilter = 'all',
@@ -97,20 +184,8 @@ export async function getAnomalies({
   from = null,
   to = null,
   search = '',
+  page = 1,
 } = {}) {
-  if (isMockAnomaliesEnabled()) {
-    const data = await getMockAnomalies({
-      factoryId,
-      resolutionFilter,
-      statusFilter,
-      typeFilter,
-      search,
-    })
-    return {
-      anomalies: (data?.anomalies || []).map(normalizeAnomaly).filter(Boolean),
-    }
-  }
-
   const params = new URLSearchParams()
   if (factoryId !== 'all' && factoryId != null && factoryId !== '') {
     params.set('factoryId', String(factoryId))
@@ -141,25 +216,211 @@ export async function getAnomalies({
     params.set('search', trimmedSearch)
   }
 
-  const query = params.toString() ? `?${params.toString()}` : ''
+  if (page && Number(page) > 1) {
+    params.set('page', String(page))
+  }
+
+  const serialized = params.toString()
+  return serialized ? `?${serialized}` : ''
+}
+
+async function fetchAnomaliesPage({
+  factoryId,
+  resolutionFilter,
+  statusFilter,
+  typeFilter,
+  technicianId,
+  machineId,
+  droneId,
+  from,
+  to,
+  search,
+  page,
+}) {
+  const query = buildAnomaliesQuery({
+    factoryId,
+    resolutionFilter,
+    statusFilter,
+    typeFilter,
+    technicianId,
+    machineId,
+    droneId,
+    from,
+    to,
+    search,
+    page,
+  })
+
+  const payload = await apiRequest(`/api/anomalies${query}`, { method: 'GET' })
+  const list = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.data)
+      ? payload.data
+      : []
+
+  return {
+    anomalies: list.map(normalizeAnomaly).filter(Boolean),
+    meta: payload?.meta || {
+      current_page: Number(page) || 1,
+      last_page: Number(page) || 1,
+    },
+  }
+}
+
+export async function getAnomalies({
+  factoryId = 'all',
+  resolutionFilter = 'all',
+  statusFilter = 'all',
+  typeFilter = 'all',
+  technicianId = null,
+  machineId = null,
+  droneId = null,
+  from = null,
+  to = null,
+  search = '',
+  page = 1,
+} = {}) {
+  if (isMockAnomaliesEnabled()) {
+    const data = await getMockAnomalies({
+      factoryId,
+      resolutionFilter,
+      statusFilter,
+      typeFilter,
+      search: '',
+    })
+    const normalized = (data?.anomalies || []).map(normalizeAnomaly).filter(Boolean)
+    const filtered = filterAnomaliesBySearch(normalized, search)
+    return {
+      anomalies: filtered,
+      meta: { current_page: 1, last_page: 1, total: filtered.length },
+    }
+  }
+
+  const trimmedSearch = String(search || '').trim()
 
   try {
-    const payload = await apiRequest(`/api/anomalies${query}`, { method: 'GET' })
-    const list = Array.isArray(payload)
-      ? payload
-      : Array.isArray(payload?.data)
-        ? payload.data
-        : []
+    const primary = await fetchAnomaliesPage({
+      factoryId,
+      resolutionFilter,
+      statusFilter,
+      typeFilter,
+      technicianId,
+      machineId,
+      droneId,
+      from,
+      to,
+      search: trimmedSearch,
+      page,
+    })
 
-    return {
-      anomalies: list.map(normalizeAnomaly).filter(Boolean),
+    if (trimmedSearch && primary.anomalies.length === 0) {
+      const fallback = await fetchAnomaliesPage({
+        factoryId,
+        resolutionFilter,
+        statusFilter,
+        typeFilter,
+        technicianId,
+        machineId,
+        droneId,
+        from,
+        to,
+        search: '',
+        page,
+      })
+      const filtered = filterAnomaliesBySearch(fallback.anomalies, trimmedSearch)
+      return {
+        anomalies: filtered,
+        meta: {
+          ...fallback.meta,
+          total: filtered.length,
+        },
+      }
     }
+
+    return primary
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
-      return { anomalies: [] }
+      return { anomalies: [], meta: { current_page: 1, last_page: 1 } }
     }
     throw new Error(extractErrorMessage(err, 'Não foi possível carregar as anomalias.'))
   }
+}
+
+export async function getAnomalyById(id) {
+  if (id == null || String(id).trim() === '') return null
+
+  if (isMockAnomaliesEnabled()) {
+    const data = await getMockAnomalies({ resolutionFilter: 'all' })
+    const found = (data?.anomalies || []).find((a) => String(a.id) === String(id))
+    return found ? normalizeAnomaly(found) : null
+  }
+
+  try {
+    const payload = await apiRequest(`/api/anomalies/${encodeURIComponent(id)}`, {
+      method: 'GET',
+    })
+    return normalizeAnomaly(unwrapAnomaly(payload))
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+      return null
+    }
+    throw new Error(extractErrorMessage(err, 'Não foi possível obter a anomalia.'))
+  }
+}
+
+export async function findAnomalyAcrossPages({
+  targetId,
+  factoryId = 'all',
+  resolutionFilter = 'all',
+  statusFilter = 'all',
+  typeFilter = 'all',
+  search = '',
+  maxPages = 15,
+} = {}) {
+  const idStr = String(targetId).trim()
+  const accumulated = []
+  const seenIds = new Set()
+
+  let page = 1
+  let lastPage = 1
+
+  while (page <= Math.min(lastPage, maxPages)) {
+    const { anomalies, meta } = await getAnomalies({
+      factoryId,
+      resolutionFilter,
+      statusFilter,
+      typeFilter,
+      search,
+      page,
+    })
+
+    lastPage = Number(meta?.last_page) || 1
+
+    for (const item of anomalies) {
+      const key = String(item.id)
+      if (!seenIds.has(key)) {
+        seenIds.add(key)
+        accumulated.push(item)
+      }
+      if (key === idStr) {
+        return { found: item, anomalies: accumulated, fromShowEndpoint: false }
+      }
+    }
+
+    if (anomalies.length === 0) break
+    page += 1
+  }
+
+  const direct = await getAnomalyById(idStr)
+  if (direct) {
+    const key = String(direct.id)
+    if (!seenIds.has(key)) {
+      accumulated.unshift(direct)
+    }
+    return { found: direct, anomalies: accumulated, fromShowEndpoint: true }
+  }
+
+  return { found: null, anomalies: accumulated, fromShowEndpoint: false }
 }
 
 export async function updateAnomaly(id, payload = {}) {

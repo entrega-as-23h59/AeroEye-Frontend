@@ -10,7 +10,7 @@
       {{ feedbackSuccess }}
     </p>
 
-    <div v-if="canCreateUsers || !isSuperAdmin" class="flex flex-wrap items-center gap-2.5">
+    <div class="flex flex-wrap items-center gap-2.5">
       <div class="relative inline-flex items-center">
         <Search :size="15" class="pointer-events-none absolute left-3 text-[#64748b] dark:text-slate-400" />
         <input v-model="userSearchQuery" type="search" placeholder="Pesquisar nome, email ou fábrica..."
@@ -47,7 +47,7 @@
         </div>
 
         <span class="text-[12px] font-medium text-[#475569] dark:text-slate-400">
-          {{ filteredUsers.length }} {{ filteredUsers.length === 1 ? 'conta' : 'contas' }}
+          {{ totalCount }} {{ totalCount === 1 ? 'conta' : 'contas' }}
         </span>
       </div>
 
@@ -135,32 +135,43 @@
           </article>
         </div>
 
-        <div v-if="totalPages > 1"
+        <nav v-if="totalPages > 1 || totalCount > 0" aria-label="Paginação de utilizadores"
           class="flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e8f0] pt-3 text-[12px] text-[#475569] dark:border-slate-800 dark:text-slate-400">
           <span>
             A mostrar <strong class="text-[#0f172a] dark:text-slate-100">{{ paginationStart }}–{{ paginationEnd
             }}</strong> de
-            <strong class="text-[#0f172a] dark:text-slate-100">{{ filteredUsers.length }}</strong> contas
+            <strong class="text-[#0f172a] dark:text-slate-100">{{ totalCount }}</strong> contas
           </span>
 
-          <div class="flex items-center gap-2">
-            <button type="button" :disabled="currentPage <= 1"
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" :disabled="currentPage <= 1 || loading"
               class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               @click="goToPage(currentPage - 1)">
               Anterior
             </button>
 
-            <span class="px-2 font-semibold text-[#0f172a] dark:text-slate-200">
-              Página {{ currentPage }} de {{ totalPages }}
-            </span>
+            <template v-for="(item, idx) in paginationItems" :key="`${item}-${idx}`">
+              <span v-if="item === '...'" class="px-1.5 font-semibold text-[#64748b] dark:text-slate-500">
+                …
+              </span>
+              <button v-else type="button" :disabled="loading"
+                :aria-current="currentPage === item ? 'page' : undefined"
+                class="h-8 min-w-[32px] cursor-pointer rounded-[8px] border px-2.5 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
+                :class="currentPage === item
+                  ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white dark:border-blue-600 dark:bg-blue-600'
+                  : 'border-[#cbd5e1] bg-white text-[#0f172a] hover:bg-[#f8fafc] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                  " @click="goToPage(item)">
+                {{ item }}
+              </button>
+            </template>
 
-            <button type="button" :disabled="currentPage >= totalPages"
+            <button type="button" :disabled="currentPage >= totalPages || loading"
               class="h-8 cursor-pointer rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0f172a] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               @click="goToPage(currentPage + 1)">
               Seguinte
             </button>
           </div>
-        </div>
+        </nav>
       </template>
     </section>
 
@@ -189,7 +200,7 @@
 
         <form class="flex flex-col gap-3 overflow-y-auto px-[22px] py-4" @submit.prevent="saveUserModal">
           <div class="flex flex-col items-center gap-2">
-            <img v-if="userForm.photo_path" :src="userForm.photo_path" :alt="userForm.name || 'Utilizador'"
+            <img v-if="userPhotoPreview" :src="userPhotoPreview" :alt="userForm.name || 'Utilizador'"
               class="h-24 w-24 rounded-full border border-[#cbd5e1] object-cover shadow-xs dark:border-slate-700" />
             <div v-else
               class="inline-flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-b from-[#1d4ed8] to-[#2563eb] text-[26px] font-bold text-white shadow-xs">
@@ -274,70 +285,48 @@
               </span>
             </div>
 
-            <button
-              type="button"
-              :disabled="selectableFactoriesForUser.length === 0"
-              :aria-expanded="factoryDropdownOpen"
+            <button type="button" :disabled="selectableFactoriesForUser.length === 0" :aria-expanded="factoryDropdownOpen"
               class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left transition-[border-color,box-shadow,background] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] focus:border-[#1d4ed8] focus:shadow-[0_0_0_3px_rgba(29,78,216,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f8fafc] disabled:text-[#94a3b8] dark:border-slate-700 dark:bg-slate-950 dark:hover:border-slate-600 dark:hover:bg-slate-800/70 dark:focus:border-blue-500 dark:disabled:bg-slate-900 dark:disabled:text-slate-600"
-              @click="toggleFactoryDropdown"
-            >
+              @click="toggleFactoryDropdown">
               <span class="flex min-w-0 items-center gap-2.5">
-                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
+                <span
+                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[#dbeafe] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-400">
                   <Factory :size="13" />
                 </span>
-                <span
-                  class="truncate text-[12.5px] font-semibold"
-                  :class="selectedFactoriesForUser.length > 0 ? 'text-[#0f172a] dark:text-slate-100' : 'text-[#64748b] dark:text-slate-400'"
-                >
+                <span class="truncate text-[12.5px] font-semibold"
+                  :class="selectedFactoriesForUser.length > 0 ? 'text-[#0f172a] dark:text-slate-100' : 'text-[#64748b] dark:text-slate-400'">
                   {{ factoryDropdownButtonLabel }}
                 </span>
               </span>
-              <ChevronDown
-                :size="15"
+              <ChevronDown :size="15"
                 class="shrink-0 text-[#64748b] transition-transform duration-150 dark:text-slate-400"
-                :class="{ 'rotate-180': factoryDropdownOpen }"
-              />
+                :class="{ 'rotate-180': factoryDropdownOpen }" />
             </button>
 
-            <div
-              v-if="factoryDropdownOpen"
-              class="absolute right-0 bottom-[calc(100%+4px)] left-0 z-30 flex max-h-[210px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)] dark:border-slate-700 dark:bg-slate-800"
-            >
-              <div
-                v-if="selectableFactoriesForUser.length === 0"
-                class="px-3 py-2 text-[12px] text-[#64748b] dark:text-slate-400"
-              >
+            <div v-if="factoryDropdownOpen"
+              class="absolute right-0 bottom-[calc(100%+4px)] left-0 z-30 flex max-h-[210px] flex-col gap-0.5 overflow-y-auto rounded-[12px] border border-[#cbd5e1] bg-white p-1 shadow-[0_12px_24px_rgba(15,23,42,0.14)] dark:border-slate-700 dark:bg-slate-800">
+              <div v-if="selectableFactoriesForUser.length === 0"
+                class="px-3 py-2 text-[12px] text-[#64748b] dark:text-slate-400">
                 Sem fábricas disponíveis
               </div>
 
-              <button
-                v-for="factory in selectableFactoriesForUser"
-                :key="factory.id"
-                type="button"
+              <button v-for="factory in selectableFactoriesForUser" :key="factory.id" type="button"
                 class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] border-0 px-2.5 py-2 text-left transition-colors duration-100"
-                :class="
-                  isFactorySelected(factory.id)
-                    ? 'bg-[#eff6ff] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300'
-                    : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc] dark:text-slate-200 dark:hover:bg-slate-700/70'
-                "
-                @click="toggleFactorySelection(factory.id)"
-              >
+                :class="isFactorySelected(factory.id)
+                  ? 'bg-[#eff6ff] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300'
+                  : 'bg-transparent text-[#0f172a] hover:bg-[#f8fafc] dark:text-slate-200 dark:hover:bg-slate-700/70'
+                  " @click="toggleFactorySelection(factory.id)">
                 <span class="flex min-w-0 flex-col">
                   <span class="truncate text-[12.5px] font-semibold">
                     {{ factory.name }}
                   </span>
-                  <span
-                    v-if="factory.location || factory.code"
-                    class="truncate text-[11px] text-[#64748b] dark:text-slate-400"
-                  >
+                  <span v-if="factory.location || factory.code"
+                    class="truncate text-[11px] text-[#64748b] dark:text-slate-400">
                     {{ [factory.location, factory.code].filter(Boolean).join(' · ') }}
                   </span>
                 </span>
-                <Check
-                  v-if="isFactorySelected(factory.id)"
-                  :size="15"
-                  class="shrink-0 text-[#1d4ed8] dark:text-blue-400"
-                />
+                <Check v-if="isFactorySelected(factory.id)" :size="15"
+                  class="shrink-0 text-[#1d4ed8] dark:text-blue-400" />
               </button>
             </div>
           </div>
@@ -421,15 +410,12 @@
           O administrador <strong class="dark:text-amber-100">{{ replaceAdminModal.targetUser?.name }}</strong> está
           associado à empresa
           <strong class="dark:text-amber-100">{{ replaceAdminModal.enterprise?.name }}</strong>. Crie um novo
-          administrador
-          para assumir a empresa
-          antes
-          de concluir a remoção.
+          administrador para assumir a empresa antes de concluir a remoção.
         </p>
 
         <form class="flex flex-col gap-2.5" @submit.prevent="confirmReplaceAndDeleteAdmin">
           <div class="flex flex-col items-center gap-1.5">
-            <img v-if="replaceAdminForm.photo_path" :src="replaceAdminForm.photo_path"
+            <img v-if="replaceAdminPhotoPreview" :src="replaceAdminPhotoPreview"
               :alt="replaceAdminForm.name || 'Administrador'"
               class="h-20 w-20 rounded-full border border-[#cbd5e1] object-cover shadow-xs dark:border-slate-700" />
             <div v-else
@@ -529,10 +515,11 @@ import {
   Trash2,
   X,
 } from '@lucide/vue'
-import { getSession } from '../../data/mockAuth'
+import { getSession } from '../../services/auth'
 import { useOperationsContext } from '../../composables/useOperationsContext'
-import { getEnterprises } from '../../data/mockManagement/mockEnterprise'
-import { getFactories } from '../../data/mockManagement/mockFactory'
+import { fetchProtectedImageUrl } from '../../services/api'
+import { getEnterprises } from '../../services/Management/enterprises'
+import { getFactories } from '../../services/Management/factories'
 import {
   USER_ROLES,
   createUser,
@@ -541,10 +528,8 @@ import {
   replaceAndDeleteAdminUser,
   requestUserPasswordResetEmail,
   updateUser,
-} from '../../data/mockManagement/mockUsers'
+} from '../../services/Management/users'
 import ConfirmActionModal from '../../components/ConfirmActionModal.vue'
-
-const PAGE_SIZE = 50
 
 const {
   selectedEnterpriseId,
@@ -570,15 +555,23 @@ const factories = ref([])
 const users = ref([])
 const activeRoleTab = ref('all')
 const userSearchQuery = ref('')
-const currentPage = ref(1)
-const failedUserPhotoIds = reactive({})
 
+const currentPage = ref(1)
+const serverLastPage = ref(1)
+const serverTotal = ref(0)
+const serverFrom = ref(null)
+const serverTo = ref(null)
+
+const resolvedUserPhotoUrls = reactive({})
+const failedUserPhotoIds = reactive({})
 const roleDropdownOpen = ref(false)
 const roleDropdownRef = ref(null)
 const factoryDropdownOpen = ref(false)
 const factoryDropdownRef = ref(null)
 const userPhotoInputRef = ref(null)
 const replaceAdminPhotoInputRef = ref(null)
+const userPhotoPreview = ref('')
+const replaceAdminPhotoPreview = ref('')
 
 const loading = ref(false)
 const deletingKey = ref(null)
@@ -586,6 +579,7 @@ const feedbackError = ref('')
 const feedbackSuccess = ref('')
 
 let latestLoadId = 0
+let latestPhotoLoadId = 0
 
 const userModal = reactive({
   open: false,
@@ -600,7 +594,7 @@ const userModal = reactive({
 
 const actionConfirm = reactive({
   open: false,
-  mode: 'edit', // 'edit' | 'delete' | 'replace_admin'
+  mode: 'edit',
   loading: false,
   user: null,
 })
@@ -720,11 +714,12 @@ const isFactoryScopedUserRole = computed(() =>
 )
 
 const factoryScopedUsers = computed(() => {
+  const list = Array.isArray(users.value) ? users.value : []
   if (isSuperAdmin.value) {
-    return users.value.filter((u) => u.role === 'admin')
+    return list.filter((u) => u.role === 'admin')
   }
 
-  return users.value.filter((u) => {
+  return list.filter((u) => {
     if (u.role === 'super_admin') return false
 
     if (isManager.value && u.role !== 'admin') {
@@ -769,26 +764,54 @@ const filteredUsers = computed(() => {
   })
 })
 
-const totalPages = computed(() =>
-  Math.max(1, Math.ceil(filteredUsers.value.length / PAGE_SIZE))
+const hasClientFilter = computed(
+  () =>
+    Boolean(userSearchQuery.value.trim()) ||
+    (!isSuperAdmin.value && activeRoleTab.value !== 'all') ||
+    (selectedFactoryId.value !== 'all' && Boolean(selectedFactoryId.value))
 )
 
-const paginatedUsers = computed(() => {
-  const start = (currentPage.value - 1) * PAGE_SIZE
-  return filteredUsers.value.slice(start, start + PAGE_SIZE)
-})
+const totalPages = computed(() => Math.max(1, Number(serverLastPage.value) || 1))
+const totalCount = computed(() =>
+  hasClientFilter.value
+    ? filteredUsers.value.length
+    : Number(serverTotal.value) || filteredUsers.value.length
+)
+const paginatedUsers = computed(() => filteredUsers.value)
 
 const paginationStart = computed(() => {
   if (filteredUsers.value.length === 0) return 0
-  return (currentPage.value - 1) * PAGE_SIZE + 1
+  if (!hasClientFilter.value && serverFrom.value != null) return Number(serverFrom.value)
+  return 1
 })
 
-const paginationEnd = computed(() =>
-  Math.min(filteredUsers.value.length, currentPage.value * PAGE_SIZE)
-)
+const paginationEnd = computed(() => {
+  if (filteredUsers.value.length === 0) return 0
+  if (!hasClientFilter.value && serverTo.value != null) return Number(serverTo.value)
+  return filteredUsers.value.length
+})
 
-function goToPage(page) {
-  currentPage.value = Math.min(Math.max(1, page), totalPages.value)
+const paginationItems = computed(() => {
+  const total = totalPages.value
+  const current = currentPage.value
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+
+  const items = [1]
+  const start = Math.max(2, current - 1)
+  const end = Math.min(total - 1, current + 1)
+  if (start > 2) items.push('...')
+  for (let p = start; p <= end; p += 1) items.push(p)
+  if (end < total - 1) items.push('...')
+  items.push(total)
+  return items
+})
+
+async function goToPage(page) {
+  const clamped = Math.min(Math.max(1, Number(page) || 1), totalPages.value)
+  if (clamped === currentPage.value) return
+  currentPage.value = clamped
+  await loadData({ silent: true, page: clamped })
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 function isFactorySelected(factoryId) {
@@ -851,7 +874,42 @@ function getInitials(name) {
 }
 
 function getUserPhotoUrl(user) {
-  return user?.photo_url || user?.photo_path || ''
+  if (!user) return ''
+  return resolvedUserPhotoUrls[user.id] || ''
+}
+
+function revokeResolvedPhotoUrls() {
+  for (const [id, url] of Object.entries(resolvedUserPhotoUrls)) {
+    if (typeof url === 'string' && url.startsWith('blob:')) {
+      URL.revokeObjectURL(url)
+    }
+    delete resolvedUserPhotoUrls[id]
+  }
+}
+
+async function resolveUserPhotos(list) {
+  const photoReqId = ++latestPhotoLoadId
+  const candidates = (list || []).filter((u) => Boolean(u?.photo_path || u?.photo_url))
+
+  await Promise.all(
+    candidates.map(async (u) => {
+      const raw = u.photo_path || u.photo_url
+      try {
+        const url = await fetchProtectedImageUrl(raw)
+        if (photoReqId !== latestPhotoLoadId) return
+        if (url) {
+          resolvedUserPhotoUrls[u.id] = url
+          delete failedUserPhotoIds[u.id]
+          if (userModal.open && Number(userModal.editingId) === Number(u.id) && !userForm.photo_file) {
+            userPhotoPreview.value = url
+          }
+        }
+      } catch {
+        if (photoReqId !== latestPhotoLoadId) return
+        failedUserPhotoIds[u.id] = true
+      }
+    })
+  )
 }
 
 function handleUserPhotoError(userId) {
@@ -860,18 +918,10 @@ function handleUserPhotoError(userId) {
 
 function canEditUser(user) {
   if (!canManageUsers.value || !user) return false
+  if (Number(user.id) === Number(currentSessionUser.value?.id)) return false
   if (isSuperAdmin.value) return user.role === 'admin'
-  if (isAdmin.value) {
-    if (user.role === 'super_admin') return false
-    if (user.role === 'admin') {
-      return Number(user.id) === Number(currentSessionUser.value?.id)
-    }
-    return true
-  }
-  if (isManager.value) {
-    if (Number(user.id) === Number(currentSessionUser.value?.id)) return true
-    return ['operator', 'technician'].includes(user.role)
-  }
+  if (isAdmin.value) return ['manager', 'operator', 'technician'].includes(user.role)
+  if (isManager.value) return ['operator', 'technician'].includes(user.role)
   return false
 }
 
@@ -893,9 +943,10 @@ function handleUserPhotoFileChange(event) {
   if (!file) return
   userModal.info = ''
   userForm.photo_file = file
+  userForm.photo_path = ''
   const reader = new FileReader()
   reader.onload = () => {
-    userForm.photo_path = String(reader.result || '')
+    userPhotoPreview.value = String(reader.result || '')
   }
   reader.readAsDataURL(file)
 }
@@ -908,9 +959,10 @@ function handleReplaceAdminPhotoFileChange(event) {
   const file = event?.target?.files?.[0]
   if (!file) return
   replaceAdminForm.photo_file = file
+  replaceAdminForm.photo_path = ''
   const reader = new FileReader()
   reader.onload = () => {
-    replaceAdminForm.photo_path = String(reader.result || '')
+    replaceAdminPhotoPreview.value = String(reader.result || '')
   }
   reader.readAsDataURL(file)
 }
@@ -919,7 +971,7 @@ function normalizeFactoryIds(ids) {
   return [...new Set((ids || []).map(Number).filter(Boolean))].sort((a, b) => a - b)
 }
 
-async function loadData({ silent = false } = {}) {
+async function loadData({ silent = false, page = currentPage.value } = {}) {
   const requestId = ++latestLoadId
   if (!silent || users.value.length === 0) {
     loading.value = true
@@ -931,8 +983,12 @@ async function loadData({ silent = false } = {}) {
       ? selectedEnterpriseId.value
       : currentSessionUser.value?.enterprise_id ?? selectedEnterpriseId.value
 
-    const [loadedUsers, loadedFactories, loadedEnterprises] = await Promise.all([
-      getUsers({ enterpriseId, currentUser: currentSessionUser.value }),
+    const [usersResult, factoriesResult, enterprisesResult] = await Promise.all([
+      getUsers({
+        enterpriseId,
+        page,
+        currentUser: currentSessionUser.value,
+      }),
       getFactories({ enterpriseId, currentUser: currentSessionUser.value }),
       isSuperAdmin.value
         ? getEnterprises({ currentUser: currentSessionUser.value })
@@ -941,14 +997,33 @@ async function loadData({ silent = false } = {}) {
 
     if (requestId !== latestLoadId) return
 
-    users.value = loadedUsers
-    factories.value = loadedFactories
-    enterprises.value = loadedEnterprises
-    Object.keys(failedUserPhotoIds).forEach((k) => delete failedUserPhotoIds[k])
+    users.value = Array.isArray(usersResult)
+      ? usersResult
+      : Array.isArray(usersResult?.users)
+        ? usersResult.users
+        : []
 
-    if (currentPage.value > totalPages.value) {
-      currentPage.value = totalPages.value
-    }
+    factories.value = Array.isArray(factoriesResult)
+      ? factoriesResult
+      : Array.isArray(factoriesResult?.factories)
+        ? factoriesResult.factories
+        : []
+
+    enterprises.value = Array.isArray(enterprisesResult)
+      ? enterprisesResult
+      : Array.isArray(enterprisesResult?.enterprises)
+        ? enterprisesResult.enterprises
+        : []
+
+    const meta = usersResult?.meta || {}
+    currentPage.value = Number(meta.current_page) || Number(page) || 1
+    serverLastPage.value = Math.max(1, Number(meta.last_page) || 1)
+    serverTotal.value = Number(meta.total ?? users.value.length) || 0
+    serverFrom.value = meta.from ?? (users.value.length ? 1 : null)
+    serverTo.value = meta.to ?? (users.value.length ? users.value.length : null)
+
+    Object.keys(failedUserPhotoIds).forEach((k) => delete failedUserPhotoIds[k])
+    await resolveUserPhotos(users.value)
   } catch (err) {
     if (requestId !== latestLoadId) return
     feedbackError.value = err?.message || 'Não foi possível carregar os utilizadores.'
@@ -960,6 +1035,7 @@ async function loadData({ silent = false } = {}) {
 }
 
 function openUserModal(user = null) {
+  if (user && Number(user.id) === Number(currentSessionUser.value?.id)) return
   if (!user && !canCreateUsers.value) return
 
   feedbackError.value = ''
@@ -973,12 +1049,15 @@ function openUserModal(user = null) {
   userModal.passwordEmailNotice = ''
   userModal.info = ''
   userModal.error = ''
+  userPhotoPreview.value = ''
+  if (userPhotoInputRef.value) userPhotoInputRef.value.value = ''
 
   if (user) {
     userForm.name = user.name ?? ''
     userForm.email = user.email ?? ''
     userForm.role = user.role ?? 'operator'
-    userForm.photo_path = getUserPhotoUrl(user)
+    userForm.photo_path = typeof user.photo_path === 'string' ? user.photo_path : ''
+    userPhotoPreview.value = resolvedUserPhotoUrls[user.id] || ''
     userForm.photo_file = null
     userForm.factory_ids = [...(user.factory_ids || []).map(Number)]
     userModal.initialSnapshot = {
@@ -1015,6 +1094,9 @@ function closeUserModal() {
   userModal.info = ''
   userModal.error = ''
   userModal.passwordEmailNotice = ''
+  userPhotoPreview.value = ''
+  userForm.photo_file = null
+  if (userPhotoInputRef.value) userPhotoInputRef.value.value = ''
   roleDropdownOpen.value = false
   factoryDropdownOpen.value = false
 }
@@ -1080,20 +1162,21 @@ async function saveUserModal() {
     name: userForm.name,
     email: userForm.email,
     role: userForm.role,
-    photo_path: userForm.photo_path,
-    photo_file: userForm.photo_file,
+    ...(userForm.photo_file ? { photo_file: userForm.photo_file } : {}),
     factory_ids: isFactoryScopedUserRole.value ? userForm.factory_ids : [],
     enterprise_id: currentSessionUser.value?.enterprise_id ?? selectedEnterpriseId.value,
   }
 
   try {
-    const created = await createUser(payload, {
+    await createUser(payload, {
       currentUser: currentSessionUser.value,
     })
-    users.value = [...users.value, created]
     feedbackSuccess.value = `Utilizador "${userForm.name}" criado.`
     closeUserModal()
-    await Promise.all([loadData({ silent: true }), refreshSummary()])
+    await Promise.all([
+      loadData({ silent: true, page: currentPage.value }),
+      refreshSummary(),
+    ])
   } catch (err) {
     userModal.error = err?.message || 'Não foi possível guardar o utilizador.'
   } finally {
@@ -1106,6 +1189,10 @@ function closeReplaceAdminModal() {
   replaceAdminModal.targetUser = null
   replaceAdminModal.enterprise = null
   replaceAdminModal.error = ''
+  replaceAdminPhotoPreview.value = ''
+  replaceAdminForm.photo_file = null
+  replaceAdminForm.photo_path = ''
+  if (replaceAdminPhotoInputRef.value) replaceAdminPhotoInputRef.value.value = ''
 }
 
 async function handleDeleteUser(user) {
@@ -1115,7 +1202,7 @@ async function handleDeleteUser(user) {
 
   if (isSuperAdmin.value && user.role === 'admin') {
     const associatedEnterprise = enterprises.value.find(
-      (e) => Number(e.user_id) === Number(user.id)
+      (e) => Number(e.user_id) === Number(user.id) || Number(e.id) === Number(user.enterprise_id)
     )
     if (associatedEnterprise) {
       replaceAdminModal.targetUser = user
@@ -1126,6 +1213,8 @@ async function handleDeleteUser(user) {
       replaceAdminForm.email = ''
       replaceAdminForm.photo_path = ''
       replaceAdminForm.photo_file = null
+      replaceAdminPhotoPreview.value = ''
+      if (replaceAdminPhotoInputRef.value) replaceAdminPhotoInputRef.value.value = ''
       replaceAdminModal.open = true
       return
     }
@@ -1170,17 +1259,22 @@ async function executeConfirmedAction() {
         {
           name: String(replaceAdminForm.name || '').trim(),
           email: String(replaceAdminForm.email || '').trim(),
-          photo_path: replaceAdminForm.photo_path,
-          photo_file: replaceAdminForm.photo_file,
+          ...(replaceAdminForm.photo_file ? { photo_file: replaceAdminForm.photo_file } : {}),
         },
-        { currentUser: currentSessionUser.value }
+        {
+          currentUser: currentSessionUser.value,
+          enterpriseId: replaceAdminModal.enterprise.id,
+        }
       )
       const oldName = replaceAdminModal.targetUser.name
       const newName = String(replaceAdminForm.name || '').trim()
       actionConfirm.open = false
       closeReplaceAdminModal()
       feedbackSuccess.value = `Administrador "${oldName}" substituído por "${newName}".`
-      await Promise.all([loadData({ silent: true }), refreshSummary()])
+      await Promise.all([
+        loadData({ silent: true, page: currentPage.value }),
+        refreshSummary(),
+      ])
     } catch (err) {
       actionConfirm.open = false
       replaceAdminModal.error = err?.message || 'Não foi possível substituir o administrador.'
@@ -1197,23 +1291,22 @@ async function executeConfirmedAction() {
       name: userForm.name,
       email: userForm.email,
       role: userForm.role,
-      photo_path: userForm.photo_path,
-      photo_file: userForm.photo_file,
+      ...(userForm.photo_file ? { photo_file: userForm.photo_file } : {}),
       factory_ids: isFactoryScopedUserRole.value ? userForm.factory_ids : [],
       enterprise_id: currentSessionUser.value?.enterprise_id ?? selectedEnterpriseId.value,
     }
 
     try {
-      const updated = await updateUser(userModal.editingId, payload, {
+      await updateUser(userModal.editingId, payload, {
         currentUser: currentSessionUser.value,
       })
-      users.value = users.value.map((u) =>
-        Number(u.id) === Number(userModal.editingId) ? { ...u, ...updated } : u
-      )
       feedbackSuccess.value = `Utilizador "${userForm.name}" atualizado.`
       actionConfirm.open = false
       closeUserModal()
-      await Promise.all([loadData({ silent: true }), refreshSummary()])
+      await Promise.all([
+        loadData({ silent: true, page: currentPage.value }),
+        refreshSummary(),
+      ])
     } catch (err) {
       actionConfirm.open = false
       userModal.error = err?.message || 'Não foi possível guardar o utilizador.'
@@ -1235,11 +1328,13 @@ async function executeConfirmedAction() {
   deletingKey.value = key
   try {
     await deleteUser(user.id, { currentUser: currentSessionUser.value })
-    users.value = users.value.filter((u) => Number(u.id) !== Number(user.id))
     feedbackSuccess.value = `Utilizador "${user.name}" removido.`
     actionConfirm.open = false
     actionConfirm.user = null
-    await Promise.all([loadData({ silent: true }), refreshSummary()])
+    await Promise.all([
+      loadData({ silent: true, page: currentPage.value }),
+      refreshSummary(),
+    ])
   } catch (err) {
     actionConfirm.open = false
     actionConfirm.user = null
@@ -1255,7 +1350,7 @@ watch(
   () => {
     currentPage.value = 1
     feedbackSuccess.value = ''
-    loadData({ silent: true })
+    loadData({ silent: true, page: 1 })
   }
 )
 
@@ -1265,10 +1360,11 @@ watch([activeRoleTab, userSearchQuery], () => {
 
 onMounted(() => {
   document.addEventListener('click', handleOutsideDropdownClick)
-  loadData()
+  loadData({ page: 1 })
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleOutsideDropdownClick)
+  revokeResolvedPhotoUrls()
 })
 </script>
