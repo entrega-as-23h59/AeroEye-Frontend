@@ -172,6 +172,45 @@ export async function createDrone(payload = {}) {
   }
 }
 
+export async function issueDroneToken(id) {
+  if (isMockDronesEnabled()) {
+    return {
+      token: 'mock-access-token',
+      expiresIn: 3600,
+      refreshToken: 'mock-refresh-token',
+    }
+  }
+
+  try {
+    const response = await apiRequest(`/api/drones/${encodeURIComponent(id)}/token`, {
+      method: 'POST',
+    })
+
+    return {
+      token: response?.token ?? null,
+      expiresIn: response?.expires_in ?? null,
+      refreshToken: response?.refresh_token ?? null,
+    }
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Não foi possível gerar novos tokens.'))
+  }
+}
+
+export async function revokeDroneToken(id) {
+  if (isMockDronesEnabled()) {
+    return true
+  }
+
+  try {
+    await apiRequest(`/api/drones/${encodeURIComponent(id)}/token`, {
+      method: 'DELETE',
+    })
+    return true
+  } catch (err) {
+    throw new Error(extractErrorMessage(err, 'Não foi possível revogar os tokens.'))
+  }
+}
+
 export async function updateDrone(id, payload = {}) {
   if (isMockDronesEnabled()) {
     return normalizeDrone(await updateMockDrone(id, payload))

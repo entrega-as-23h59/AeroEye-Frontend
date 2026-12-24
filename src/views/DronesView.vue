@@ -61,6 +61,12 @@
         <article v-for="drone in paginatedDrones" :key="drone.id"
           class="relative flex flex-col gap-5 rounded-[18px] border border-[#cbd5e1] bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-slate-800 dark:bg-slate-900">
           <div v-if="canManageDrones" class="absolute top-4 right-5 flex items-center gap-1.5">
+            <button type="button" title="Sincronizar drone" :disabled="deletingId === drone.id"
+              class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#93c5fd] bg-white px-[10px] text-[12px] font-semibold text-[#1d4ed8] transition-[background,border-color] duration-150 hover:bg-[#eff6ff] disabled:cursor-not-allowed disabled:opacity-50 dark:border-blue-800/70 dark:bg-slate-800 dark:text-blue-400 dark:hover:bg-blue-950/50"
+              @click="openSyncModal(drone)">
+              <RefreshCw :size="13" />
+              Sincronizar
+            </button>
             <button type="button" title="Editar drone" :disabled="deletingId === drone.id"
               class="inline-flex h-[30px] cursor-pointer items-center gap-[5px] rounded-[8px] border border-[#cbd5e1] bg-white px-[10px] text-[12px] font-semibold text-[#1e293b] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
               @click="openEditModal(drone)">
@@ -391,6 +397,103 @@
       </div>
     </div>
 
+    <div v-if="syncModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.48)] p-4 dark:bg-slate-950/75"
+      @click.self="closeSyncModal">
+      <div
+        class="w-full max-w-[440px] rounded-[16px] border border-[#cbd5e1] bg-white px-[22px] py-5 shadow-[0_18px_36px_rgba(15,23,42,0.18)] dark:border-slate-800 dark:bg-slate-900">
+        <div class="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <span class="mb-1 block text-[11px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase dark:text-blue-400">
+              GESTÃO DE EQUIPAMENTOS
+            </span>
+            <h2 class="m-0 text-[17px] font-bold text-[#0f172a] dark:text-slate-100">
+              Sincronizar {{ syncDrone?.name || 'drone' }}
+            </h2>
+            <p class="mt-1 mb-0 text-[12px] text-[#475569] dark:text-slate-400">
+              {{ syncDrone?.serial_number }} · {{ syncDrone ? getFactoryName(syncDrone) : '' }}
+            </p>
+          </div>
+          <button type="button" aria-label="Fechar" :disabled="syncBusy"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-[#cbd5e1] bg-white text-[#475569] hover:bg-[#f8fafc] hover:text-[#0f172a] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+            @click="closeSyncModal">
+            <X :size="16" />
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <p class="m-0 text-[12px] text-[#475569] dark:text-slate-400">
+            Gera novos tokens de acesso e envia-os para o drone por Bluetooth.
+            Use quando o drone deixar de autenticar (token expirado ou revogado).
+          </p>
+
+          <div class="flex flex-col gap-[5px]">
+            <label for="sync-wifi-ssid" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+              Wi-Fi SSID
+            </label>
+            <input id="sync-wifi-ssid" v-model="syncForm.wifi_ssid" type="text"
+              placeholder="Rede Wi-Fi do drone" :disabled="syncBusy"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
+          </div>
+
+          <div class="flex flex-col gap-[5px]">
+            <label for="sync-wifi-pass" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+              Wi-Fi Password
+            </label>
+            <input id="sync-wifi-pass" v-model="syncForm.wifi_password" type="password"
+              placeholder="Deixe vazio se a rede for aberta" :disabled="syncBusy"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
+          </div>
+
+          <div class="flex flex-col gap-[5px]">
+            <label for="sync-api-url" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+              API URL
+            </label>
+            <input id="sync-api-url" v-model="syncForm.api_url" type="url" :disabled="syncBusy"
+              class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500" />
+          </div>
+
+          <p v-if="syncStatus"
+            class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
+            role="status">
+            {{ syncStatus }}
+          </p>
+
+          <p v-if="syncInfo"
+            class="m-0 rounded-[10px] border border-[#86efac] bg-[#f0fdf4] px-3 py-2 text-[12px] font-semibold text-[#166534] dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300"
+            role="status">
+            {{ syncInfo }}
+          </p>
+
+          <p v-if="syncError"
+            class="m-0 rounded-[12px] border border-[#fca5a5] bg-[#fef2f2] px-[14px] py-[10px] text-[12.5px] font-medium text-[#b91c1c] dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300">
+            {{ syncError }}
+          </p>
+
+          <div class="mt-1.5 flex flex-wrap justify-end gap-2">
+            <button type="button" :disabled="syncBusy"
+              class="h-9 cursor-pointer rounded-[10px] border border-[#fca5a5] bg-white px-[13px] text-[12.5px] font-semibold text-[#dc2626] transition-[background] duration-150 hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800/70 dark:bg-slate-800 dark:text-red-400 dark:hover:bg-red-950/50"
+              @click="handleRevokeTokens">
+              <span class="inline-flex items-center gap-1.5">
+                <ShieldOff :size="14" />
+                Revogar tokens
+              </span>
+            </button>
+            <button type="button" :disabled="syncBusy"
+              class="h-9 cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-[13px] text-[12.5px] font-semibold text-[#334155] transition-[background,border-color] duration-150 hover:border-[#94a3b8] hover:bg-[#f8fafc] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
+              @click="closeSyncModal">
+              Fechar
+            </button>
+            <button type="button" :disabled="syncBusy"
+              class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-[#1d4ed8] px-[14px] text-[12.5px] font-semibold text-white transition-[background] duration-150 hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+              @click="handleResyncDrone">
+              <Bluetooth :size="14" />
+              {{ syncBusy ? 'A sincronizar...' : 'Re-sincronizar' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <ConfirmActionModal
       v-model:open="actionConfirm.open"
       :eyebrow="actionConfirm.mode === 'delete' ? 'AÇÃO IRREVERSÍVEL' : 'CONFIRMAR ALTERAÇÕES'"
@@ -414,6 +517,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   AlertTriangle,
   BatteryMedium,
+  Bluetooth,
   Check,
   ChevronDown,
   Clock,
@@ -422,7 +526,9 @@ import {
   Pencil,
   Plus,
   Radio,
+  RefreshCw,
   Search,
+  ShieldOff,
   Trash2,
   X,
 } from '@lucide/vue'
@@ -438,6 +544,8 @@ import {
   createDrone,
   deleteDrone,
   getDrones,
+  issueDroneToken,
+  revokeDroneToken,
   updateDrone,
 } from '../services/drones'
 import NotificationBell from '../components/NotificationBell.vue'
@@ -476,6 +584,18 @@ const saving = ref(false)
 const modalInfo = ref('')
 const modalError = ref('')
 const provisioningStatus = ref('')
+
+const syncModalOpen = ref(false)
+const syncDrone = ref(null)
+const syncBusy = ref(false)
+const syncStatus = ref('')
+const syncInfo = ref('')
+const syncError = ref('')
+const syncForm = reactive({
+  wifi_ssid: '',
+  wifi_password: '',
+  api_url: DEFAULT_API_URL,
+})
 
 const actionConfirm = reactive({
   open: false,
@@ -720,6 +840,9 @@ async function handleSaveDrone() {
 
   try {
     const result = await createDrone(payload)
+    modalInfo.value = device
+      ? 'Drone criado com sucesso. A emparelhar com o drone por Bluetooth...'
+      : 'Drone criado com sucesso.'
     const refreshToken = result?.refreshToken
 
     if (device) {
@@ -759,6 +882,114 @@ async function handleSaveDrone() {
   } finally {
     provisioningStatus.value = ''
     saving.value = false
+  }
+}
+
+function openSyncModal(drone) {
+  if (!canManageDrones.value) return
+  syncDrone.value = drone
+  syncForm.wifi_ssid = ''
+  syncForm.wifi_password = ''
+  syncForm.api_url = DEFAULT_API_URL
+  syncStatus.value = ''
+  syncInfo.value = ''
+  syncError.value = ''
+  syncBusy.value = false
+  syncModalOpen.value = true
+}
+
+function closeSyncModal() {
+  if (syncBusy.value) return
+  syncModalOpen.value = false
+  syncDrone.value = null
+  syncStatus.value = ''
+  syncInfo.value = ''
+  syncError.value = ''
+}
+
+async function handleResyncDrone() {
+  syncStatus.value = ''
+  syncInfo.value = ''
+  syncError.value = ''
+
+  if (!syncDrone.value) return
+  if (!isBluetoothSupported()) {
+    syncError.value =
+      'Web Bluetooth não está disponível neste navegador. Use Chrome/Edge em HTTPS.'
+    return
+  }
+  if (!String(syncForm.wifi_ssid || '').trim()) {
+    syncError.value = 'Introduza o SSID da rede Wi-Fi para emparelhar o drone.'
+    return
+  }
+  if (!String(syncForm.api_url || '').trim()) {
+    syncError.value = 'Introduza o URL da API.'
+    return
+  }
+
+  syncBusy.value = true
+  let device = null
+  try {
+    syncStatus.value = 'A procurar drones AeroEye...'
+    device = await requestAeroEyeDevice()
+  } catch (err) {
+    syncStatus.value = ''
+    syncBusy.value = false
+    syncError.value = err?.message || 'Não foi possível selecionar o drone.'
+    return
+  }
+
+  try {
+    syncStatus.value = 'A gerar novos tokens...'
+    const tokens = await issueDroneToken(syncDrone.value.id)
+    const refreshToken = tokens.refreshToken
+    if (!refreshToken) {
+      throw new Error('A resposta não incluiu o refresh token necessário.')
+    }
+
+    syncStatus.value = 'Tokens gerados. A enviar para o drone...'
+    await provisionDrone({
+      device,
+      apiUrl: syncForm.api_url.trim(),
+      wifiSsid: syncForm.wifi_ssid,
+      wifiPassword: syncForm.wifi_password,
+
+      refreshToken,
+      onStatus: (msg) => {
+        syncStatus.value = msg
+      },
+    })
+
+    syncStatus.value = ''
+    syncInfo.value = 'Drone re-sincronizado com sucesso. Novos tokens enviados.'
+  } catch (err) {
+    syncStatus.value = ''
+    syncError.value = err?.message || 'Não foi possível re-sincronizar o drone.'
+  } finally {
+    syncBusy.value = false
+  }
+}
+
+async function handleRevokeTokens() {
+  syncStatus.value = ''
+  syncInfo.value = ''
+  syncError.value = ''
+
+  if (!syncDrone.value) return
+  if (!window.confirm(`Revogar os tokens do drone "${syncDrone.value.name}"?`)) return
+
+  syncBusy.value = true
+  syncStatus.value = 'A revogar tokens...'
+  try {
+    await revokeDroneToken(syncDrone.value.id)
+    syncStatus.value = ''
+    syncInfo.value =
+      'Tokens revogados. Use "Re-sincronizar" para gerar e enviar novos tokens ao drone.'
+  } catch (err) {
+    syncStatus.value = ''
+    syncError.value = err?.message || 'Não foi possível revogar os tokens.'
+  } finally {
+    syncBusy.value = false
   }
 }
 
