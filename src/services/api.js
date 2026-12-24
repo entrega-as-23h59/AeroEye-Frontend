@@ -1,137 +1,127 @@
-const TOKEN_STORAGE_KEY = 'aeroeye_token';
-const blobUrlCache = new Map();
+import { DEFAULT_API_URL } from '@/config'
+
+const TOKEN_STORAGE_KEY = 'aeroeye_token'
+
+export class ApiError extends Error {
+  constructor(message, status = 0, data = null) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.data = data
+  }
+}
 
 export function getStoredToken() {
-  return localStorage.getItem(TOKEN_STORAGE_KEY);
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY) || sessionStorage.getItem(TOKEN_STORAGE_KEY) || null
+  } catch {
+    return null
+  }
 }
 
 export function setStoredToken(token) {
-  if (token) {
-    localStorage.setItem(TOKEN_STORAGE_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  try {
+    if (!token) {
+      localStorage.removeItem(TOKEN_STORAGE_KEY)
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY)
+      return
+    }
+    localStorage.setItem(TOKEN_STORAGE_KEY, token)
+  } catch {
+    /* storage may be unavailable */
   }
 }
 
-export class ApiError extends Error {
-  constructor(status, message, errors = null, raw = null) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.errors = errors;
-    this.raw = raw;
-  }
-}
-
-function getBaseUrl() {
-  const url = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
-  return url.replace(/\/+$/, '');
+function buildUrl(path) {
+  if (!path) return DEFAULT_API_URL
+  if (/^https?:\/\//i.test(path)) return path
+  return `${DEFAULT_API_URL}${path.startsWith('/') ? path : `/${path}`}`
 }
 
 export async function apiRequest(path, options = {}) {
-  const {
-    method = 'GET',
-    body = undefined,
-    headers = {},
-    auth = true,
-    onUnauthorized = null,
-  } = options;
+  const { method = 'GET', body, headers = {}, auth = true, onUnauthorized } = options
 
-  const url = `${getBaseUrl()}${path.startsWith('/') ? path : `/${path}`}`;
-  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+  const requestHeaders = { Accept: 'application/json', ...headers }
+  let payload = body
 
-  const requestHeaders = {
-    Accept: 'application/json',
-    ...headers,
-  };
-
-  if (body !== undefined && !isFormData && !requestHeaders['Content-Type']) {
-    requestHeaders['Content-Type'] = 'application/json';
-  }
-
-  if (auth) {
-    const token = getStoredToken();
-    if (token && !requestHeaders.Authorization) {
-      requestHeaders.Authorization = `Bearer ${token}`;
+  if (body !== undefined && body !== null) {
+    if (typeof FormData !== 'undefined' && body instanceof FormData) {
+      // Let the browser set the multipart boundary.
+    } else if (typeof body === 'string') {
+      if (!requestHeaders['Content-Type'] && !requestHeaders['content-type']) {
+        requestHeaders['Content-Type'] = 'application/json'
+      }
+    } else {
+      requestHeaders['Content-Type'] = 'application/json'
+      payload = JSON.stringify(body)
     }
   }
 
-  const response = await fetch(url, {
-    method,
-    headers: requestHeaders,
-    body:
-      body === undefined
-        ? undefined
-        : isFormData
-          ? body
-          : typeof body === 'string'
-            ? body
-            : JSON.stringify(body),
-  });
-
-  if (response.status === 204) {
-    return null;
+  if (auth !== false) {
+    const token = getStoredToken()
+    if (token) requestHeaders.Authorization = `Bearer ${token}`
   }
 
-  const contentType = response.headers.get('content-type') || '';
-  const payload = contentType.includes('application/json')
-    ? await response.json().catch(() => null)
-    : await response.text().catch(() => null);
+  let response
+  try {
+    response = await fetch(buildUrl(path), {
+      method,
+      headers: requestHeaders,
+      body: payload,
+    })
+  } catch (err) {
+    throw new ApiError(err?.message || 'Network request failed', 0, null)
+  }
+
+  const text = await response.text()
+  let data = null
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = text
+    }
+  }
 
   if (!response.ok) {
-    const message =
-      (payload && typeof payload === 'object' && payload.message) ||
-      (typeof payload === 'string' && payload) ||
-      (response.status === 403 ? 'This action is unauthorized.' : `HTTP ${response.status}`);
-
-    const errors =
-      payload && typeof payload === 'object' && payload.errors && typeof payload.errors === 'object'
-        ? payload.errors
-        : null;
-
     if (response.status === 401 && typeof onUnauthorized === 'function') {
-      onUnauthorized();
+      try {
+        onUnauthorized()
+      } catch {
+        /* ignore */
+      }
     }
 
-    throw new ApiError(response.status, message, errors, payload);
+    const message =
+      (data && typeof data === 'object' && typeof data.message === 'string' && data.message) ||
+      (data && typeof data === 'object' && data.errors
+        ? Object.values(data.errors).flat().filter(Boolean).join(' ')
+        : '') ||
+      `Request failed with status ${response.status}`
+
+    throw new ApiError(message, response.status, data)
   }
 
-  return payload;
+  return data
 }
 
-export async function fetchProtectedImageUrl(pathOrUrl, options = {}) {
-  const { auth = true, fallbackPath = '/api/files' } = options;
+export async function fetchProtectedImageUrl(raw) {
+  if (!raw) return ''
+  if (typeof raw !== 'string') return ''
+  if (/^(data:|blob:)/i.test(raw)) return raw
 
-  if (!pathOrUrl || typeof pathOrUrl !== 'string') return '';
-  if (/^(https?:\/\/|data:|blob:)/i.test(pathOrUrl)) return pathOrUrl;
-
-  const cleanPath = pathOrUrl.replace(/^\/+/, '');
-  const endpoint = `${fallbackPath}?path=${encodeURIComponent(cleanPath)}`;
-  const cacheKey = `${auth ? 'auth' : 'pub'}:${endpoint}`;
-
-  if (blobUrlCache.has(cacheKey)) {
-    return blobUrlCache.get(cacheKey);
+  // Absolute URLs on the same API origin can still require the auth header.
+  if (/^https?:\/\//i.test(raw) && !raw.startsWith(DEFAULT_API_URL)) {
+    return raw
   }
 
-  const url = `${getBaseUrl()}${endpoint}`;
-  const headers = { Accept: 'image/*,*/*' };
-
-  if (auth) {
-    const token = getStoredToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
+  const token = getStoredToken()
+  const response = await fetch(buildUrl(raw), {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!response.ok) {
+    throw new ApiError('Could not load image', response.status, null)
   }
-
-  const res = await fetch(url, { method: 'GET', headers });
-  if (!res.ok) {
-    throw new ApiError(res.status, `HTTP ${res.status}`);
-  }
-
-  const blob = await res.blob();
-  if (!blob || blob.size === 0) {
-    throw new ApiError(204, 'Empty image blob');
-  }
-
-  const objectUrl = URL.createObjectURL(blob);
-  blobUrlCache.set(cacheKey, objectUrl);
-  return objectUrl;
+  const blob = await response.blob()
+  return URL.createObjectURL(blob)
 }

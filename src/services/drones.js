@@ -164,8 +164,9 @@ export async function createDrone(payload = {}) {
 
     const drone = normalizeDrone(unwrapDrone(response))
     const token = response?.token ?? null
+    const refreshToken = response?.refresh_token ?? null
 
-    return { drone, token }
+    return { drone, token, refreshToken }
   } catch (err) {
     throw new Error(extractErrorMessage(err, 'Não foi possível criar o drone.'))
   }

@@ -332,6 +332,39 @@
             </div>
           </div>
 
+          <template v-if="!editingDroneId">
+            <div class="flex flex-col gap-[5px]">
+              <label for="drone-wifi-ssid" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+                Wi-Fi SSID
+              </label>
+              <input id="drone-wifi-ssid" v-model="form.wifi_ssid" type="text"
+                placeholder="Rede Wi-Fi do drone" :required="isBluetoothSupported()"
+                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+                @input="modalInfo = ''" />
+            </div>
+
+            <div class="flex flex-col gap-[5px]">
+              <label for="drone-wifi-pass" class="text-[12px] font-semibold text-[#1e293b] dark:text-slate-300">
+                Wi-Fi Password
+              </label>
+              <input id="drone-wifi-pass" v-model="form.wifi_password" type="password"
+                placeholder="Deixe vazio se a rede for aberta"
+                class="h-9 rounded-[10px] border border-[#cbd5e1] bg-white px-[10px] text-[12.5px] text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1d4ed8] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+                @input="modalInfo = ''" />
+            </div>
+
+            <p v-if="!isBluetoothSupported()"
+              class="m-0 text-[11.5px] font-medium text-[#b45309] dark:text-amber-400">
+              Web Bluetooth não está disponível neste navegador. Use Chrome/Edge em HTTPS.
+            </p>
+          </template>
+
+          <p v-if="provisioningStatus"
+            class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
+            role="status">
+            {{ provisioningStatus }}
+          </p>
+
           <p v-if="modalInfo"
             class="m-0 rounded-[10px] border border-[#93c5fd] bg-[#eff6ff] px-3 py-2 text-[12px] font-semibold text-[#1e40af] dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
             role="status">
@@ -394,6 +427,12 @@ import {
   X,
 } from '@lucide/vue'
 import { getSession } from '../services/auth'
+import { DEFAULT_API_URL } from '../config'
+import {
+  isBluetoothSupported,
+  provisionDrone,
+  requestAeroEyeDevice,
+} from '../services/bleProvisioning'
 import { useOperationsContext } from '../composables/useOperationsContext'
 import {
   createDrone,
@@ -436,6 +475,7 @@ const initialEditSnapshot = ref(null)
 const saving = ref(false)
 const modalInfo = ref('')
 const modalError = ref('')
+const provisioningStatus = ref('')
 
 const actionConfirm = reactive({
   open: false,
@@ -450,6 +490,8 @@ const form = reactive({
   name: '',
   serial_number: '',
   factory_id: '',
+  wifi_ssid: '',
+  wifi_password: '',
 })
 
 const selectedFormFactory = computed(() =>
@@ -577,6 +619,9 @@ function openCreateModal() {
   form.name = ''
   form.serial_number = ''
   form.factory_id = getDefaultFactoryId()
+  form.wifi_ssid = ''
+  form.wifi_password = ''
+  provisioningStatus.value = ''
   isModalOpen.value = true
 }
 
@@ -603,6 +648,7 @@ function closeModal() {
   isFactorySelectOpen.value = false
   modalInfo.value = ''
   modalError.value = ''
+  provisioningStatus.value = ''
   editingDroneId.value = null
   initialEditSnapshot.value = null
 }
@@ -648,6 +694,22 @@ async function handleSaveDrone() {
     return
   }
 
+  let device = null
+  if (isBluetoothSupported()) {
+    if (!String(form.wifi_ssid || '').trim()) {
+      modalError.value = 'Introduza o SSID da rede Wi-Fi para emparelhar o drone.'
+      return
+    }
+    try {
+      provisioningStatus.value = 'A procurar drones AeroEye...'
+      device = await requestAeroEyeDevice()
+    } catch (err) {
+      provisioningStatus.value = ''
+      modalError.value = err?.message || 'Não foi possível selecionar o drone.'
+      return
+    }
+  }
+
   saving.value = true
 
   const payload = {
@@ -657,13 +719,45 @@ async function handleSaveDrone() {
   }
 
   try {
-    await createDrone(payload)
+    const result = await createDrone(payload)
+    const refreshToken = result?.refreshToken
+
+    if (device) {
+      if (!refreshToken) {
+        modalError.value =
+          'Drone criado, mas a resposta não incluiu o refresh token necessário para o emparelhamento.'
+        await loadDrones({ silent: true, page: currentPage.value })
+        return
+      }
+
+      try {
+        provisioningStatus.value = 'A ligar ao drone...'
+        await provisionDrone({
+          device,
+          apiUrl: DEFAULT_API_URL,
+          wifiSsid: form.wifi_ssid,
+          wifiPassword: form.wifi_password,
+          refreshToken,
+          onStatus: (msg) => {
+            provisioningStatus.value = msg
+          },
+        })
+      } catch (err) {
+        modalError.value =
+          `Drone "${form.name}" criado, mas o envio por Bluetooth falhou: ${err?.message || err}`
+        provisioningStatus.value = ''
+        await loadDrones({ silent: true, page: currentPage.value })
+        return
+      }
+    }
+
     feedbackSuccess.value = `Drone "${form.name}" criado.`
     closeModal()
     await loadDrones({ silent: true, page: currentPage.value })
   } catch (err) {
     modalError.value = err?.message || 'Não foi possível guardar o drone.'
   } finally {
+    provisioningStatus.value = ''
     saving.value = false
   }
 }
